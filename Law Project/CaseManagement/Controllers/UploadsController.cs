@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Data.SqlClient;
 using MVCCaseManagement.Services.Storage;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -65,10 +66,8 @@ namespace MVCCaseManagement.Controllers
             string canonicalWebUploads = Path.GetFullPath(Path.Combine(_environment.WebRootPath, "uploads"));
 
             // 1. Enforce Division Ownership and Cross-Tenant Access Control (IDOR Prevention)
-            var divIdString = User.FindFirstValue("DivisionID");
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentral = string.IsNullOrEmpty(divIdString) || userDivId == 0 || userDivId == 5 
-                             || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("MD");
+            int userDivId = User.GetDivisionId();
+            bool isCentral = User.IsCentralOffice();
 
             int attachedCaseId = 0;
             int attachedCaseDivId = 0;

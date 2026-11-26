@@ -495,7 +495,7 @@ namespace MVCCaseManagement.DAL
         {
             var list = new List<AppealViewModel>();
             string query = @"
-                SELECT ad.*, c.MVCNo as MVCNo_Main, c.DivisionID as DivisionID_Main, dm.DivisionNameEnglish, mm.MACTName
+                SELECT TOP 100 ad.*, c.MVCNo as MVCNo_Main, c.DivisionID as DivisionID_Main, dm.DivisionNameEnglish, mm.MACTName
                 FROM APPEAL_DETAILS ad
                 JOIN MVC_CASES c ON ad.CaseID = c.CaseID
                 LEFT JOIN DIVISION_MASTER dm ON c.DivisionID = dm.DivisionID

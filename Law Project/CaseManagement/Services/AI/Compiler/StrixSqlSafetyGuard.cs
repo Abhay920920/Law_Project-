@@ -21,7 +21,7 @@ namespace MVCCaseManagement.Services.AI.Compiler
         {
             "INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "TRUNCATE", "EXEC", "EXECUTE",
             "MERGE", "GRANT", "REVOKE", "DENY", "SHUTDOWN", "XP_CMDSHELL", "SP_OACREATE", "SP_EXECUTESQL",
-            "--", "/*", "*/", ";", "OPENROWSET", "OPENDATASOURCE", "BULK"
+            "--", "/*", "*/", ";", "OPENROWSET", "OPENDATASOURCE", "BULK", "UNION"
         };
 
         private static readonly HashSet<string> ReservedSqlKeywords = new(StringComparer.OrdinalIgnoreCase)
@@ -108,15 +108,9 @@ namespace MVCCaseManagement.Services.AI.Compiler
                 var descriptor = NWKRTCSchemaCatalog.GetTable(table);
                 if (descriptor == null)
                 {
-                    // Allow special standard tables/functions
-                    if (!string.Equals(table, "sys", StringComparison.OrdinalIgnoreCase) &&
-                        !string.Equals(table, "master", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Check if it's an allowlisted table
-                        result.IsValid = false;
-                        result.FailureReason = $"Access to table '{table}' is prohibited by schema allowlist.";
-                        return result;
-                    }
+                    result.IsValid = false;
+                    result.FailureReason = $"Access to table '{table}' is prohibited by schema allowlist.";
+                    return result;
                 }
 
                 if (primaryTable == null && descriptor != null)

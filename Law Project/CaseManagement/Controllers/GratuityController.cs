@@ -7,6 +7,7 @@ using MVCCaseManagement.Common;
 using MVCCaseManagement.Services.Audit;
 using MVCCaseManagement.Services.Storage;
 using System.Security.Claims;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -35,7 +36,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> Index()
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = User.IsCentralOffice();
 
             var stats = await _gratuityRepo.GetDashboardStats(isCentralOffice ? 0 : (int.TryParse(divIdString, out int id) ? id : 0));
             
@@ -71,7 +72,7 @@ namespace MVCCaseManagement.Controllers
         public IActionResult AuditCalculation()
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = User.IsCentralOffice();
             ViewBag.IsCentralOffice = isCentralOffice;
             return View();
         }
@@ -81,7 +82,7 @@ namespace MVCCaseManagement.Controllers
             if (string.IsNullOrWhiteSpace(pgaNumber)) return BadRequest("Invalid PGA Number");
 
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             var cases = await _gratuityRepo.GetAllCases(isCO ? 0 : divisionId, 1, 50, pgaNumber, "all");
@@ -164,7 +165,7 @@ namespace MVCCaseManagement.Controllers
             }
 
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = User.IsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             var cases = await _gratuityRepo.GetCasesByHearingDate(hearingDate, isCentralOffice ? 0 : divisionId, endDateParsed);
@@ -176,7 +177,7 @@ namespace MVCCaseManagement.Controllers
         {
             int pageSize = 10;
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = User.IsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             // Default CO view: Sent to CO if no filter active
@@ -222,7 +223,7 @@ namespace MVCCaseManagement.Controllers
             var divIdString = User.FindFirst("DivisionID")?.Value;
             var divName = User.FindFirst("DivisionName")?.Value;
             
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = User.IsCentralOffice();
             int divisionCode = int.TryParse(divIdString, out int id) ? id : 0;
 
             if (!isCentralOffice)
@@ -298,11 +299,11 @@ namespace MVCCaseManagement.Controllers
                 // Handle File Upload
                 if (model.AdverseJudgmentFile != null)
                 {
-                    model.AdverseJudgmentPath = SaveFile(model.AdverseJudgmentFile, "gratuity");
+                    model.AdverseJudgmentPath = await SaveFileAsync(model.AdverseJudgmentFile, "gratuity");
                 }
                 if (model.AppealJudgmentFile != null)
                 {
-                     model.AppealJudgmentPath = SaveFile(model.AppealJudgmentFile, "gratuity");
+                     model.AppealJudgmentPath = await SaveFileAsync(model.AppealJudgmentFile, "gratuity");
                 }
 
                 try
@@ -323,7 +324,7 @@ namespace MVCCaseManagement.Controllers
                     
                     var divIdString = User.FindFirst("DivisionID")?.Value;
                     var divName = User.FindFirst("DivisionName")?.Value;
-                    ViewBag.IsCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+                    ViewBag.IsCentralOffice = User.IsCentralOffice();
                     ViewBag.UserDivisionName = divName;
 
                     PopulateDropdowns(model); // Ensure lists are repopulated
@@ -333,7 +334,7 @@ namespace MVCCaseManagement.Controllers
 
             var divClaim = User.FindFirst("DivisionID")?.Value;
             var dName = User.FindFirst("DivisionName")?.Value;
-            ViewBag.IsCentralOffice = string.IsNullOrEmpty(divClaim) || divClaim == "0" || divClaim == "5";
+            ViewBag.IsCentralOffice = User.IsCentralOffice();
             ViewBag.UserDivisionName = dName;
 
             PopulateDropdowns(model);
@@ -360,7 +361,7 @@ namespace MVCCaseManagement.Controllers
             }
 
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             int userDivId = int.TryParse(divIdString, out int parsedId) ? parsedId : -1;
 
             // IDOR Protection: Non-CO users can only view their own division's cases
@@ -676,27 +677,26 @@ namespace MVCCaseManagement.Controllers
                 // Handle File Upload
                 if (model.AdverseJudgmentFile != null)
                 {
-                    model.AdverseJudgmentPath = SaveFile(model.AdverseJudgmentFile, "gratuity");
+                    model.AdverseJudgmentPath = await SaveFileAsync(model.AdverseJudgmentFile, "gratuity");
                 }
                 if (model.AppealJudgmentFile != null)
                 {
-                     model.AppealJudgmentPath = SaveFile(model.AppealJudgmentFile, "gratuity");
+                     model.AppealJudgmentPath = await SaveFileAsync(model.AppealJudgmentFile, "gratuity");
                 }
                 
                 // Handle Mirrored File Uploads
-                if (model.InitialActionFile1 != null) model.InitialActionPath1 = SaveFile(model.InitialActionFile1, "appeal_docs");
-                if (model.InitialActionFile2 != null) model.InitialActionPath2 = SaveFile(model.InitialActionFile2, "appeal_docs");
-                if (model.StayOrderFile1 != null) model.StayOrderPath1 = SaveFile(model.StayOrderFile1, "appeal_docs");
-                if (model.StayOrderFile2 != null) model.StayOrderPath2 = SaveFile(model.StayOrderFile2, "appeal_docs");
+                if (model.InitialActionFile1 != null) model.InitialActionPath1 = await SaveFileAsync(model.InitialActionFile1, "appeal_docs");
+                if (model.InitialActionFile2 != null) model.InitialActionPath2 = await SaveFileAsync(model.InitialActionFile2, "appeal_docs");
+                if (model.StayOrderFile1 != null) model.StayOrderPath1 = await SaveFileAsync(model.StayOrderFile1, "appeal_docs");
+                if (model.StayOrderFile2 != null) model.StayOrderPath2 = await SaveFileAsync(model.StayOrderFile2, "appeal_docs");
 
                 // Fetch existing to prevent data loss
                 var existing = await _gratuityRepo.GetCaseById(model.CaseID);
                 if (existing == null) return NotFound();
 
                 // Lock guard & IDOR check — prevent division users from editing other divisions or once sent to CO
-                var userDivClaim = User.FindFirst("DivisionID")?.Value;
-                int myDiv = int.TryParse(userDivClaim, out int d) ? d : 0;
-                bool isCO = (myDiv == 0 || myDiv == 5 || User.IsInRole("CentralOffice") || User.IsInRole("CO") || User.IsInRole("CLO") || User.IsInRole("MD") || User.IsInRole("Admin"));
+                bool isCO = User.IsCentralOffice();
+                int myDiv = User.GetDivisionId();
 
                 if (!isCO && existing.DivisionCode != myDiv)
                 {
@@ -950,7 +950,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> CLOAction(int id)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             bool isMD = User.IsInRole("MD");
 
             if (!isCO && !isMD)
@@ -991,7 +991,7 @@ namespace MVCCaseManagement.Controllers
             }
 
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             bool isMD = User.IsInRole("MD");
 
             if (!isCO && !isMD)
@@ -1029,7 +1029,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> Action(int id)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             bool isMD = User.IsInRole("MD");
 
             if (!isCO && !isMD)
@@ -1174,7 +1174,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> Action(GratuityViewModel model)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = User.IsCentralOffice();
             bool isMD = User.IsInRole("MD");
 
             if (!isCO && !isMD)
@@ -1189,10 +1189,10 @@ namespace MVCCaseManagement.Controllers
             if (existing == null) return NotFound();
 
             // Handle File Uploads for Action Page
-            if (model.InitialActionFile1 != null) existing.InitialActionPath1 = SaveFile(model.InitialActionFile1, "appeal_docs");
-            if (model.InitialActionFile2 != null) existing.InitialActionPath2 = SaveFile(model.InitialActionFile2, "appeal_docs");
-            if (model.StayOrderFile1 != null) existing.StayOrderPath1 = SaveFile(model.StayOrderFile1, "appeal_docs");
-            if (model.StayOrderFile2 != null) existing.StayOrderPath2 = SaveFile(model.StayOrderFile2, "appeal_docs");
+            if (model.InitialActionFile1 != null) existing.InitialActionPath1 = await SaveFileAsync(model.InitialActionFile1, "appeal_docs");
+            if (model.InitialActionFile2 != null) existing.InitialActionPath2 = await SaveFileAsync(model.InitialActionFile2, "appeal_docs");
+            if (model.StayOrderFile1 != null) existing.StayOrderPath1 = await SaveFileAsync(model.StayOrderFile1, "appeal_docs");
+            if (model.StayOrderFile2 != null) existing.StayOrderPath2 = await SaveFileAsync(model.StayOrderFile2, "appeal_docs");
 
             // Update Action-specific fields
             existing.IsFeasibilityReceived = model.IsFeasibilityReceived;
@@ -1317,6 +1317,13 @@ namespace MVCCaseManagement.Controllers
         private static readonly HashSet<string> _allowedExtensions =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { ".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".tiff", ".bmp" };
+
+        private async Task<string?> SaveFileAsync(IFormFile? file, string folder)
+        {
+            if (file == null || file.Length == 0) return null;
+            if (_storageService != null) return await _storageService.SaveFileAsync(file, folder);
+            return SaveFile(file, folder);
+        }
 
         private string? SaveFile(IFormFile? file, string folder)
         {
@@ -1456,7 +1463,7 @@ namespace MVCCaseManagement.Controllers
              existingCase.ClaimantApprovalDate = model.ClaimantApprovalDate;
              
              existingCase.ModifiedDate = DateTime.Now;
-             existingCase.CreatedBy = User.Identity?.Name; // Or ModifiedBy if exists
+             if (string.IsNullOrEmpty(existingCase.CreatedBy)) existingCase.CreatedBy = User.Identity?.Name;
 
              await _gratuityRepo.UpdateCase(existingCase);
              _ = _activityLogger.LogCaseUpdatedAsync("GRATUITY", existingCase.CaseID, $"Claimant WP {existingCase.ClaimantWPNumber}/{existingCase.ClaimantWPYear}", null, existingCase.AppealCourt ?? "High Court", null, model, $"Updated Gratuity Claimant Appeal WP #{existingCase.ClaimantWPNumber}/{existingCase.ClaimantWPYear}");

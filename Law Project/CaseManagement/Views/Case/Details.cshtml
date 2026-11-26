@@ -1,4 +1,4 @@
-﻿@model MVCCaseManagement.Models.MVCCaseViewModel
+@model MVCCaseManagement.Models.MVCCaseViewModel
 
 @{
     ViewData["Title"] = "Case Details - " + Model.MVCNo;
@@ -1139,11 +1139,7 @@
 
     @{
         var mvcDivId = User.FindFirst("DivisionID")?.Value;
-        var mvcRoleUpper = (User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-        bool canViewNotings = string.IsNullOrEmpty(mvcDivId) || mvcDivId == "0" || mvcDivId == "5"
-            || mvcRoleUpper.Contains("MD") || mvcRoleUpper.Contains("CLO") || mvcRoleUpper.Contains("LO")
-            || mvcRoleUpper.Contains("ADMIN") || mvcRoleUpper.Contains("CENTRAL")
-            || ViewBag.IsCentralOffice == true;
+        bool canViewNotings = (ViewBag.IsCentralOffice == true) || ((mvcDivId == "0" || mvcDivId == "5") && !string.IsNullOrEmpty(mvcDivId)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
     }
     @if (canViewNotings)
     {

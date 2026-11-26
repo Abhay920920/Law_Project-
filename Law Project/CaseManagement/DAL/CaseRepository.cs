@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
@@ -2594,7 +2594,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 c.CNRNumber, 0 AS DaysOverdue, c.CurrentStage AS Stage, NULL AS CourtHall, 0 AS IsHighCourt
                             FROM MVC_CASES c WITH (NOLOCK)
                             JOIN MACT_MASTER m ON c.MACTID = m.MACTID
-                            WHERE CAST(c.NextHearingDate AS DATE) = CAST(GETDATE() AS DATE)
+                            WHERE c.NextHearingDate >= @Today AND c.NextHearingDate < @Tomorrow
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR c.DivisionID = @DivisionID)");
                     }
 
@@ -2610,7 +2610,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 lc.CNRNumber, 0 AS DaysOverdue, lc.CurrentStage AS Stage, NULL AS CourtHall, 0 AS IsHighCourt
                             FROM LABOUR_CASES lc WITH (NOLOCK)
                             LEFT JOIN LABOUR_COURTS lcourt ON lc.CourtID = lcourt.CourtID
-                            WHERE CAST(lc.NextHearingDate AS DATE) = CAST(GETDATE() AS DATE)
+                            WHERE lc.NextHearingDate >= @Today AND lc.NextHearingDate < @Tomorrow
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR lc.DivisionID = @DivisionID)");
 
                         queryBuilder.Add(@"
@@ -2622,7 +2622,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 ('/Labour/ServiceMatterDetails/' + CAST(s.ServiceID AS VARCHAR)) AS DetailsUrl,
                                 s.CNRNumber, 0 AS DaysOverdue, ISNULL(s.Status, '') AS Stage, NULL AS CourtHall, 1 AS IsHighCourt
                             FROM LABOUR_SERVICE_MATTERS s WITH (NOLOCK)
-                            WHERE CAST(s.NextHearingDate AS DATE) = CAST(GETDATE() AS DATE)
+                            WHERE s.NextHearingDate >= @Today AND s.NextHearingDate < @Tomorrow
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR s.DivisionID = @DivisionID)");
                     }
 
@@ -2636,7 +2636,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 ('/Gratuity/Details/' + CAST(gc.CaseID AS VARCHAR)) AS DetailsUrl,
                                 NULL AS CNRNumber, 0 AS DaysOverdue, gc.CurrentStage AS Stage, NULL AS CourtHall, 0 AS IsHighCourt
                             FROM GRA_CASES gc WITH (NOLOCK)
-                            WHERE CAST(gc.NextHearingDate AS DATE) = CAST(GETDATE() AS DATE)
+                            WHERE gc.NextHearingDate >= @Today AND gc.NextHearingDate < @Tomorrow
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR gc.DivisionCode = @DivisionID)");
                     }
 
@@ -2651,7 +2651,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 ('/Home/OtherCourtsCaseDetails/' + CAST(oc.CaseID AS VARCHAR)) AS DetailsUrl,
                                 NULL AS CNRNumber, 0 AS DaysOverdue, oc.CaseStage AS Stage, NULL AS CourtHall, 0 AS IsHighCourt
                             FROM OTHER_CASES oc WITH (NOLOCK)
-                            WHERE CAST(oc.NextDateOfHearing AS DATE) = CAST(GETDATE() AS DATE)
+                            WHERE oc.NextDateOfHearing >= @Today AND oc.NextDateOfHearing < @Tomorrow
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR oc.DivisionID = @DivisionID)");
                     }
 
@@ -2662,6 +2662,8 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                     using (var cmd = new SqlCommand(finalQuery, conn))
                     {
                         cmd.Parameters.AddWithValue("@DivisionID", divisionId);
+                        cmd.Parameters.AddWithValue("@Today", DateTime.Today);
+                        cmd.Parameters.AddWithValue("@Tomorrow", DateTime.Today.AddDays(1));
                         using (var reader = cmd.ExecuteReader())
                         {
                             while (reader.Read())

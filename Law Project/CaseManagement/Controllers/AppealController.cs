@@ -4,6 +4,7 @@ using MVCCaseManagement.DAL;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using MVCCaseManagement.Services.Audit;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -115,7 +116,7 @@ namespace MVCCaseManagement.Controllers
             // Division ownership authorization guard (IDOR prevention)
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int userDivisionId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentralOffice = userDivisionId == 0 || userDivisionId == 5 || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("MD") || User.IsInRole("CO");
+            bool isCentralOffice = User.IsCentralOffice();
             if (!isCentralOffice && caseDetails.DivisionID != userDivisionId)
             {
                 return Forbid();
@@ -202,15 +203,14 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Save(AppealViewModel model)
+        public async Task<IActionResult> Save(AppealViewModel model)
         {
             var caseDetails = _caseRepo.GetCaseById(model.CaseID);
             if (caseDetails == null) return NotFound();
 
             // Division ownership authorization guard (IDOR prevention)
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            int userDivisionId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentralOffice = userDivisionId == 0 || userDivisionId == 5 || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("MD") || User.IsInRole("CO");
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivisionId = User.GetDivisionId();
             if (!isCentralOffice && caseDetails.DivisionID != userDivisionId)
             {
                 return Forbid();
@@ -218,15 +218,15 @@ namespace MVCCaseManagement.Controllers
 
             if(ModelState.IsValid)
             {
-                if (model.StayOrderFile1 != null) model.StayOrderPath1 = SaveFile(model.StayOrderFile1, "appeals/stay");
-                if (model.StayOrderFile2 != null) model.StayOrderPath2 = SaveFile(model.StayOrderFile2, "appeals/stay");
+                if (model.StayOrderFile1 != null) model.StayOrderPath1 = await SaveFileAsync(model.StayOrderFile1, "appeals/stay");
+                if (model.StayOrderFile2 != null) model.StayOrderPath2 = await SaveFileAsync(model.StayOrderFile2, "appeals/stay");
 
-                if (model.InitialActionFile1 != null) model.InitialActionPath1 = SaveFile(model.InitialActionFile1, "appeals/initial");
-                if (model.InitialActionFile2 != null) model.InitialActionPath2 = SaveFile(model.InitialActionFile2, "appeals/initial");
-                if (model.ApprovalCopyFile != null) model.ApprovalCopyPath = SaveFile(model.ApprovalCopyFile, "appeals/approval");
-                if (model.MFAJudgmentCopyFile != null) model.MFAJudgmentCopyPath = SaveFile(model.MFAJudgmentCopyFile, "appeals/mfa_judgment");
-                if (model.ComplianceLetterFile != null) model.ComplianceLetterPath = SaveFile(model.ComplianceLetterFile, "appeals/compliance");
-                if (model.CorpMFAActionTakenFile != null) model.CorpMFAActionTakenPath = SaveFile(model.CorpMFAActionTakenFile, "appeals/outcome_approval");
+                if (model.InitialActionFile1 != null) model.InitialActionPath1 = await SaveFileAsync(model.InitialActionFile1, "appeals/initial");
+                if (model.InitialActionFile2 != null) model.InitialActionPath2 = await SaveFileAsync(model.InitialActionFile2, "appeals/initial");
+                if (model.ApprovalCopyFile != null) model.ApprovalCopyPath = await SaveFileAsync(model.ApprovalCopyFile, "appeals/approval");
+                if (model.MFAJudgmentCopyFile != null) model.MFAJudgmentCopyPath = await SaveFileAsync(model.MFAJudgmentCopyFile, "appeals/mfa_judgment");
+                if (model.ComplianceLetterFile != null) model.ComplianceLetterPath = await SaveFileAsync(model.ComplianceLetterFile, "appeals/compliance");
+                if (model.CorpMFAActionTakenFile != null) model.CorpMFAActionTakenPath = await SaveFileAsync(model.CorpMFAActionTakenFile, "appeals/outcome_approval");
 
                 // Handle "Others" Bench
                 if (model.HighCourtBench == "Others" && !string.IsNullOrEmpty(model.OtherHighCourtBench))
@@ -699,7 +699,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SaveClaimant(AppealViewModel model)
+        public async Task<IActionResult> SaveClaimant(AppealViewModel model)
         {
             // Support for cases without pre-existing MVC record
             if (model.CaseID == 0 && !string.IsNullOrEmpty(model.ClaimantMVCNumber) && model.MACTID.HasValue)
@@ -718,13 +718,13 @@ namespace MVCCaseManagement.Controllers
             }
 
             // Handle File Uploads
-            if (model.InitialActionFile1 != null) model.InitialActionPath1 = SaveFile(model.InitialActionFile1, "appeals/initial");
-            if (model.InitialActionFile2 != null) model.InitialActionPath2 = SaveFile(model.InitialActionFile2, "appeals/initial");
-            if (model.ApprovalCopyFile != null) model.ApprovalCopyPath = SaveFile(model.ApprovalCopyFile, "appeals/approval");
-            if (model.MFAJudgmentCopyFile != null) model.MFAJudgmentCopyPath = SaveFile(model.MFAJudgmentCopyFile, "appeals/mfa_judgment");
+            if (model.InitialActionFile1 != null) model.InitialActionPath1 = await SaveFileAsync(model.InitialActionFile1, "appeals/initial");
+            if (model.InitialActionFile2 != null) model.InitialActionPath2 = await SaveFileAsync(model.InitialActionFile2, "appeals/initial");
+            if (model.ApprovalCopyFile != null) model.ApprovalCopyPath = await SaveFileAsync(model.ApprovalCopyFile, "appeals/approval");
+            if (model.MFAJudgmentCopyFile != null) model.MFAJudgmentCopyPath = await SaveFileAsync(model.MFAJudgmentCopyFile, "appeals/mfa_judgment");
 
-            if (model.CorpMFAActionTakenFile != null) model.CorpMFAActionTakenPath = SaveFile(model.CorpMFAActionTakenFile, "appeals/outcome_approval");
-            if (model.ClaimantSCJudgmentFile != null) model.ClaimantSCJudgmentPath = SaveFile(model.ClaimantSCJudgmentFile, "appeals/sc_judgment");
+            if (model.CorpMFAActionTakenFile != null) model.CorpMFAActionTakenPath = await SaveFileAsync(model.CorpMFAActionTakenFile, "appeals/outcome_approval");
+            if (model.ClaimantSCJudgmentFile != null) model.ClaimantSCJudgmentPath = await SaveFileAsync(model.ClaimantSCJudgmentFile, "appeals/sc_judgment");
 
             // Handle "Others" Bench
             if (model.HighCourtBench == "Others" && !string.IsNullOrEmpty(model.OtherHighCourtBench))
@@ -809,6 +809,13 @@ namespace MVCCaseManagement.Controllers
             return RedirectToAction("ClaimantList");
         }
 
+        private async Task<string?> SaveFileAsync(IFormFile? file, string folder)
+        {
+            if (file == null || file.Length == 0) return null;
+            if (_storageService != null) return await _storageService.SaveFileAsync(file, folder);
+            return SaveFile(file, folder);
+        }
+
         private string? SaveFile(IFormFile? file, string folder)
         {
             if (file == null || file.Length == 0) return null;
@@ -857,7 +864,7 @@ namespace MVCCaseManagement.Controllers
                 {
                     var divIdString = User.FindFirst("DivisionID")?.Value;
                     int userDivisionId = int.TryParse(divIdString, out int pId) ? pId : 0;
-                    bool isCentralOffice = userDivisionId == 0 || userDivisionId == 5 || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("MD") || User.IsInRole("CO");
+                    bool isCentralOffice = User.IsCentralOffice();
                     if (!isCentralOffice && caseDetails.DivisionID != userDivisionId)
                     {
                         return Json(new { success = false, message = "Access Denied: You cannot modify compliance for another division's case." });

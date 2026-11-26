@@ -19,5 +19,10 @@ namespace MVCCaseManagement.DAL
         /// Deletes a payment record by ID
         /// </summary>
         bool DeletePayment(int paymentId);
+
+        /// <summary>
+        /// Retrieves the CaseID associated with a given PaymentID
+        /// </summary>
+        int GetCaseIdByPaymentId(int paymentId);
     }
 }

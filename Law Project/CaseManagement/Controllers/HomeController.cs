@@ -5,6 +5,7 @@ using MVCCaseManagement.DAL;
 using MVCCaseManagement.Models;
 using System.IO;
 using Microsoft.AspNetCore.Hosting;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -313,13 +314,8 @@ namespace MVCCaseManagement.Controllers
             var model = _otherRepo.GetCaseById(id);
             if (model == null) return NotFound();
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : -1;
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
             if (!isCentralOffice && model.DivisionID > 0 && model.DivisionID != userDivId)
             {
                 return Forbid();
@@ -344,12 +340,8 @@ namespace MVCCaseManagement.Controllers
             var model = _otherRepo.GetCaseById(caseId);
             if (model == null) return NotFound(new { success = false, message = "Case not found." });
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : -1;
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
             if (!isCentralOffice && model.DivisionID > 0 && model.DivisionID != userDivId)
             {
                 return Forbid();
@@ -379,12 +371,8 @@ namespace MVCCaseManagement.Controllers
             var model = _otherRepo.GetCaseById(caseId);
             if (model == null) return NotFound(new { success = false, message = "Case not found." });
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : -1;
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
             if (!isCentralOffice && model.DivisionID > 0 && model.DivisionID != userDivId)
             {
                 return Forbid();

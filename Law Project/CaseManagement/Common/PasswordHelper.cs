@@ -21,6 +21,15 @@ namespace MVCCaseManagement.Common
         /// </summary>
         public static bool VerifyPassword(string password, string hash)
         {
+            return VerifyPassword(password, hash, out _);
+        }
+
+        /// <summary>
+        /// Verify password against hash, notifying if the hash is legacy SHA256 or needs rehash to modern PBKDF2.
+        /// </summary>
+        public static bool VerifyPassword(string password, string hash, out bool needsRehash)
+        {
+            needsRehash = false;
             if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(hash)) return false;
 
             // 1. Try modern verification (PBKDF2)
@@ -30,7 +39,7 @@ namespace MVCCaseManagement.Common
                 if (result == PasswordVerificationResult.Success) return true;
                 if (result == PasswordVerificationResult.SuccessRehashNeeded) 
                 {
-                    // In a production system, we would trigger a rehash here.
+                    needsRehash = true;
                     return true;
                 }
             }
@@ -41,7 +50,13 @@ namespace MVCCaseManagement.Common
 
             // 2. Legacy Fallback (SHA256)
             var legacyHash = HashPasswordLegacy(password);
-            return legacyHash.Equals(hash, StringComparison.OrdinalIgnoreCase);
+            if (legacyHash.Equals(hash, StringComparison.OrdinalIgnoreCase))
+            {
+                needsRehash = true;
+                return true;
+            }
+
+            return false;
         }
 
         private static string HashPasswordLegacy(string password)

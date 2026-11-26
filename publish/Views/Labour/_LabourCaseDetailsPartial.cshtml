@@ -5,16 +5,18 @@
     string? Row(string label, string? val)
     {
         if (string.IsNullOrWhiteSpace(val) || val == "-") return null;
+        var encLabel = System.Net.WebUtility.HtmlEncode(label);
+        var encVal = System.Net.WebUtility.HtmlEncode(val);
         if (val.Length > 55)
         {
             return $@"<div class='lcp-row lcp-row--full'>
-                <span class='lcp-label'>{label}</span>
-                <div class='lcp-value lcp-value--block white-space-pre-line'>{val}</div>
+                <span class='lcp-label'>{encLabel}</span>
+                <div class='lcp-value lcp-value--block white-space-pre-line'>{encVal}</div>
             </div>";
         }
         return $@"<div class='lcp-row'>
-            <span class='lcp-label'>{label}</span>
-            <span class='lcp-value'>{val}</span>
+            <span class='lcp-label'>{encLabel}</span>
+            <span class='lcp-value'>{encVal}</span>
         </div>";
     }
 
@@ -22,9 +24,11 @@
     string? BadgeRow(string label, string? val, string badgeClass = "bg-primary")
     {
         if (string.IsNullOrWhiteSpace(val) || val == "-") return null;
+        var encLabel = System.Net.WebUtility.HtmlEncode(label);
+        var encVal = System.Net.WebUtility.HtmlEncode(val);
         return $@"<div class='lcp-row'>
-            <span class='lcp-label'>{label}</span>
-            <span class='lcp-value'><span class='badge {badgeClass} rounded-pill px-2 py-1' style='font-size:0.75rem;'>{val}</span></span>
+            <span class='lcp-label'>{encLabel}</span>
+            <span class='lcp-value'><span class='badge {badgeClass} rounded-pill px-2 py-1' style='font-size:0.75rem;'>{encVal}</span></span>
         </div>";
     }
 

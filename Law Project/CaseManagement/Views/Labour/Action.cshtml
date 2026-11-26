@@ -1144,8 +1144,8 @@
                 }
 
                 @{
-                    var userDivId = User.FindFirst("DivisionID")?.Value;
-                    bool isCentral = (userDivId == "0" || userDivId == "5" || string.IsNullOrEmpty(userDivId));
+                    var actDivId = User.FindFirst("DivisionID")?.Value;
+                    bool isCentral = (ViewBag.IsCentralOffice == true) || ((actDivId == "0" || actDivId == "5") && !string.IsNullOrEmpty(actDivId)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
                 }
                 var isCentralJS = @(isCentral ? "true" : "false");
 

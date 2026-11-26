@@ -183,7 +183,7 @@ namespace MVCCaseManagement.Controllers
 
             var user = _userRepository.GetUserByUsername(model.Username);
 
-            if (user == null || !PasswordHelper.VerifyPassword(model.Password, user.PasswordHash))
+            if (user == null || !PasswordHelper.VerifyPassword(model.Password, user.PasswordHash, out bool needsRehash))
             {
                 // Increment fail counter
                 int failCount = _cache.GetOrCreate(lockKey, e =>
@@ -250,6 +250,21 @@ namespace MVCCaseManagement.Controllers
             // Success — clear fail counter
             _cache.Remove(lockKey);
             _cache.Remove(lockoutKey);
+
+            // Transparently upgrade legacy password hashes (e.g. SHA-256) to modern PBKDF2
+            if (needsRehash && !string.IsNullOrEmpty(model.Password))
+            {
+                try
+                {
+                    string upgradedHash = PasswordHelper.HashPassword(model.Password);
+                    _userRepository.UpdatePassword(user.Username, upgradedHash);
+                    _logger.LogInformation("Transparently upgraded password hash to PBKDF2 for user {Username}", user.Username);
+                }
+                catch (Exception exUpgrade)
+                {
+                    _logger.LogWarning(exUpgrade, "Failed to automatically upgrade password hash for user {Username}", user.Username);
+                }
+            }
 
             await SignInUser(user);
 

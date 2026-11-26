@@ -10,6 +10,7 @@ using MVCCaseManagement.Services.Storage;
 using System.Security.Claims;
 using System.Text;
 using System.Net;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -45,6 +46,20 @@ namespace MVCCaseManagement.Controllers
             _storageService = storageService;
         }
 
+        private bool CheckIsCentralOffice()
+        {
+            if (User.IsCentralOffice()) return true;
+            int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
+            return sessDivId == 0 || sessDivId == 5;
+        }
+
+        private int GetUserDivisionId()
+        {
+            int divId = User.GetDivisionId();
+            if (divId > 0) return divId;
+            return HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? 0;
+        }
+
         [HttpGet]
         public IActionResult HighCourtCauseList()
         {
@@ -57,7 +72,7 @@ namespace MVCCaseManagement.Controllers
         public IActionResult GetTrackedHighCourtCases()
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
             
             var cases = _labourRepo.GetConnectedHighCourtCases(isCentralOffice ? 0 : divisionId);
@@ -173,7 +188,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> Index()
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
             
             var stats = _labourRepo.GetDashboardStats(isCentralOffice ? 0 : divisionId);
@@ -256,7 +271,7 @@ namespace MVCCaseManagement.Controllers
             }
 
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             // Multi-tenant security: Scheduled Hearings are strictly for Division logins
@@ -294,7 +309,7 @@ namespace MVCCaseManagement.Controllers
         {
             int pageSize = 10;
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             // REQ: Search should always be global across all statuses if a search term is provided
@@ -353,7 +368,7 @@ namespace MVCCaseManagement.Controllers
         public IActionResult ExportToExcel(string search = "", string status = "all")
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
 
             if (!string.IsNullOrEmpty(search))
@@ -774,7 +789,7 @@ namespace MVCCaseManagement.Controllers
         public IActionResult ArisingApplication(int pageNumber = 1, int pageSize = 10, string? search = null)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCentralOffice = CheckIsCentralOffice();
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
             
             // For Central Office, we want to see ALL forwarded applications (passed as division 0 to repo)
@@ -1458,7 +1473,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> UpdateCnr(int caseId, string? cnrNumber)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = CheckIsCentralOffice();
             int userDivId = int.TryParse(divIdString, out int parsedId) ? parsedId : -1;
 
             var dbCase = _labourRepo.GetCaseById(caseId) ?? _labourRepo.GetServiceMatterById(caseId);
@@ -1529,7 +1544,7 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> UpdateAppealCnr(int caseId, string appealType, string? cnrNumber)
         {
             var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
+            bool isCO = CheckIsCentralOffice();
             int userDivId = int.TryParse(divIdString, out int parsedId) ? parsedId : -1;
 
             var dbCase = _labourRepo.GetCaseById(caseId) ?? _labourRepo.GetServiceMatterById(caseId);
@@ -2033,7 +2048,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("LO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2052,7 +2067,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("LO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2078,7 +2093,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2097,7 +2112,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2123,7 +2138,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2142,7 +2157,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2171,7 +2186,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("MD") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2190,7 +2205,7 @@ namespace MVCCaseManagement.Controllers
             bool isAuthorized = User.IsInRole("MD") || User.IsInRole("Admin");
             var divIdString = User.FindFirst("DivisionID")?.Value;
             int sessDivId = HttpContext.Session.GetInt32(SessionKeys.DivisionID) ?? -1;
-            bool isCOUser = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5" || sessDivId == 0 || sessDivId == 5;
+            bool isCOUser = CheckIsCentralOffice();
 
             if (!isAuthorized && !isCOUser)
             {
@@ -2533,7 +2548,7 @@ namespace MVCCaseManagement.Controllers
                   // Fetch existing to preserve Action fields / Connected cases
                   var dbCase = _labourRepo.GetCaseById(model.CaseID);
                   if (dbCase == null) return NotFound();
-                  var oldCase = _labourRepo.GetCaseById(model.CaseID);
+                  var oldCase = dbCase;
 
                   // IDOR check: Division users can only edit their own division's cases
                   if (!isCO && dbCase.DivisionID != userDiv)
@@ -3966,6 +3981,10 @@ namespace MVCCaseManagement.Controllers
                     return Json(new { success = false, message = "Invalid payment parameters." });
                 }
 
+                var arising = _arisingRepo.GetById(arisingId);
+                if (arising == null) return NotFound();
+                if (!User.CanAccessDivision(arising.DivisionID)) return Forbid();
+
                 var payment = new ArisingApplicationPayment
                 {
                     ArisingID = arisingId,
@@ -3991,6 +4010,11 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                if (!CheckIsCentralOffice() && !User.IsInRole("Admin"))
+                {
+                    return Forbid();
+                }
+
                 bool deleted = _arisingRepo.DeletePayment(paymentId);
                 if (deleted)
                 {
@@ -4009,6 +4033,10 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                var arising = _arisingRepo.GetById(arisingId);
+                if (arising == null) return NotFound();
+                if (!User.CanAccessDivision(arising.DivisionID)) return Forbid();
+
                 bool updated = _arisingRepo.UpdateAwardAmount(arisingId, awardAmount);
                 if (updated)
                 {

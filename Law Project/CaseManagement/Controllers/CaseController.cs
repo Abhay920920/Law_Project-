@@ -72,9 +72,8 @@ namespace MVCCaseManagement.Controllers
         {
             int pageSize = 10;
             
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
-            int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
+            bool isCentralOffice = User.IsCentralOffice();
+            int divisionId = isCentralOffice ? 0 : User.GetDivisionId();
 
             // REQ: Differentiated default views for CLO, MD, and other CO users
             if (isCentralOffice && !string.IsNullOrEmpty(search))
@@ -112,6 +111,7 @@ namespace MVCCaseManagement.Controllers
             ViewBag.RecentTransfers = recentTransfers;
             ViewBag.CurrentSearch = search;
             ViewBag.CurrentStatus = status;
+            ViewBag.IsCentralOffice = isCentralOffice;
 
             return View(cases);
         }
@@ -119,9 +119,8 @@ namespace MVCCaseManagement.Controllers
         [HttpGet]
         public IActionResult ExportToExcel(string search = "", string status = "all")
         {
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
-            int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
+            bool isCentralOffice = User.IsCentralOffice();
+            int divisionId = isCentralOffice ? 0 : User.GetDivisionId();
 
             if (isCentralOffice && !string.IsNullOrEmpty(search))
             {
@@ -299,7 +298,7 @@ namespace MVCCaseManagement.Controllers
             ViewBag.PendingCount = stats.Pending;
             ViewBag.FavorCount = stats.Favor;
             ViewBag.AgainstCount = stats.Against;
-            ViewBag.IsCentralOffice = divisionId == 0 || divisionId == 5 || User.IsInRole("Admin");
+            ViewBag.IsCentralOffice = User.IsCentralOffice();
 
             return View(cases);
         }
@@ -324,7 +323,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult RegisterThirdParty(MVCCaseViewModel model)
+        public async Task<IActionResult> RegisterThirdParty(MVCCaseViewModel model)
         {
             var divIdString = User.FindFirstValue("DivisionID");
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
@@ -362,12 +361,12 @@ namespace MVCCaseManagement.Controllers
                     // Handle File Uploads
                     if (model.InterimOrderFile != null)
                     {
-                        model.InterimOrderFilePath = SaveFile(model.InterimOrderFile, "thirdparty/interim");
+                        model.InterimOrderFilePath = await SaveFileAsync(model.InterimOrderFile, "thirdparty/interim");
                     }
 
                     if ((model.DisposalResult == "Against" || model.DisposalResult == "Favor") && model.AdverseAward?.AdverseJudgmentFile != null)
                     {
-                        model.AdverseAward.AdverseJudgmentUploadPath = SaveFile(model.AdverseAward.AdverseJudgmentFile, "cases");
+                        model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
                     }
 
                     // Clean & sanitize CNR Number
@@ -382,7 +381,7 @@ namespace MVCCaseManagement.Controllers
                         try
                         {
                             string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
-                            var discoveredCnr = _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString()).GetAwaiter().GetResult();
+                            var discoveredCnr = await _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString());
                             if (!string.IsNullOrEmpty(discoveredCnr))
                             {
                                 model.CNRNumber = discoveredCnr.Trim().ToUpperInvariant();
@@ -399,14 +398,14 @@ namespace MVCCaseManagement.Controllers
                     {
                         try
                         {
-                            _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
+                            await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
                             {
                                 CNRNumber = model.CNRNumber,
                                 EstCode = model.EstCode ?? (model.CNRNumber.Length >= 5 ? model.CNRNumber.Substring(0, 5) : ""),
                                 CaseTypeCode = model.CaseTypeCode ?? "83",
                                 RegNo = model.MVCNo,
                                 RegYear = model.MVCYear
-                            }).GetAwaiter().GetResult();
+                            });
                         }
                         catch { }
                     }
@@ -494,7 +493,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(MVCCaseViewModel model)
+        public async Task<IActionResult> Create(MVCCaseViewModel model)
         {
             var divIdString = User.FindFirstValue("DivisionID");
             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
@@ -532,24 +531,24 @@ namespace MVCCaseManagement.Controllers
                     if (model.AdverseAward == null) model.AdverseAward = new AdverseAwardViewModel();
 
                     if (model.AdverseAward.SecurityDocFile != null)
-                        model.AdverseAward.SecurityUploadPath = SaveFile(model.AdverseAward.SecurityDocFile, "cases");
+                        model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "cases");
                     if (model.AdverseAward.IAFile != null)
-                        model.AdverseAward.DelayApplicationPath = SaveFile(model.AdverseAward.IAFile, "cases");
+                        model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "cases");
                     if (model.AdverseAward.DelayOrderFile != null)
-                        model.AdverseAward.DelayCondonedOrderPath = SaveFile(model.AdverseAward.DelayOrderFile, "cases");
+                        model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "cases");
 
                     if (model.DisposalResult == "Against")
                     {
                         if (model.AdverseAward.TR18File != null)
-                            model.AdverseAward.TR18UploadPath = SaveFile(model.AdverseAward.TR18File, "cases");
+                            model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "cases");
                         if (model.AdverseAward.PunishmentOrderFile != null)
-                            model.AdverseAward.PunishmentOrderUploadPath = SaveFile(model.AdverseAward.PunishmentOrderFile, "cases");
+                            model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "cases");
                         if (model.AdverseAward.GovIDProofFile != null)
-                            model.AdverseAward.GovIDProofUploadPath = SaveFile(model.AdverseAward.GovIDProofFile, "cases");
+                            model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "cases");
                         if (model.AdverseAward.AdverseJudgmentFile != null)
-                            model.AdverseAward.AdverseJudgmentUploadPath = SaveFile(model.AdverseAward.AdverseJudgmentFile, "cases");
+                            model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
                         if (model.AdverseAward.AgeProofFile != null)
-                            model.AdverseAward.AgeProofUploadPath = SaveFile(model.AdverseAward.AgeProofFile, "cases");
+                            model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "cases");
                     }
 
                     // Synchronize ClaimPetitionDate and IsAllegedAccident
@@ -576,7 +575,7 @@ namespace MVCCaseManagement.Controllers
                         try
                         {
                             string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
-                            var discoveredCnr = _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString()).GetAwaiter().GetResult();
+                            var discoveredCnr = await _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString());
                             if (!string.IsNullOrEmpty(discoveredCnr))
                             {
                                 model.CNRNumber = discoveredCnr.Trim().ToUpperInvariant();
@@ -594,14 +593,14 @@ namespace MVCCaseManagement.Controllers
                         try
                         {
                             string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
-                            _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
+                            await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
                             {
                                 CNRNumber = model.CNRNumber,
                                 EstCode = model.EstCode,
                                 CaseTypeCode = caseTypeCode,
                                 RegNo = model.MVCNo,
                                 RegYear = model.MVCYear
-                            }).GetAwaiter().GetResult();
+                            });
                         }
                         catch (Exception ex)
                         {
@@ -647,7 +646,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SaveRemindBack(MVCCaseViewModel model)
+        public async Task<IActionResult> SaveRemindBack(MVCCaseViewModel model)
         {
              var divIdString = User.FindFirstValue("DivisionID");
              int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
@@ -659,14 +658,14 @@ namespace MVCCaseManagement.Controllers
                  // Handle File Uploads
                  if (model.DisposalResult == "Against")
                  {
-                     model.AdverseAward.TR18UploadPath = SaveFile(model.AdverseAward.TR18File, "remindback");
-                     model.AdverseAward.PunishmentOrderUploadPath = SaveFile(model.AdverseAward.PunishmentOrderFile, "remindback");
-                     model.AdverseAward.SecurityUploadPath = SaveFile(model.AdverseAward.SecurityDocFile, "remindback");
-                     model.AdverseAward.GovIDProofUploadPath = SaveFile(model.AdverseAward.GovIDProofFile, "remindback");
-                     model.AdverseAward.AdverseJudgmentUploadPath = SaveFile(model.AdverseAward.AdverseJudgmentFile, "remindback");
-                     model.AdverseAward.DelayApplicationPath = SaveFile(model.AdverseAward.IAFile, "remindback");
-                     model.AdverseAward.DelayCondonedOrderPath = SaveFile(model.AdverseAward.DelayOrderFile, "remindback");
-                     model.AdverseAward.AgeProofUploadPath = SaveFile(model.AdverseAward.AgeProofFile, "remindback");
+                     model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "remindback");
+                     model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "remindback");
+                     model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "remindback");
+                     model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "remindback");
+                     model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "remindback");
+                     model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "remindback");
+                     model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "remindback");
+                     model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "remindback");
                  }
 
                  // Clean & sanitize CNR Number
@@ -681,7 +680,7 @@ namespace MVCCaseManagement.Controllers
                      try
                      {
                          string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
-                         var discoveredCnr = _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString()).GetAwaiter().GetResult();
+                         var discoveredCnr = await _napixService.DiscoverCnrAsync(model.EstCode, caseTypeCode, model.MVCNo, model.MVCYear.ToString());
                          if (!string.IsNullOrEmpty(discoveredCnr))
                          {
                              model.CNRNumber = discoveredCnr.Trim().ToUpperInvariant();
@@ -698,14 +697,14 @@ namespace MVCCaseManagement.Controllers
                  {
                      try
                      {
-                         _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
+                         await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
                          {
                              CNRNumber = model.CNRNumber,
                              EstCode = model.EstCode ?? (model.CNRNumber.Length >= 5 ? model.CNRNumber.Substring(0, 5) : ""),
                              CaseTypeCode = model.CaseTypeCode ?? "83",
                              RegNo = model.MVCNo,
                              RegYear = model.MVCYear
-                         }).GetAwaiter().GetResult();
+                         });
                      }
                      catch { }
                  }
@@ -731,13 +730,8 @@ namespace MVCCaseManagement.Controllers
             if (model == null) return NotFound();
 
             // Mark as viewed for Central Office users
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : -1;
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
             if (!isCentralOffice && model.DivisionID != userDivId)
             {
                 _logger.LogWarning("IDOR attempt: User DivisionID={UserDiv} tried to view CaseID={CaseID} (DivisionID={CaseDiv})",
@@ -797,11 +791,7 @@ namespace MVCCaseManagement.Controllers
         [HttpPost]
         public IActionResult AddCaseNoting([FromBody] AddCaseNotingDto dto)
         {
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
+            bool isCentralOffice = User.IsCentralOffice();
 
             if (!isCentralOffice)
             {
@@ -851,11 +841,7 @@ namespace MVCCaseManagement.Controllers
         [HttpPost]
         public IActionResult DeleteCaseNoting([FromBody] DeleteCaseNotingDto dto)
         {
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                   || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                   || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
+            bool isCentralOffice = User.IsCentralOffice();
 
             if (!isCentralOffice)
             {
@@ -876,7 +862,7 @@ namespace MVCCaseManagement.Controllers
             var currentUsername = User.Identity?.Name ?? "";
 
             bool isCreator = existing.CreatedByUsername.Equals(currentUsername, StringComparison.OrdinalIgnoreCase);
-            bool isPrivileged = roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("ADMIN");
+            bool isPrivileged = User.IsInRole("MD") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("Admin");
 
             if (!isCreator && !isPrivileged)
             {
@@ -907,12 +893,8 @@ namespace MVCCaseManagement.Controllers
                     return Json(new { success = false, message = "Case not found." });
                 }
 
-                var divIdString = User.FindFirst("DivisionID")?.Value;
-                var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-                bool isCentral = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                 || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                 || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-                int userDivId = int.TryParse(divIdString, out int parsedDiv) ? parsedDiv : -1;
+                bool isCentral = User.IsCentralOffice();
+                int userDivId = User.GetDivisionId();
 
                 if (!isCentral && kase.DivisionID != userDivId)
                 {
@@ -995,12 +977,8 @@ namespace MVCCaseManagement.Controllers
                     return Json(new { success = false, message = "Case not found." });
                 }
 
-                var divIdString = User.FindFirst("DivisionID")?.Value;
-                var roleUpper = (User.FindFirst(ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-                bool isCentral = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5"
-                                 || roleUpper.Contains("MD") || roleUpper.Contains("CLO") || roleUpper.Contains("LO")
-                                 || roleUpper.Contains("ADMIN") || roleUpper.Contains("CENTRAL");
-                int userDivId = int.TryParse(divIdString, out int parsedDiv) ? parsedDiv : -1;
+                bool isCentral = User.IsCentralOffice();
+                int userDivId = User.GetDivisionId();
 
                 if (!isCentral && kase.DivisionID != userDivId)
                 {
@@ -1098,6 +1076,17 @@ namespace MVCCaseManagement.Controllers
         {
             var model = isRemindBack ? _caseRepo.GetRemindBackCaseById(id) : _caseRepo.GetCaseById(id);
             if (model == null) return NotFound();
+
+            // Enforce tenant boundary IDOR protection
+            bool isCentralOffice = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
+            if (!isCentralOffice && model.DivisionID != userDivId)
+            {
+                _logger.LogWarning("IDOR attempt on DetailsPartial: User DivisionID={UserDiv} tried to view CaseID={CaseID} (DivisionID={CaseDiv})",
+                    userDivId, id, model.DivisionID);
+                return Forbid();
+            }
+
             ViewBag.IsRemindBack = isRemindBack;
 
             // Fetch TR-18 Accident Details if possible
@@ -1146,7 +1135,7 @@ namespace MVCCaseManagement.Controllers
             // IDOR check: division users can only edit their own division's cases
             var divIdString = User.FindFirstValue("DivisionID");
             int userDivisionId = int.TryParse(divIdString, out int parsedId) ? parsedId : 0;
-            bool isCentralOffice = userDivisionId == 0 || userDivisionId == 5;
+            bool isCentralOffice = User.IsCentralOffice();
             if (!isCentralOffice && model.DivisionID != userDivisionId)
             {
                 _logger.LogWarning("IDOR attempt: User DivisionID={UserDiv} tried to edit CaseID={CaseID} (DivisionID={CaseDiv})",
@@ -1162,7 +1151,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(MVCCaseViewModel model)
+        public async Task<IActionResult> Edit(MVCCaseViewModel model)
         {
             if (!string.IsNullOrWhiteSpace(model.CNRNumber))
             {
@@ -1188,7 +1177,7 @@ namespace MVCCaseManagement.Controllers
                     // IDOR check on POST: division users can only edit their own division's cases
                     var divIdString = User.FindFirstValue("DivisionID");
                     int userDivisionId = int.TryParse(divIdString, out int parsedId) ? parsedId : 0;
-                    bool isCentralOffice = userDivisionId == 0 || userDivisionId == 5 || User.IsInRole("Admin");
+                    bool isCentralOffice = User.IsCentralOffice();
                     if (!isCentralOffice && existingCase.DivisionID != userDivisionId)
                     {
                         _logger.LogWarning("IDOR attempt on POST: User DivisionID={UserDiv} tried to update CaseID={CaseID} (DivisionID={CaseDiv})",
@@ -1213,7 +1202,7 @@ namespace MVCCaseManagement.Controllers
                     // Handle Interim Order file
                     if (model.InterimOrderFile != null)
                     {
-                        model.InterimOrderFilePath = SaveFile(model.InterimOrderFile, "cases");
+                        model.InterimOrderFilePath = await SaveFileAsync(model.InterimOrderFile, "cases");
                         model.HasInterimOrder = true;
                     }
                     else if (existingCase != null && string.IsNullOrEmpty(model.InterimOrderFilePath))
@@ -1226,44 +1215,44 @@ namespace MVCCaseManagement.Controllers
                     if (model.AdverseAward == null) model.AdverseAward = new AdverseAwardViewModel();
 
                     if (model.AdverseAward.SecurityDocFile != null)
-                        model.AdverseAward.SecurityUploadPath = SaveFile(model.AdverseAward.SecurityDocFile, "cases");
+                        model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "cases");
                     else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.SecurityUploadPath))
                         model.AdverseAward.SecurityUploadPath = existingCase.AdverseAward.SecurityUploadPath;
 
                     if (model.AdverseAward.IAFile != null)
-                        model.AdverseAward.DelayApplicationPath = SaveFile(model.AdverseAward.IAFile, "cases");
+                        model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "cases");
                     else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.DelayApplicationPath))
                         model.AdverseAward.DelayApplicationPath = existingCase.AdverseAward.DelayApplicationPath;
 
                     if (model.AdverseAward.DelayOrderFile != null)
-                        model.AdverseAward.DelayCondonedOrderPath = SaveFile(model.AdverseAward.DelayOrderFile, "cases");
+                        model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "cases");
                     else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.DelayCondonedOrderPath))
                         model.AdverseAward.DelayCondonedOrderPath = existingCase.AdverseAward.DelayCondonedOrderPath;
 
                     if (model.DisposalResult == "Against")
                     {
                         if (model.AdverseAward.TR18File != null)
-                            model.AdverseAward.TR18UploadPath = SaveFile(model.AdverseAward.TR18File, "cases");
+                            model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "cases");
                         else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.TR18UploadPath))
                             model.AdverseAward.TR18UploadPath = existingCase.AdverseAward.TR18UploadPath;
                         
                         if (model.AdverseAward.PunishmentOrderFile != null)
-                            model.AdverseAward.PunishmentOrderUploadPath = SaveFile(model.AdverseAward.PunishmentOrderFile, "cases");
+                            model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "cases");
                         else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.PunishmentOrderUploadPath))
                             model.AdverseAward.PunishmentOrderUploadPath = existingCase.AdverseAward.PunishmentOrderUploadPath;
 
                         if (model.AdverseAward.GovIDProofFile != null)
-                            model.AdverseAward.GovIDProofUploadPath = SaveFile(model.AdverseAward.GovIDProofFile, "cases");
+                            model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "cases");
                         else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.GovIDProofUploadPath))
                             model.AdverseAward.GovIDProofUploadPath = existingCase.AdverseAward.GovIDProofUploadPath;
 
                         if (model.AdverseAward.AdverseJudgmentFile != null)
-                            model.AdverseAward.AdverseJudgmentUploadPath = SaveFile(model.AdverseAward.AdverseJudgmentFile, "cases");
+                            model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
                         else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.AdverseJudgmentUploadPath))
                             model.AdverseAward.AdverseJudgmentUploadPath = existingCase.AdverseAward.AdverseJudgmentUploadPath;
 
                         if (model.AdverseAward.AgeProofFile != null)
-                            model.AdverseAward.AgeProofUploadPath = SaveFile(model.AdverseAward.AgeProofFile, "cases");
+                            model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "cases");
                         else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.AgeProofUploadPath))
                             model.AdverseAward.AgeProofUploadPath = existingCase.AdverseAward.AgeProofUploadPath;
                     }
@@ -1288,14 +1277,14 @@ namespace MVCCaseManagement.Controllers
                         try
                         {
                             string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
-                            _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
+                            await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
                             {
                                 CNRNumber = model.CNRNumber,
                                 EstCode = model.EstCode,
                                 CaseTypeCode = caseTypeCode,
                                 RegNo = model.MVCNo,
                                 RegYear = model.MVCYear
-                            }).GetAwaiter().GetResult();
+                            });
                         }
                         catch (Exception ex)
                         {
@@ -1410,7 +1399,18 @@ namespace MVCCaseManagement.Controllers
 
             // Verify current division of case
             var c = _caseRepo.GetCaseById(model.CaseID);
-            if (c != null && c.DivisionID == model.ToDivisionID)
+            if (c == null)
+            {
+                TempData["ErrorMessage"] = "Case not found.";
+                return RedirectToAction("Transfer");
+            }
+            if (!User.CanAccessDivision(c.DivisionID))
+            {
+                _logger.LogWarning("Unauthorized transfer attempt by user {User} for Case {CaseID} belonging to Division {DivID}", User.Identity?.Name, model.CaseID, c.DivisionID);
+                TempData["ErrorMessage"] = "Access Denied: You cannot transfer a case from another division.";
+                return RedirectToAction("Transfer");
+            }
+            if (c.DivisionID == model.ToDivisionID)
             {
                  TempData["ErrorMessage"] = "Case is already in the target division.";
                  return RedirectToAction("Transfer");
@@ -1447,6 +1447,12 @@ namespace MVCCaseManagement.Controllers
             if (c == null)
             {
                 TempData["TransferError"] = "Case not found.";
+                return RedirectToAction("Details", new { id = caseId });
+            }
+            if (!User.CanAccessDivision(c.DivisionID))
+            {
+                _logger.LogWarning("Unauthorized transfer attempt by user {User} for Case {CaseID} belonging to Division {DivID}", User.Identity?.Name, caseId, c.DivisionID);
+                TempData["TransferError"] = "Access Denied: You cannot transfer a case from another division.";
                 return RedirectToAction("Details", new { id = caseId });
             }
             if (c.DivisionID == toDivisionId)
@@ -1491,6 +1497,18 @@ namespace MVCCaseManagement.Controllers
         {
             var advocates = _caseRepo.GetAdvocatesByDivision(divisionId);
             return Json(advocates);
+        }
+
+        private async Task<string?> SaveFileAsync(IFormFile? file, string folder)
+        {
+            if (file == null || file.Length == 0) return null;
+
+            if (_storageService != null)
+            {
+                return await _storageService.SaveFileAsync(file, folder);
+            }
+
+            return SaveFile(file, folder);
         }
 
         private string? SaveFile(IFormFile? file, string folder)
@@ -1620,6 +1638,10 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                var kase = _caseRepo.GetCaseById(caseId);
+                if (kase == null) return NotFound();
+                if (!User.CanAccessDivision(kase.DivisionID)) return Forbid();
+
                 var payments = _paymentRepo.GetPaymentsByCaseId(caseId);
                 return Json(payments);
             }
@@ -1635,6 +1657,11 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                if (payment == null) return BadRequest();
+                var kase = _caseRepo.GetCaseById(payment.CaseID);
+                if (kase == null) return NotFound();
+                if (!User.CanAccessDivision(kase.DivisionID)) return Forbid();
+
                 if (!ModelState.IsValid)
                     return BadRequest(ModelState);
 
@@ -1658,6 +1685,13 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                int caseId = _paymentRepo.GetCaseIdByPaymentId(paymentId);
+                if (caseId > 0)
+                {
+                    var kase = _caseRepo.GetCaseById(caseId);
+                    if (kase != null && !User.CanAccessDivision(kase.DivisionID)) return Forbid();
+                }
+
                 var result = _paymentRepo.DeletePayment(paymentId);
                 if (result)
                 {
@@ -1773,9 +1807,8 @@ namespace MVCCaseManagement.Controllers
         [HttpPost]
         public async Task<IActionResult> UpdateCnr(int caseId, string? cnrNumber)
         {
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            bool isCO = string.IsNullOrEmpty(divIdString) || divIdString == "0" || divIdString == "5";
-            int userDivId = int.TryParse(divIdString, out int parsedId) ? parsedId : -1;
+            bool isCO = User.IsCentralOffice();
+            int userDivId = User.GetDivisionId();
 
             var dbCase = _caseRepo.GetCaseById(caseId);
             if (dbCase == null)

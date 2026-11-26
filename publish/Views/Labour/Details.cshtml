@@ -2428,11 +2428,7 @@
     <!-- CASE NOTINGS SECTION (Central Office & Legal Officers only - Hidden for Division logins) -->
     @{
         var labDivId = User.FindFirst("DivisionID")?.Value;
-        var labRoleUpper = (User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-        bool canViewLabourNotings = string.IsNullOrEmpty(labDivId) || labDivId == "0" || labDivId == "5"
-            || labRoleUpper.Contains("MD") || labRoleUpper.Contains("CLO") || labRoleUpper.Contains("LO")
-            || labRoleUpper.Contains("ADMIN") || labRoleUpper.Contains("CENTRAL")
-            || ViewBag.IsCentralOffice == true;
+        bool canViewLabourNotings = (ViewBag.IsCentralOffice == true) || ((labDivId == "0" || labDivId == "5") && !string.IsNullOrEmpty(labDivId)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
     }
     @if (canViewLabourNotings)
     {

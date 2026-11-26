@@ -4,6 +4,7 @@ using MVCCaseManagement.DAL;
 using MVCCaseManagement.Models;
 using System.Security.Claims;
 using MVCCaseManagement.Services.Audit;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -26,8 +27,8 @@ namespace MVCCaseManagement.Controllers
         public IActionResult Index(int page = 1, string search = "", string status = "all")
         {
             int pageSize = 10;
-            int divisionId = int.Parse(User.FindFirstValue("DivisionID") ?? "0");
-            bool isCentralOffice = divisionId == 0 || divisionId == 5;
+            bool isCentralOffice = User.IsCentralOffice();
+            int divisionId = isCentralOffice ? 0 : User.GetDivisionId();
 
             // Default CO view: Sent to CO if no filter active
             if (isCentralOffice && string.IsNullOrEmpty(search) && status == "all" && !Request.Query.ContainsKey("status"))
@@ -49,7 +50,7 @@ namespace MVCCaseManagement.Controllers
 
         public IActionResult Create(int? caseId)
         {
-            int divisionId = int.Parse(User.FindFirstValue("DivisionID") ?? "0");
+            int divisionId = User.IsCentralOffice() ? 0 : User.GetDivisionId();
             var divisions = _masterRepo.GetAllDivisions();
             var userDiv = divisions.FirstOrDefault(d => d.DivisionID == divisionId);
 
@@ -158,8 +159,8 @@ namespace MVCCaseManagement.Controllers
             if (ep == null) return NotFound();
 
             // Division ownership authorization guard (IDOR prevention)
-            int userDiv = int.Parse(User.FindFirstValue("DivisionID") ?? "0");
-            bool isCO = userDiv == 0 || userDiv == 5 || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("MD");
+            bool isCO = User.IsCentralOffice();
+            int userDiv = User.GetDivisionId();
             if (!isCO && ep.DivisionID != userDiv)
             {
                 return Forbid();
@@ -182,8 +183,8 @@ namespace MVCCaseManagement.Controllers
             if (existing == null) return NotFound();
 
             // Division ownership authorization guard (IDOR prevention)
-            int userDiv = int.Parse(User.FindFirstValue("DivisionID") ?? "0");
-            bool isCO = userDiv == 0 || userDiv == 5 || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("MD");
+            bool isCO = User.IsCentralOffice();
+            int userDiv = User.GetDivisionId();
             if (!isCO && existing.DivisionID != userDiv)
             {
                 return Forbid();

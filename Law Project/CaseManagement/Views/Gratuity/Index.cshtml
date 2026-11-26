@@ -4,8 +4,8 @@
     ViewData["Title"] = "Gratuity Cases Dashboard";
     ViewData["HidePageHeader"] = true;
     Layout = "~/Views/Shared/_Layout.cshtml";
-    var userDiv = User.FindFirst("DivisionID")?.Value;
-    bool isCO = string.IsNullOrEmpty(userDiv) || userDiv == "0" || userDiv == "5";
+    var gratIdxDivId = User.FindFirst("DivisionID")?.Value;
+    bool isCO = (ViewBag.IsCentralOffice == true) || ((gratIdxDivId == "0" || gratIdxDivId == "5" || gratIdxDivId == "13") && !string.IsNullOrEmpty(gratIdxDivId)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
 }
 
 @section Styles {

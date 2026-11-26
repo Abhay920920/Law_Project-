@@ -305,7 +305,7 @@
 @{
     var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var detailsDivIdString = User.FindFirst("DivisionID")?.Value;
-    bool detailsIsCentralOffice = detailsDivIdString == "0" || string.IsNullOrEmpty(detailsDivIdString) || detailsDivIdString == "5";
+    bool detailsIsCentralOffice = (ViewBag.IsCentralOffice == true) || ((detailsDivIdString == "0" || detailsDivIdString == "5" || detailsDivIdString == "13") && !string.IsNullOrEmpty(detailsDivIdString)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
     
     bool canUpdate = !detailsIsCentralOffice;
     if (User.IsInRole("Division Controller") || User.IsInRole("DC"))

@@ -2468,10 +2468,29 @@
     }
 
     function parseSerialNo(val) {
-        if (!val || val === '—') return 999999;
-        const clean = val.toString().replace(/^[^\d.]*/, '');
+        if (!val || val === '—' || val === '-' || val === 'Awaited') return 999999;
+        // Strip non-numeric/non-dot prefixes (e.g. 'Item ', 'Sl No. ', 'Serial No. ')
+        const clean = val.toString().trim().replace(/^[^\d.]*/, '');
+        if (!clean) return 999999;
         const num = parseFloat(clean);
         return isNaN(num) ? 999999 : num;
+    }
+
+    // Hard-coded default case sort: Cause List Serial Number in Ascending order (1 -> 2 -> 3 -> 66 -> 66.1...)
+    // Cases without serial number sort cleanly to the bottom, tie-broken by hearing date and case number
+    function compareCasesBySerialAsc(a, b) {
+        const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
+        const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
+        if (sA !== sB) return sA - sB;
+        // Secondary tie-breaker: Next Hearing Date (earliest first)
+        const dtA = a.nextHearingDate ? new Date(a.nextHearingDate).getTime() : 9999999999999;
+        const dtB = b.nextHearingDate ? new Date(b.nextHearingDate).getTime() : 9999999999999;
+        if (dtA !== dtB) return dtA - dtB;
+        // Tertiary tie-breaker: Case Number
+        const numA = parseInt(a.caseNumber, 10) || 0;
+        const numB = parseInt(b.caseNumber, 10) || 0;
+        if (numA !== numB) return numA - numB;
+        return (b.trackedID || 0) - (a.trackedID || 0);
     }
 
     function toggleGroupCollapse(groupId) {
@@ -3602,10 +3621,7 @@
                     const wB = (b.addedBy || "Central Office").trim();
                     const wCmp = wA.localeCompare(wB);
                     if (wCmp !== 0) return wCmp;
-                    const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                    const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                    if (sA !== sB) return sA - sB;
-                    return (a.caseNumber || 0) - (b.caseNumber || 0);
+                    return compareCasesBySerialAsc(a, b);
                 });
             } else {
                 filtered.sort((a, b) => {
@@ -3617,10 +3633,7 @@
                     const hallB = getCourtHallGroupName(b);
                     const hallCmp = compareCourtHallGroups(hallA, hallB);
                     if (hallCmp !== 0) return hallCmp;
-                    const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                    const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                    if (sA !== sB) return sA - sB;
-                    return (a.caseNumber || 0) - (b.caseNumber || 0);
+                    return compareCasesBySerialAsc(a, b);
                 });
             }
         } else if (isCourtHallGrouped) {
@@ -3629,17 +3642,19 @@
                 const hallB = getCourtHallGroupName(b);
                 const hallCmp = compareCourtHallGroups(hallA, hallB);
                 if (hallCmp !== 0) return hallCmp;
-                const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                if (sA !== sB) return sA - sB;
-                return (a.caseNumber || 0) - (b.caseNumber || 0);
+                return compareCasesBySerialAsc(a, b);
             });
         } else if (isGrouped) {
             filtered.sort((a, b) => {
                 const wA = (a.addedBy || "Central Office").trim();
                 const wB = (b.addedBy || "Central Office").trim();
-                return wA.localeCompare(wB);
+                const wCmp = wA.localeCompare(wB);
+                if (wCmp !== 0) return wCmp;
+                return compareCasesBySerialAsc(a, b);
             });
+        } else {
+            // Standard Flat View: Hardcoded sort by Cause List Serial Number in Ascending order
+            filtered.sort(compareCasesBySerialAsc);
         }
 
         // Calculate pagination slices
@@ -3830,12 +3845,7 @@
                     const workerNames = Object.keys(workerSubgroups).sort((a, b) => a.localeCompare(b));
                     workerNames.forEach((wName, wIdx) => {
                         const wCases = workerSubgroups[wName];
-                        wCases.sort((a, b) => {
-                            const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                            const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                            if (sA !== sB) return sA - sB;
-                            return (a.caseNumber || 0) - (b.caseNumber || 0);
-                        });
+                        wCases.sort(compareCasesBySerialAsc);
 
                         const subGId = `${gId}_w_${wIdx}`;
                         const wTodayCnt = wCases.filter(c => c.nextHearingDate && c.nextHearingDate.split('T')[0] === todayStr).length;
@@ -3960,12 +3970,7 @@
                     const hallNames = Object.keys(hallSubgroups).sort(compareCourtHallGroups);
                     hallNames.forEach((hName, hIdx) => {
                         const hCases = hallSubgroups[hName];
-                        hCases.sort((a, b) => {
-                            const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                            const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                            if (sA !== sB) return sA - sB;
-                            return (a.caseNumber || 0) - (b.caseNumber || 0);
-                        });
+                        hCases.sort(compareCasesBySerialAsc);
 
                         const subGId = `${gId}_h_${hIdx}`;
                         const hTodayCnt = hCases.filter(c => c.nextHearingDate && c.nextHearingDate.split('T')[0] === todayStr).length;
@@ -4038,12 +4043,7 @@
 
             hallNames.forEach((hName, gIdx) => {
                 const hCases = hallGroups[hName];
-                hCases.sort((a, b) => {
-                    const sA = parseSerialNo(a.itemNo || a.causeListItemNo);
-                    const sB = parseSerialNo(b.itemNo || b.causeListItemNo);
-                    if (sA !== sB) return sA - sB;
-                    return (a.caseNumber || 0) - (b.caseNumber || 0);
-                });
+                hCases.sort(compareCasesBySerialAsc);
 
                 const gId = `hgroup_${gIdx}`;
                 const pendingCnt = hCases.filter(c => !isCaseDisposed(c) && !isCaseDnp(c)).length;
@@ -4129,6 +4129,7 @@
 
             workerNames.forEach((wName, gIdx) => {
                 const wCases = workerGroups[wName];
+                wCases.sort(compareCasesBySerialAsc);
                 const gId = `wgroup_${gIdx}`;
                 const pendingCnt = wCases.filter(c => !isCaseDisposed(c) && !isCaseDnp(c)).length;
                 const dnpCnt = wCases.filter(c => isCaseDnp(c)).length;

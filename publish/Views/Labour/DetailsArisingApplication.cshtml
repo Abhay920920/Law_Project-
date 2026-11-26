@@ -5,9 +5,8 @@
     ViewData["HidePageHeader"] = true;
     Layout = "~/Views/Shared/_Layout.cshtml";
     
-    var divIdStr = User.FindFirst("DivisionID")?.Value;
-    int sessDivId = Context.Session.GetInt32(MVCCaseManagement.Common.SessionKeys.DivisionID) ?? -1;
-    bool isCO = (ViewBag.IsCentralOffice == true) || string.IsNullOrEmpty(divIdStr) || divIdStr == "0" || divIdStr == "5" || sessDivId == 0 || sessDivId == 5 || User.IsInRole("MD") || User.IsInRole("CLO") || User.IsInRole("CentralOffice") || User.IsInRole("CO") || User.IsInRole("Admin");
+    var arDivId = User.FindFirst("DivisionID")?.Value;
+    bool isCO = (ViewBag.IsCentralOffice == true) || ((arDivId == "0" || arDivId == "5") && !string.IsNullOrEmpty(arDivId)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
 }
 
 <div class="container-fluid fade-in py-4 d-print-none">
@@ -1129,12 +1128,7 @@
 
     <!-- CASE NOTINGS SECTION (Central Office & Legal Officers only - Hidden for Division logins) -->
     @{
-        var arDivId = User.FindFirst("DivisionID")?.Value;
-        var arRoleUpper = (User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "").ToUpperInvariant();
-        bool canViewArisingNotings = string.IsNullOrEmpty(arDivId) || arDivId == "0" || arDivId == "5"
-            || arRoleUpper.Contains("MD") || arRoleUpper.Contains("CLO") || arRoleUpper.Contains("LO")
-            || arRoleUpper.Contains("ADMIN") || arRoleUpper.Contains("CENTRAL")
-            || isCO;
+        bool canViewArisingNotings = isCO;
     }
     @if (canViewArisingNotings)
     {

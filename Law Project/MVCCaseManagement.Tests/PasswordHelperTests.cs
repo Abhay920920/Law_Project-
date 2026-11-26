@@ -54,6 +54,25 @@ namespace MVCCaseManagement.Tests
             Assert.False(isWrongValid);
         }
 
+        [Fact]
+        public void VerifyPassword_WithNeedsRehash_FlagsLegacyCorrectly()
+        {
+            // PBKDF2 hash should not need rehash
+            string modernHash = PasswordHelper.HashPassword("ModernPass123");
+            bool modernValid = PasswordHelper.VerifyPassword("ModernPass123", modernHash, out bool modernRehash);
+            Assert.True(modernValid);
+            Assert.False(modernRehash);
+
+            // Legacy SHA256 hash should flag needsRehash = true
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            byte[] bytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes("LegacySecret"));
+            string legacyHash = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+
+            bool legacyValid = PasswordHelper.VerifyPassword("LegacySecret", legacyHash, out bool legacyRehash);
+            Assert.True(legacyValid);
+            Assert.True(legacyRehash);
+        }
+
         [Theory]
         [InlineData(null, "$pbkdf2$10000$salt$hash")]
         [InlineData("pass", null)]

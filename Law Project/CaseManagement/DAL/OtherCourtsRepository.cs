@@ -593,7 +593,7 @@ namespace MVCCaseManagement.DAL
             }
 
             string query = $@"
-                SELECT c.*, d.DivisionNameEnglish AS DivisionName
+                SELECT TOP 100 c.*, d.DivisionNameEnglish AS DivisionName
                 FROM OTHER_CASES c
                 LEFT JOIN DIVISION_MASTER d ON c.DivisionID = d.DivisionID
                 {whereClause}

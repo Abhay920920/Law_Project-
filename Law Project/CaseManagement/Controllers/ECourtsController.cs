@@ -969,7 +969,6 @@ namespace MVCCaseManagement.Controllers
 
         // POST / GET: /ECourts/SyncDailyHighCourtCauseList?estCode=ALL&date=30-10-2026&force=true
         [HttpPost, HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> SyncDailyHighCourtCauseList(string estCode = "ALL", string? date = null, bool force = true)
         {
             DateTime targetDate = DateTime.Today;
@@ -1073,8 +1072,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/GetHighCourtCauselistDetails?estCode=KAHC01&benchId=...&causelistDate=13-08-2026
         [HttpGet]
-        [AllowAnonymous]
-
         public async Task<IActionResult> GetHighCourtCauselistDetails(string estCode = "KAHC01", string benchId = "", string? causelistDate = null)
         {
             string dateStr = string.IsNullOrWhiteSpace(causelistDate) ? DateTime.Today.ToString("dd-MM-yyyy") : causelistDate;
@@ -1085,8 +1082,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/GetHighCourtShowCauselist?estCode=KAHC01&benchId=...&causelistId=...&causelistDate=13-08-2026
         [HttpGet]
-        [AllowAnonymous]
-
         public async Task<IActionResult> GetHighCourtShowCauselist(string estCode = "KAHC01", string benchId = "", string causelistId = "", string? causelistDate = null)
         {
             string dateStr = string.IsNullOrWhiteSpace(causelistDate) ? DateTime.Today.ToString("dd-MM-yyyy") : causelistDate;
@@ -1211,7 +1206,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/GetCaseBusiness?cnrNumber=...&date=...&isHighCourt=false&module=...
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> GetCaseBusiness(string cnrNumber, string date, bool isHighCourt = false, string? module = null)
         {
             if (string.IsNullOrWhiteSpace(cnrNumber))
@@ -1325,7 +1319,6 @@ namespace MVCCaseManagement.Controllers
 
         // POST: /ECourts/BatchSyncRoznamas
         [HttpPost]
-        [AllowAnonymous]
         public async Task<IActionResult> BatchSyncRoznamas([FromBody] BatchSyncRoznamasRequest request)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.Date))
@@ -2045,25 +2038,28 @@ namespace MVCCaseManagement.Controllers
                 }
 
                 using var conn = _db.GetConnection();
+                bool isCO = User.IsCentralOffice();
+                int userDiv = User.GetDivisionId();
+
                 if (module.Equals("MVC", StringComparison.OrdinalIgnoreCase))
                 {
-                    await conn.ExecuteAsync("UPDATE MVC_CASES SET CNRNumber = @cleanCnr WHERE CaseID = @caseId", new { cleanCnr, caseId });
+                    await conn.ExecuteAsync("UPDATE MVC_CASES SET CNRNumber = @cleanCnr WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
                 else if (module.Equals("Labour", StringComparison.OrdinalIgnoreCase))
                 {
-                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId; UPDATE LABOUR_SERVICE_MATTERS SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE ServiceID = @caseId OR CaseID = @caseId;", new { cleanCnr, caseId });
+                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv); UPDATE LABOUR_SERVICE_MATTERS SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE (ServiceID = @caseId OR CaseID = @caseId) AND (@isCO = 1 OR DivisionID = @userDiv);", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
                 else if (module.Equals("Labour_WP", StringComparison.OrdinalIgnoreCase))
                 {
-                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_WP_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId", new { cleanCnr, caseId });
+                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_WP_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
                 else if (module.Equals("Labour_WA", StringComparison.OrdinalIgnoreCase))
                 {
-                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_WA_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId", new { cleanCnr, caseId });
+                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_WA_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
                 else if (module.Equals("Labour_Claimant", StringComparison.OrdinalIgnoreCase))
                 {
-                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_Claimant_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId", new { cleanCnr, caseId });
+                    await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_Claimant_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
 
                 if (_activityLogger != null)
@@ -3794,8 +3790,10 @@ namespace MVCCaseManagement.Controllers
             try
             {
                 using var conn = _db.GetConnection();
-                await conn.ExecuteAsync("DELETE FROM admin_Law.ECOURTS_TRACKED_CASES WHERE TrackedID = @trackedId", new { trackedId });
-                return Json(new { success = true, message = "Case removed from My Cases." });
+                bool isCO = User.IsCentralOffice();
+                int userDiv = User.GetDivisionId();
+                int affected = await conn.ExecuteAsync("DELETE FROM admin_Law.ECOURTS_TRACKED_CASES WHERE TrackedID = @trackedId AND (@isCO = 1 OR DivisionID = @userDiv)", new { trackedId, isCO = isCO ? 1 : 0, userDiv });
+                return Json(new { success = affected > 0, message = affected > 0 ? "Case removed from My Cases." : "Case not found or permission denied." });
             }
             catch (Exception ex)
             {

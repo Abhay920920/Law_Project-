@@ -75,6 +75,48 @@ namespace MVCCaseManagement.DAL
             return command.ExecuteScalar();
         }
 
+        public async Task<DataTable> ExecuteQueryAsync(string query, SqlParameter[]? parameters = null, CancellationToken cancellationToken = default)
+        {
+            using var connection = GetConnection();
+            using var command = new SqlCommand(query, connection) { CommandTimeout = 120 };
+            if (parameters != null)
+            {
+                command.Parameters.AddRange(parameters);
+            }
+
+            await connection.OpenAsync(cancellationToken);
+            using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var dataTable = new DataTable();
+            dataTable.Load(reader);
+            return dataTable;
+        }
+
+        public async Task<int> ExecuteNonQueryAsync(string query, SqlParameter[]? parameters = null, CancellationToken cancellationToken = default)
+        {
+            using var connection = GetConnection();
+            using var command = new SqlCommand(query, connection) { CommandTimeout = 120 };
+            if (parameters != null)
+            {
+                command.Parameters.AddRange(parameters);
+            }
+
+            await connection.OpenAsync(cancellationToken);
+            return await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<object?> ExecuteScalarAsync(string query, SqlParameter[]? parameters = null, CancellationToken cancellationToken = default)
+        {
+            using var connection = GetConnection();
+            using var command = new SqlCommand(query, connection) { CommandTimeout = 120 };
+            if (parameters != null)
+            {
+                command.Parameters.AddRange(parameters);
+            }
+
+            await connection.OpenAsync(cancellationToken);
+            return await command.ExecuteScalarAsync(cancellationToken);
+        }
+
         /// <summary>
         /// Execute a non-query command using an existing connection and transaction (ACID support).
         /// </summary>

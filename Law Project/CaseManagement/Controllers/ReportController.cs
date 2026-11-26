@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using MVCCaseManagement.DAL;
 using MVCCaseManagement.Models;
 using System.Security.Claims;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -1348,10 +1349,8 @@ namespace MVCCaseManagement.Controllers
             var model = _pettyBillRepo.GetPettyBillById(id);
             if (model == null) return NotFound();
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || userDivId == 0 || userDivId == 5 
-                                   || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("MD");
+            int userDivId = User.GetDivisionId();
+            bool isCentralOffice = User.IsCentralOffice();
 
             if (!isCentralOffice && model.CaseID.HasValue && model.CaseID.Value > 0)
             {
@@ -1396,10 +1395,8 @@ namespace MVCCaseManagement.Controllers
                 return Json(new { success = false, message = "Invalid bill data received. Please refresh and try again." });
             }
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || userDivId == 0 || userDivId == 5 
-                                   || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("MD");
+            int userDivId = User.GetDivisionId();
+            bool isCentralOffice = User.IsCentralOffice();
 
             // Division boundary check for bill updates
             if (model.BillID > 0)
@@ -1513,10 +1510,8 @@ namespace MVCCaseManagement.Controllers
                 return Json(new { success = false, message = "Invalid bill ID." });
             }
 
-            var divIdString = User.FindFirst("DivisionID")?.Value;
-            int userDivId = int.TryParse(divIdString, out int pId) ? pId : 0;
-            bool isCentralOffice = string.IsNullOrEmpty(divIdString) || userDivId == 0 || userDivId == 5 
-                                   || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("MD");
+            int userDivId = User.GetDivisionId();
+            bool isCentralOffice = User.IsCentralOffice();
 
             var existing = _pettyBillRepo.GetPettyBillById(billId);
             if (existing == null)
@@ -1565,10 +1560,8 @@ namespace MVCCaseManagement.Controllers
                     return Json(new { success = false, message = "Only manual Petty Bill entries can be deleted from database here." });
                 }
 
-                var divIdString = User.FindFirst("DivisionID")?.Value;
-                int userDivId = int.TryParse(divIdString, out int pId) ? pId : 0;
-                bool isCentralOffice = string.IsNullOrEmpty(divIdString) || userDivId == 0 || userDivId == 5 
-                                       || User.IsInRole("Admin") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("MD");
+                int userDivId = User.GetDivisionId();
+                bool isCentralOffice = User.IsCentralOffice();
 
                 if (!isCentralOffice && !User.IsInRole("Admin"))
                 {

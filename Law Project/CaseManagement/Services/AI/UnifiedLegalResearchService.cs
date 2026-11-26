@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -593,7 +593,7 @@ namespace MVCCaseManagement.Services.AI
                 if (TryGenerateDirectInternalDatabaseAnswer(dossier, route, request.Question, request.QuickAction, out string directAnswer, secondaryDossier))
                 {
                     completion = directAnswer;
-                    activeModel = "NWKRTC Central Database Engine (Direct SQL â€” 0 Tokens)";
+                    activeModel = "NWKRTC Central Database Engine (Direct SQL — 0 Tokens)";
                     _logger.LogInformation("Query resolved directly from internal database without LLM invocation for user {UserId}", request.UserId);
                     evidencePack.VerifiedFacts["BenchmarkEstablished"] = "true";
                 }
@@ -1034,7 +1034,7 @@ namespace MVCCaseManagement.Services.AI
             // 1a. Petty Bill Settlement Direct Deterministic Engine
             if (route?.Plan?.Intent == LegalQueryIntent.PettyBillSettlement ||
                 string.Equals(route?.Plan?.SpecificField, "PettyBill", StringComparison.OrdinalIgnoreCase) ||
-                lower.Contains("petty bill") || lower.Contains("pettybill") || lower.Contains("à²ªà³†à²Ÿà³à²Ÿà²¿ à²¬à²¿à²²à³") ||
+                lower.Contains("petty bill") || lower.Contains("pettybill") || lower.Contains("ಪೆಟ್ಟಿ ಬಿಲ್") ||
                 ((lower.Contains("voucher") || lower.Contains("approval letter") || lower.Contains("tds") || lower.Contains("cancelled cheque") || lower.Contains("net payable")) && dossier.PettyBills.Count > 0))
             {
                 directAnswer = GeneratePettyBillAnswer(dossier, route?.Plan, lower);
@@ -1061,11 +1061,11 @@ namespace MVCCaseManagement.Services.AI
                 string topTribunals = dossier.StructuredFacts.TryGetValue("Top Tribunals / Courts", out var tt) ? tt : "";
                 string recentCases = dossier.StructuredFacts.TryGetValue("Recent Active Cases", out var rc) ? rc : "";
 
-                sb.AppendLine("## NYAYA PATHA â€” Internal Divisional Case Register");
+                sb.AppendLine("## NYAYA PATHA — Internal Divisional Case Register");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine($"### ðŸ“Š Official Statistics: **{divName} ({divCode})**");
+                sb.AppendLine($"### 📊 Official Statistics: **{divName} ({divCode})**");
                 sb.AppendLine();
                 sb.AppendLine("| Category / Metric | Official Count | Database Status |");
                 sb.AppendLine("|---|---|---|");
@@ -1079,7 +1079,7 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ›ï¸ MACT Courts & Tribunals Distribution");
+                    sb.AppendLine("#### 🏛️ MACT Courts & Tribunals Distribution");
                     foreach (var trib in topTribunals.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
                     {
                         sb.AppendLine($"- **{trib}**");
@@ -1091,16 +1091,16 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ“‹ Recent Active Cases in this Division");
+                    sb.AppendLine("#### 📋 Recent Active Cases in this Division");
                     foreach (var c in recentCases.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        sb.AppendLine($"- ðŸ”¹ {c}");
+                        sb.AppendLine($"- 🔹 {c}");
                     }
                     sb.AppendLine();
                 }
 
                 sb.AppendLine("---");
-                sb.AppendLine("*Source: NWKRTC Central Case Management Database (Direct SQL Query â€” 100% Real-Time & Verified, Zero External LLM Cost).*");
+                sb.AppendLine("*Source: NWKRTC Central Case Management Database (Direct SQL Query — 100% Real-Time & Verified, Zero External LLM Cost).*");
 
                 directAnswer = sb.ToString();
                 return true;
@@ -1111,7 +1111,7 @@ namespace MVCCaseManagement.Services.AI
                 lower == "action: similar_cases" || lower == "similar cases" || lower == "find similar cases")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("## ðŸ” NYAYA PATHA â€” Verified Similar Cases Analysis");
+                sb.AppendLine("## 🔍 NYAYA PATHA — Verified Similar Cases Analysis");
                 sb.AppendLine();
                 sb.AppendLine($"**Active Matter:** {dossier.CaseType} #{dossier.CaseNumber} ({dossier.CourtName})");
                 sb.AppendLine();
@@ -1120,12 +1120,12 @@ namespace MVCCaseManagement.Services.AI
 
                 if (dossier.UnifiedSimilarCases != null && dossier.UnifiedSimilarCases.Count > 0)
                 {
-                    sb.AppendLine($"### ðŸ“‹ Verified Matches from NWKRTC Central Case Repository ({dossier.UnifiedSimilarCases.Count} Found)");
+                    sb.AppendLine($"### 📋 Verified Matches from NWKRTC Central Case Repository ({dossier.UnifiedSimilarCases.Count} Found)");
                     sb.AppendLine();
                     int idx = 1;
                     foreach (var sim in dossier.UnifiedSimilarCases)
                     {
-                        sb.AppendLine($"#### {idx++}. **{sim.CaseNumber}** â€” {sim.Court}");
+                        sb.AppendLine($"#### {idx++}. **{sim.CaseNumber}** — {sim.Court}");
                         sb.AppendLine($"- **Similarity Index:** `{sim.SimilarityScore * 100:0.#}% Match`");
                         sb.AppendLine($"- **Similarity Basis:** {sim.SimilarityBasis}");
                         sb.AppendLine($"- **Case Summary / Facts:** {sim.FactsSummary}");
@@ -1145,7 +1145,7 @@ namespace MVCCaseManagement.Services.AI
                 }
 
                 sb.AppendLine("---");
-                sb.AppendLine("*Source: NWKRTC Central Case Management Database & Verified Judicial Records (100% Ground Truth â€” Zero Fictional Citations).*");
+                sb.AppendLine("*Source: NWKRTC Central Case Management Database & Verified Judicial Records (100% Ground Truth — Zero Fictional Citations).*");
                 directAnswer = sb.ToString();
                 return true;
             }
@@ -1161,7 +1161,7 @@ namespace MVCCaseManagement.Services.AI
             if (isECourtsCheck && dossier.CaseId > 0 && dossier.CaseType != "GeneralLegalResearch")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("## ðŸ›ï¸ NYAYA PATHA â€” Official Judicial & e-Courts Record");
+                sb.AppendLine("## 🏛️ NYAYA PATHA — Official Judicial & e-Courts Record");
                 sb.AppendLine();
                 sb.AppendLine($"**Active Matter:** {dossier.CaseType} #{dossier.CaseNumber} | **Court:** {dossier.CourtName}");
                 sb.AppendLine();
@@ -1170,7 +1170,7 @@ namespace MVCCaseManagement.Services.AI
 
                 sb.AppendLine("| Parameter | Judicial Record Status | Verified Ground Truth |");
                 sb.AppendLine("|---|---|---|");
-                sb.AppendLine($"| **CNR Number** | {(string.IsNullOrWhiteSpace(dossier.CNRNumber) || dossier.CNRNumber == "None" ? "âš ï¸ Not Linked" : "Verified") } | **`{(!string.IsNullOrWhiteSpace(dossier.CNRNumber) && dossier.CNRNumber != "None" ? dossier.CNRNumber : "Not Recorded in Database")}`** |");
+                sb.AppendLine($"| **CNR Number** | {(string.IsNullOrWhiteSpace(dossier.CNRNumber) || dossier.CNRNumber == "None" ? "⚠️ Not Linked" : "Verified") } | **`{(!string.IsNullOrWhiteSpace(dossier.CNRNumber) && dossier.CNRNumber != "None" ? dossier.CNRNumber : "Not Recorded in Database")}`** |");
                 sb.AppendLine($"| **Court / Forum** | Official MACT | {dossier.CourtName} |");
 
                 string judgeName = dossier.ECourtsSummary?.JudgeName ?? (dossier.StructuredFacts.TryGetValue("Judge Name", out var jn) ? jn : "Not specified");
@@ -1207,7 +1207,7 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ“œ Recent Judicial Orders & Proceedings");
+                    sb.AppendLine("#### 📜 Recent Judicial Orders & Proceedings");
                     foreach (var ord in dossier.ECourtsSummary.Orders.Take(5))
                     {
                         sb.AppendLine($"- **Order #{ord.OrderNumber} ({ord.OrderDate:dd-MM-yyyy}):** {ord.Details}");
@@ -1218,7 +1218,7 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ“œ Court Proceedings & Daily Notings");
+                    sb.AppendLine("#### 📜 Court Proceedings & Daily Notings");
                     foreach (var h in dossier.ECourtsHistory.Take(5))
                     {
                         sb.AppendLine($"- **Date: {h.EventDate:dd-MM-yyyy} | Stage: {h.Stage}:** {h.OrderDetails}");
@@ -1229,12 +1229,12 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("> âš ï¸ **CNR Number Missing:** No 16-digit CNR Number is registered for this case. Live e-Courts order sheets, causal list alerts, and daily roznama require linking the 16-digit CNR number.");
+                    sb.AppendLine("> ⚠️ **CNR Number Missing:** No 16-digit CNR Number is registered for this case. Live e-Courts order sheets, causal list alerts, and daily roznama require linking the 16-digit CNR number.");
                     sb.AppendLine();
                 }
 
                 sb.AppendLine("---");
-                sb.AppendLine("*Source: National e-Courts Services & NWKRTC Judicial Register (Direct System Sync â€” 0ms Latency, Zero Hallucination).*");
+                sb.AppendLine("*Source: National e-Courts Services & NWKRTC Judicial Register (Direct System Sync — 0ms Latency, Zero Hallucination).*");
                 directAnswer = sb.ToString();
                 return true;
             }
@@ -1251,7 +1251,7 @@ namespace MVCCaseManagement.Services.AI
                 lower.Contains("driver in case") || lower.Contains("who is the claimant") ||
                 lower.Contains("who is the petitioner") || lower.Contains("what is the current status") ||
                 lower.Contains("next hearing") || lower.Contains("hearing date") ||
-                lower.Contains("à²ªà²°à²¿à²¹à²¾à²°") || lower.Contains("à²®à³Šà²¤à³à²¤") || lower.Contains("à²¦à²¿à²¨à²¾à²‚à²•") || lower.Contains("à²µà²¿à²šà²¾à²°à²£à³†");
+                lower.Contains("ಪರಿಹಾರ") || lower.Contains("ಮೊತ್ತ") || lower.Contains("ದಿನಾಂಕ") || lower.Contains("ವಿಚಾರಣೆ");
 
             bool isStrictLegalReasoningQuery =
                 string.Equals(quickAction, "complete_analysis", StringComparison.OrdinalIgnoreCase) ||
@@ -1287,19 +1287,19 @@ namespace MVCCaseManagement.Services.AI
                 string aspect = route?.Plan?.SpecificField ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(aspect))
                 {
-                    if (lower.Contains("hearing") || lower.Contains("next date") || lower.Contains("when is") || lower.Contains("court hall") || lower.Contains("judge") || lower.Contains("coram") || lower.Contains("stage") || lower.Contains("listing") || lower.Contains("à²µà²¿à²šà²¾à²°à²£à³†") || lower.Contains("à²¦à²¿à²¨à²¾à²‚à²•"))
+                    if (lower.Contains("hearing") || lower.Contains("next date") || lower.Contains("when is") || lower.Contains("court hall") || lower.Contains("judge") || lower.Contains("coram") || lower.Contains("stage") || lower.Contains("listing") || lower.Contains("ವಿಚಾರಣೆ") || lower.Contains("ದಿನಾಂಕ"))
                         aspect = "HearingStage";
-                    else if (lower.Contains("claimant") || lower.Contains("petitioner") || lower.Contains("respondent") || lower.Contains("driver") || lower.Contains("conductor") || lower.Contains("token") || lower.Contains("badge") || lower.Contains("who filed") || lower.Contains("who is") || lower.Contains("à²…à²°à³à²œà²¿à²¦à²¾à²°") || lower.Contains("à²šà²¾à²²à²•"))
+                    else if (lower.Contains("claimant") || lower.Contains("petitioner") || lower.Contains("respondent") || lower.Contains("driver") || lower.Contains("conductor") || lower.Contains("token") || lower.Contains("badge") || lower.Contains("who filed") || lower.Contains("who is") || lower.Contains("ಅರ್ಜಿದಾರ") || lower.Contains("ಚಾಲಕ"))
                         aspect = "PartiesLitigants";
-                    else if (lower.Contains("petty bill") || lower.Contains("pettybill") || lower.Contains("voucher") || lower.Contains("settlement bill") || lower.Contains("tds") || lower.Contains("à²ªà³†à²Ÿà³à²Ÿà²¿ à²¬à²¿à²²à³"))
+                    else if (lower.Contains("petty bill") || lower.Contains("pettybill") || lower.Contains("voucher") || lower.Contains("settlement bill") || lower.Contains("tds") || lower.Contains("ಪೆಟ್ಟಿ ಬಿಲ್"))
                         aspect = "PettyBill";
-                    else if (lower.Contains("award") || lower.Contains("compensation") || lower.Contains("balance") || lower.Contains("deposit") || lower.Contains("deposited") || lower.Contains("claim amount") || lower.Contains("how much") || lower.Contains("paid") || lower.Contains("unpaid") || lower.Contains("à²ªà²°à²¿à²¹à²¾à²°") || lower.Contains("à²®à³Šà²¤à³à²¤") || lower.Contains("à²¬à²¾à²•à²¿"))
+                    else if (lower.Contains("award") || lower.Contains("compensation") || lower.Contains("balance") || lower.Contains("deposit") || lower.Contains("deposited") || lower.Contains("claim amount") || lower.Contains("how much") || lower.Contains("paid") || lower.Contains("unpaid") || lower.Contains("ಪರಿಹಾರ") || lower.Contains("ಮೊತ್ತ") || lower.Contains("ಬಾಕಿ"))
                         aspect = "FinancialBalance";
-                    else if (lower.Contains("vehicle") || lower.Contains("bus no") || lower.Contains("bus number") || lower.Contains("accident date") || lower.Contains("fir") || lower.Contains("police station") || lower.Contains("crime") || lower.Contains("à²µà²¾à²¹à²¨") || lower.Contains("à²…à²ªà²˜à²¾à²¤"))
+                    else if (lower.Contains("vehicle") || lower.Contains("bus no") || lower.Contains("bus number") || lower.Contains("accident date") || lower.Contains("fir") || lower.Contains("police station") || lower.Contains("crime") || lower.Contains("ವಾಹನ") || lower.Contains("ಅಪಘಾತ"))
                         aspect = "VehicleAccident";
-                    else if (lower.Contains("advocate") || lower.Contains("lawyer") || lower.Contains("counsel") || lower.Contains("entrustment") || lower.Contains("objection") || lower.Contains("written statement") || lower.Contains("à²µà²•à³€à²²"))
+                    else if (lower.Contains("advocate") || lower.Contains("lawyer") || lower.Contains("counsel") || lower.Contains("entrustment") || lower.Contains("objection") || lower.Contains("written statement") || lower.Contains("ವಕೀಲ"))
                         aspect = "AdvocateEntrustment";
-                    else if (lower.Contains("status") || lower.Contains("pending") || lower.Contains("disposed") || lower.Contains("outcome") || lower.Contains("result") || lower.Contains("decree") || lower.Contains("à²¸à³à²¥à²¿à²¤à²¿") || lower.Contains("à²µà²¿à²²à³‡à²µà²¾à²°à²¿"))
+                    else if (lower.Contains("status") || lower.Contains("pending") || lower.Contains("disposed") || lower.Contains("outcome") || lower.Contains("result") || lower.Contains("decree") || lower.Contains("ಸ್ಥಿತಿ") || lower.Contains("ವಿಲೇವಾರಿ"))
                         aspect = "CaseStatus";
                     else
                         aspect = "FullDossier";
@@ -1337,13 +1337,13 @@ namespace MVCCaseManagement.Services.AI
                     ? ch 
                     : (dossier.ECourtsSummary?.CourtHall ?? "Assigned Court Hall");
 
-                sb.AppendLine($"## ðŸ›ï¸ NYAYA PATHA â€” Judicial Hearing & Court Schedule");
+                sb.AppendLine($"## 🏛️ NYAYA PATHA — Judicial Hearing & Court Schedule");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸ“… **Next Hearing Date:** **{nextHearing}** | **Current Stage:** **{stage}** | **Court:** **{dossier.CourtName}**");
+                sb.AppendLine($"> 📅 **Next Hearing Date:** **{nextHearing}** | **Current Stage:** **{stage}** | **Court:** **{dossier.CourtName}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“‹ Official Hearing & Court Assignment Particulars");
+                sb.AppendLine("### 📋 Official Hearing & Court Assignment Particulars");
                 sb.AppendLine("| Parameter | Verified Record | Registry Source |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Active Matter** | {dossier.CaseType} #{dossier.CaseNumber} | Central Registry |");
@@ -1359,7 +1359,7 @@ namespace MVCCaseManagement.Services.AI
                 if (dossier.StructuredFacts.TryGetValue("Appearing Advocate", out var adv))
                     sb.AppendLine($"| **Appearing Advocate** | {adv} | Legal Retainer |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Procedural Hearing Preparation Directive");
+                sb.AppendLine("#### 📌 Procedural Hearing Preparation Directive");
                 sb.AppendLine($"- Instruct Corporation Law Officer and Panel Advocate to prepare for **{stage}** before **{dossier.CourtName}** on **{nextHearing}**.");
                 sb.AppendLine("- Cross-verify trial records, witness summoning notices, and Corporation objections prior to hearing call-work.");
             }
@@ -1370,13 +1370,13 @@ namespace MVCCaseManagement.Services.AI
                 string conductorName = dossier.StructuredFacts.TryGetValue("Conductor Name", out var cn) ? cn : "N/A";
                 string conductorToken = dossier.StructuredFacts.TryGetValue("Conductor Token No", out var ct) ? ct : (dossier.StructuredFacts.TryGetValue("Conductor Token", out var ct2) ? ct2 : "N/A");
 
-                sb.AppendLine($"## ðŸ‘¤ NYAYA PATHA â€” Parties & Crew Verification");
+                sb.AppendLine($"## 👤 NYAYA PATHA — Parties & Crew Verification");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸ‘¤ **Primary Claimant / Petitioner:** **{dossier.Petitioner}** | **Respondent:** **{dossier.Respondent}** | **Driver Token:** **{driverToken}**");
+                sb.AppendLine($"> 👤 **Primary Claimant / Petitioner:** **{dossier.Petitioner}** | **Respondent:** **{dossier.Respondent}** | **Driver Token:** **{driverToken}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“‹ Litigant & Crew Identity Records");
+                sb.AppendLine("### 📋 Litigant & Crew Identity Records");
                 sb.AppendLine("| Litigant / Party Role | Official Name / Identity | Designation / Registry Note |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Case Reference** | {dossier.CaseType} #{dossier.CaseNumber} | {dossier.CourtName} |");
@@ -1391,37 +1391,37 @@ namespace MVCCaseManagement.Services.AI
                 }
                 sb.AppendLine($"| **Vehicle Registration** | `{dossier.VehicleNo ?? "Not Recorded"}` | Corporation Fleet |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Crew Verification & Legal Counsel Guidance");
+                sb.AppendLine("#### 📌 Crew Verification & Legal Counsel Guidance");
                 sb.AppendLine($"- Confirm driver attendance and deposition readiness under Driver Token **{driverToken}**.");
                 sb.AppendLine($"- Ensure timely service of process and pleadings on claimant **{dossier.Petitioner}**.");
             }
             else if (aspect == "FinancialBalance")
             {
-                string claimAmt = dossier.StructuredFacts.TryGetValue("Claim Amount", out var ca) ? ca : "â‚¹0";
+                string claimAmt = dossier.StructuredFacts.TryGetValue("Claim Amount", out var ca) ? ca : "₹0";
                 string awdAmt = dossier.StructuredFacts.TryGetValue("Award Amount", out var aa) ? aa : "N/A";
-                string depAmt = dossier.StructuredFacts.TryGetValue("EP Deposited Amount", out var da) ? da : (dossier.StructuredFacts.TryGetValue("Deposited Amount", out var da2) ? da2 : "â‚¹0");
+                string depAmt = dossier.StructuredFacts.TryGetValue("EP Deposited Amount", out var da) ? da : (dossier.StructuredFacts.TryGetValue("Deposited Amount", out var da2) ? da2 : "₹0");
                 string balAmt = dossier.StructuredFacts.TryGetValue("Remaining Balance", out var ba) ? ba : "N/A";
                 string intRate = dossier.StructuredFacts.TryGetValue("Interest Rate", out var ir) ? ir : "6.00% p.a.";
 
-                sb.AppendLine($"## ðŸ’° NYAYA PATHA â€” Financial Compensation & Balance Statement");
+                sb.AppendLine($"## 💰 NYAYA PATHA — Financial Compensation & Balance Statement");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸ’° **MACT Award Amount:** **{awdAmt}** | **Deposited Amount:** **{depAmt}** | **Remaining Net Balance:** **{balAmt}**");
+                sb.AppendLine($"> 💰 **MACT Award Amount:** **{awdAmt}** | **Deposited Amount:** **{depAmt}** | **Remaining Net Balance:** **{balAmt}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“Š Verified Financial Reconciliation Statement");
-                sb.AppendLine("| Financial Metric | Amount (â‚¹) | Judicial / Corporation Status |");
+                sb.AppendLine("### 📊 Verified Financial Reconciliation Statement");
+                sb.AppendLine("| Financial Metric | Amount (₹) | Judicial / Corporation Status |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Case Reference** | {dossier.CaseType} #{dossier.CaseNumber} | {dossier.CourtName} |");
                 sb.AppendLine($"| **Original Claimed Amount** | {claimAmt} | Claim Petition Valuation |");
                 sb.AppendLine($"| **Tribunal Awarded Amount** | **{awdAmt}** | Final Judgment & Award |");
                 sb.AppendLine($"| **EP Deposited / Paid Amount** | **{depAmt}** | Corporation Treasury Deposit |");
-                bool isZeroBalance = Regex.IsMatch(balAmt, @"^(?:Rs\.?|â‚¹)?\s*0(?:\.00)?$") || balAmt == "â‚¹0" || balAmt == "Rs. 0.00" || balAmt == "0.00" || balAmt == "0";
-                string balanceBadge = (balAmt != "N/A" && !isZeroBalance) ? "âš ï¸ Execution Risk / Deposit Pending" : "âœ… Fully Discharged / No Overdue Balance";
+                bool isZeroBalance = Regex.IsMatch(balAmt, @"^(?:Rs\.?|₹)?\s*0(?:\.00)?$") || balAmt == "₹0" || balAmt == "Rs. 0.00" || balAmt == "0.00" || balAmt == "0";
+                string balanceBadge = (balAmt != "N/A" && !isZeroBalance) ? "⚠️ Execution Risk / Deposit Pending" : "✅ Fully Discharged / No Overdue Balance";
                 sb.AppendLine($"| **Outstanding Net Balance** | **{balAmt}** | {balanceBadge} |");
                 sb.AppendLine($"| **Statutory Interest Rate** | {intRate} | Award Specification |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Financial Treasury & Execution Directive");
+                sb.AppendLine("#### 📌 Financial Treasury & Execution Directive");
                 sb.AppendLine("- Reconcile deposit receipts against MACT execution petitions to prevent attachment warrants.");
             }
             else if (aspect == "VehicleAccident")
@@ -1432,13 +1432,13 @@ namespace MVCCaseManagement.Services.AI
                 string psName = dossier.StructuredFacts.TryGetValue("Police Station", out var ps) ? ps : "Jurisdictional Police Station";
                 string depot = dossier.StructuredFacts.TryGetValue("Depot Name", out var dp) ? dp : (dossier.StructuredFacts.TryGetValue("Depot", out var dp2) ? dp2 : "NWKRTC Operating Depot");
 
-                sb.AppendLine($"## ðŸšŒ NYAYA PATHA â€” Vehicle & Accident Particulars");
+                sb.AppendLine($"## 🚌 NYAYA PATHA — Vehicle & Accident Particulars");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸšŒ **Vehicle No:** **{vehNo}** | **Accident Date:** **{accDate}** | **Police Station:** **{psName}**");
+                sb.AppendLine($"> 🚌 **Vehicle No:** **{vehNo}** | **Accident Date:** **{accDate}** | **Police Station:** **{psName}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“‹ Vehicle & Investigation Record");
+                sb.AppendLine("### 📋 Vehicle & Investigation Record");
                 sb.AppendLine("| Incident Parameter | Verified Record | Investigation Source |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Case Reference** | {dossier.CaseType} #{dossier.CaseNumber} | {dossier.CourtName} |");
@@ -1448,7 +1448,7 @@ namespace MVCCaseManagement.Services.AI
                 sb.AppendLine($"| **Police Station & Crime No** | **{psName} (Crime/FIR: {firNo})** | Criminal Law Enforcement |");
                 sb.AppendLine($"| **Primary Claimant** | {dossier.Petitioner} | Injured / Dependent |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Fleet & Investigation Directive");
+                sb.AppendLine("#### 📌 Fleet & Investigation Directive");
                 sb.AppendLine("- Ensure production of Spot Mahazar, IMV Inspection Certificate, and Driver Trip Sheet at trial.");
             }
             else if (aspect == "AdvocateEntrustment")
@@ -1458,13 +1458,13 @@ namespace MVCCaseManagement.Services.AI
                 string wsOutward = dossier.StructuredFacts.TryGetValue("Objection Outward No", out var ws) ? ws : "Not Recorded";
                 string feeStatus = dossier.StructuredFacts.TryGetValue("Legal Fees Status", out var fs) ? fs : "Standard Corporation Retainer";
 
-                sb.AppendLine($"## âš–ï¸ NYAYA PATHA â€” Legal Representation & Entrustment Brief");
+                sb.AppendLine($"## ⚖️ NYAYA PATHA — Legal Representation & Entrustment Brief");
                 sb.AppendLine();
-                sb.AppendLine($"> âš–ï¸ **Appearing Advocate:** **{advocate}** | **Written Statement Outward:** **{wsOutward}** | **Case:** **{dossier.CaseNumber}**");
+                sb.AppendLine($"> ⚖️ **Appearing Advocate:** **{advocate}** | **Written Statement Outward:** **{wsOutward}** | **Case:** **{dossier.CaseNumber}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“‹ Counsel Assignment & Pleadings Record");
+                sb.AppendLine("### 📋 Counsel Assignment & Pleadings Record");
                 sb.AppendLine("| Parameter | Official Detail | Registry Status |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Case Reference** | {dossier.CaseType} #{dossier.CaseNumber} | {dossier.CourtName} |");
@@ -1473,7 +1473,7 @@ namespace MVCCaseManagement.Services.AI
                 sb.AppendLine($"| **Written Statement / Objection** | **{wsOutward}** | Pleading on Record |");
                 sb.AppendLine($"| **Legal Fee Sanction Status** | {feeStatus} | Corporate Audit |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Legal Cell Coordination Directive");
+                sb.AppendLine("#### 📌 Legal Cell Coordination Directive");
                 sb.AppendLine($"- Coordinate with {advocate} to review draft objections and produce Corporation defense records.");
             }
             else if (aspect == "CaseStatus")
@@ -1483,13 +1483,13 @@ namespace MVCCaseManagement.Services.AI
                 string nextH = dossier.NextHearingDate.HasValue ? dossier.NextHearingDate.Value.ToString("dd-MM-yyyy") : "Not Scheduled / Concluded";
                 string dispResult = dossier.StructuredFacts.TryGetValue("Disposal Result", out var dr) && !string.IsNullOrWhiteSpace(dr) && dr != "N/A" ? dr : (status == "Pending" ? "Awaiting Trial Adjudication" : "Disposed");
 
-                sb.AppendLine($"## ðŸ“‹ NYAYA PATHA â€” Case Procedural Status Certificate");
+                sb.AppendLine($"## 📋 NYAYA PATHA — Case Procedural Status Certificate");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸ“‹ **Current Status:** **{status}** | **Procedural Stage:** **{stageNow}** | **Next Hearing:** **{nextH}**");
+                sb.AppendLine($"> 📋 **Current Status:** **{status}** | **Procedural Stage:** **{stageNow}** | **Next Hearing:** **{nextH}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“Š Official Case Status Particulars");
+                sb.AppendLine("### 📊 Official Case Status Particulars");
                 sb.AppendLine("| Status Parameter | Official Record | Verification Source |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Case Reference** | {dossier.CaseType} #{dossier.CaseNumber} | Central Registry |");
@@ -1499,19 +1499,19 @@ namespace MVCCaseManagement.Services.AI
                 sb.AppendLine($"| **Court / Bench** | {dossier.CourtName} | Jurisdiction |");
                 sb.AppendLine($"| **Disposal Outcome / Result** | **{dispResult}** | Judicial Decree |");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“Œ Procedural Next Steps Directive");
+                sb.AppendLine("#### 📌 Procedural Next Steps Directive");
                 sb.AppendLine($"- Track case progress under **{stageNow}** stage and update the Corporation docket accordingly.");
             }
             else
             {
                 // Full Dossier fallback
-                sb.AppendLine($"## NYAYA PATHA â€” Comprehensive Case Dossier");
+                sb.AppendLine($"## NYAYA PATHA — Comprehensive Case Dossier");
                 sb.AppendLine();
-                sb.AppendLine($"> ðŸ“‹ **Case:** **{dossier.CaseNumber}** | **Stage:** **{dossier.CurrentStage}** | **Claimant:** **{dossier.Petitioner}**");
+                sb.AppendLine($"> 📋 **Case:** **{dossier.CaseNumber}** | **Stage:** **{dossier.CurrentStage}** | **Claimant:** **{dossier.Petitioner}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine($"### ðŸ“‹ Verified Record: **{dossier.CaseType} #{dossier.CaseNumber}**");
+                sb.AppendLine($"### 📋 Verified Record: **{dossier.CaseType} #{dossier.CaseNumber}**");
                 sb.AppendLine();
                 sb.AppendLine("| Parameter | Official Record |");
                 sb.AppendLine("|---|---|");
@@ -1557,7 +1557,7 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ” Investigation & Liability Assessment");
+                    sb.AppendLine("#### 🔍 Investigation & Liability Assessment");
                     sb.AppendLine("| Factor | Record Assessment |");
                     sb.AppendLine("|---|---|");
                     foreach (var af in adverseFacts)
@@ -1571,7 +1571,7 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### ðŸ“ Internal Officer Notings & Opinions");
+                    sb.AppendLine("#### 📝 Internal Officer Notings & Opinions");
                     foreach (var n in dossier.Notings.Take(4))
                     {
                         sb.AppendLine($"- **{n.AuthorRole} ({n.AuthorName})** [{n.CreatedDate:dd-MM-yyyy}]: {n.NotingText}");
@@ -1583,17 +1583,17 @@ namespace MVCCaseManagement.Services.AI
                 {
                     sb.AppendLine("---");
                     sb.AppendLine();
-                    sb.AppendLine("#### âš–ï¸ National e-Courts & Judicial Proceedings Record");
+                    sb.AppendLine("#### ⚖️ National e-Courts & Judicial Proceedings Record");
                     if (!string.IsNullOrWhiteSpace(dossier.CNRNumber) && dossier.CNRNumber != "None")
                     {
                         string ecCourtHall = dossier.StructuredFacts.TryGetValue("Court Hall", out var ch) ? ch : "High Court Bench";
                         string coram = dossier.StructuredFacts.TryGetValue("Judge Name", out var jn) ? jn : "Presiding Coram";
-                        sb.AppendLine($"> ðŸŒ **CNR Number:** **`{dossier.CNRNumber}`** | **Court Hall:** {ecCourtHall} | **Coram:** {coram}");
+                        sb.AppendLine($"> 🌐 **CNR Number:** **`{dossier.CNRNumber}`** | **Court Hall:** {ecCourtHall} | **Coram:** {coram}");
                         sb.AppendLine();
                     }
                     if (dossier.ECourtsHistory.Count > 0)
                     {
-                        sb.AppendLine("##### ðŸ“… Judicial Hearing Roznama & Progress");
+                        sb.AppendLine("##### 📅 Judicial Hearing Roznama & Progress");
                         sb.AppendLine("| Hearing Date | Stage / Purpose | Judicial Business Transacted |");
                         sb.AppendLine("|---|---|---|");
                         foreach (var h in dossier.ECourtsHistory.Take(6))
@@ -1604,7 +1604,7 @@ namespace MVCCaseManagement.Services.AI
                     }
                     if (dossier.ECourtsSummary?.Orders != null && dossier.ECourtsSummary.Orders.Count > 0)
                     {
-                        sb.AppendLine("##### ðŸ“œ Uploaded Court Orders & Award Decrees");
+                        sb.AppendLine("##### 📜 Uploaded Court Orders & Award Decrees");
                         foreach (var ord in dossier.ECourtsSummary.Orders)
                         {
                             string oDate = ord.OrderDate.HasValue ? ord.OrderDate.Value.ToString("dd-MM-yyyy") : "Recorded";
@@ -1616,16 +1616,16 @@ namespace MVCCaseManagement.Services.AI
             }
 
             sb.AppendLine("---");
-            sb.AppendLine("*Source: NWKRTC Central Case Repository (Direct SQL Query â€” 100% Real-Time & Verified, Zero External LLM Cost).*");
+            sb.AppendLine("*Source: NWKRTC Central Case Repository (Direct SQL Query — 100% Real-Time & Verified, Zero External LLM Cost).*");
             return sb.ToString();
         }
 
         public static string GeneratePettyBillAnswer(CaseDossier dossier, LegalQueryPlan? plan, string lower)
         {
             var sb = new System.Text.StringBuilder();
-            bool isKannada = lower.Contains("à²ªà³†à²Ÿà³à²Ÿà²¿") || lower.Contains("à²¬à²¿à²²à³") || lower.Contains("à²µà³‹à²šà²°à³") ||
-                             lower.Contains("à²ªà²¾à²µà²¤à²¿") || lower.Contains("à²Ÿà²¿à²¡à²¿à²Žà²¸à³") || lower.Contains("à²°à²¦à³à²¦à²¾à²¦") ||
-                             lower.Contains("à²¬à²¾à²•à²¿");
+            bool isKannada = lower.Contains("ಪೆಟ್ಟಿ") || lower.Contains("ಬಿಲ್") || lower.Contains("ವೋಚರ್") ||
+                             lower.Contains("ಪಾವತಿ") || lower.Contains("ಟಿಡಿಎಸ್") || lower.Contains("ರದ್ದಾದ") ||
+                             lower.Contains("ಬಾಕಿ");
 
             var bills = dossier.PettyBills ?? new List<PettyBillViewModel>();
 
@@ -1641,9 +1641,9 @@ namespace MVCCaseManagement.Services.AI
 
             if (bills.Count == 0)
             {
-                sb.AppendLine("## ðŸ“‘ NYAYA PATHA â€” Petty Bill Settlement Verification");
+                sb.AppendLine("## 📑 NYAYA PATHA — Petty Bill Settlement Verification");
                 sb.AppendLine();
-                sb.AppendLine($"> âš ï¸ **Status:** {(isKannada ? "à²ªà³†à²Ÿà³à²Ÿà²¿ à²¬à²¿à²²à³ à²°à²šà²¿à²¸à²²à²¾à²—à²¿à²²à³à²²" : "No Petty Bill Generated")} | **Case Reference:** **{dossier.CaseType} #{dossier.CaseNumber}**");
+                sb.AppendLine($"> ⚠️ **Status:** {(isKannada ? "ಪೆಟ್ಟಿ ಬಿಲ್ ರಚಿಸಲಾಗಿಲ್ಲ" : "No Petty Bill Generated")} | **Case Reference:** **{dossier.CaseType} #{dossier.CaseNumber}**");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
@@ -1651,49 +1651,49 @@ namespace MVCCaseManagement.Services.AI
                 sb.AppendLine($"No Petty Bill Settlement voucher or payment breakdown has been generated in the NWKRTC database for **{dossier.CaseNumber}** ({dossier.CourtName}).");
                 sb.AppendLine();
                 sb.AppendLine("- **Award Amount in Case:** " + (dossier.StructuredFacts.TryGetValue("Award Amount", out var aa) ? aa : "Not Recorded"));
-                sb.AppendLine("- **Deposited Amount:** " + (dossier.StructuredFacts.TryGetValue("EP Deposited Amount", out var da) ? da : "â‚¹0.00"));
+                sb.AppendLine("- **Deposited Amount:** " + (dossier.StructuredFacts.TryGetValue("EP Deposited Amount", out var da) ? da : "₹0.00"));
                 sb.AppendLine("- **Tribunal / Court:** " + dossier.CourtName);
                 sb.AppendLine("- **Current Case Stage:** " + dossier.CurrentStage);
                 sb.AppendLine();
-                sb.AppendLine("> ðŸ’¡ *To generate a Petty Bill settlement voucher for this case, please navigate to the Financial / Petty Bill module in the Case Management system.*");
+                sb.AppendLine("> 💡 *To generate a Petty Bill settlement voucher for this case, please navigate to the Financial / Petty Bill module in the Case Management system.*");
                 sb.AppendLine();
                 sb.AppendLine("---");
-                sb.AppendLine("*Source: NWKRTC Central Case Management Database (Direct SQL Query â€” 100% Real-Time & Traceable, Zero Fabrication).*");
+                sb.AppendLine("*Source: NWKRTC Central Case Management Database (Direct SQL Query — 100% Real-Time & Traceable, Zero Fabrication).*");
                 return sb.ToString();
             }
 
             // Specific inquiry dimensions
-            bool isCancelledQuery = lower.Contains("cancelled") || lower.Contains("canceled") || lower.Contains("à²°à²¦à³à²¦à²¾à²¦");
-            bool isTdsQuery = lower.Contains("tds") || lower.Contains("statutory deduction") || lower.Contains("à²Ÿà²¿à²¡à²¿à²Žà²¸à³");
-            bool isApprovalQuery = lower.Contains("approval") || lower.Contains("letter") || lower.Contains("file ref") || lower.Contains("à²…à²¨à³à²®à³‹à²¦à²¨à³†");
-            bool isOutstandingQuery = lower.Contains("outstanding") || lower.Contains("balance") || lower.Contains("remains") || lower.Contains("à²¬à²¾à²•à²¿");
-            bool isGeneratedQuery = lower.Contains("has the petty bill been generated") || lower.Contains("been generated") || lower.Contains("generated for") || lower.Contains("à²°à²šà²¿à²¸à²²à²¾à²—à²¿à²¦à³†à²¯à³‡");
+            bool isCancelledQuery = lower.Contains("cancelled") || lower.Contains("canceled") || lower.Contains("ರದ್ದಾದ");
+            bool isTdsQuery = lower.Contains("tds") || lower.Contains("statutory deduction") || lower.Contains("ಟಿಡಿಎಸ್");
+            bool isApprovalQuery = lower.Contains("approval") || lower.Contains("letter") || lower.Contains("file ref") || lower.Contains("ಅನುಮೋದನೆ");
+            bool isOutstandingQuery = lower.Contains("outstanding") || lower.Contains("balance") || lower.Contains("remains") || lower.Contains("ಬಾಕಿ");
+            bool isGeneratedQuery = lower.Contains("has the petty bill been generated") || lower.Contains("been generated") || lower.Contains("generated for") || lower.Contains("ರಚಿಸಲಾಗಿದೆಯೇ");
 
-            sb.AppendLine("## ðŸ“‘ NYAYA PATHA â€” Petty Bill Settlement & Financial Voucher");
+            sb.AppendLine("## 📑 NYAYA PATHA — Petty Bill Settlement & Financial Voucher");
             sb.AppendLine();
 
             if (isGeneratedQuery)
             {
                 var first = bills[0];
                 string bDate = first.BillDate.HasValue ? first.BillDate.Value.ToString("dd-MM-yyyy") : "Recorded";
-                sb.AppendLine($"> âœ… **Confirmation:** Yes, Petty Bill **#PB-{first.BillID}** has been generated for **{dossier.CaseNumber}** on **{bDate}** (Net Payable: **â‚¹{first.NetPayable:N2}**).");
+                sb.AppendLine($"> ✅ **Confirmation:** Yes, Petty Bill **#PB-{first.BillID}** has been generated for **{dossier.CaseNumber}** on **{bDate}** (Net Payable: **₹{first.NetPayable:N2}**).");
                 sb.AppendLine();
             }
 
             if (bills.Count > 1 && !isCancelledQuery && !isTdsQuery)
             {
-                sb.AppendLine($"> ðŸ“Š **Multiple Petty Bills Linked:** Found **{bills.Count}** settlement bills linked to **{dossier.CaseNumber}**.");
+                sb.AppendLine($"> 📊 **Multiple Petty Bills Linked:** Found **{bills.Count}** settlement bills linked to **{dossier.CaseNumber}**.");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("### ðŸ“‹ Linked Petty Bills Overview");
-                sb.AppendLine("| Bill ID | Bill Date | Approval Letter No | Award Principal (â‚¹) | Accrued Interest (â‚¹) | TDS (â‚¹) | Net Payable (â‚¹) |");
+                sb.AppendLine("### 📋 Linked Petty Bills Overview");
+                sb.AppendLine("| Bill ID | Bill Date | Approval Letter No | Award Principal (₹) | Accrued Interest (₹) | TDS (₹) | Net Payable (₹) |");
                 sb.AppendLine("|---|---|---|---|---|---|---|");
                 foreach (var b in bills)
                 {
                     string bDate = b.BillDate.HasValue ? b.BillDate.Value.ToString("dd-MM-yyyy") : "N/A";
                     string appLetter = !string.IsNullOrWhiteSpace(b.ApprovalLetterNo) ? b.ApprovalLetterNo : "N/A";
-                    sb.AppendLine($"| **#PB-{b.BillID}** | {bDate} | {appLetter} | â‚¹{b.EnhancedAmount:N2} | â‚¹{b.TotalInterest:N2} | â‚¹{b.TDSAmount:N2} ({b.TDSPercentage}%) | **â‚¹{b.NetPayable:N2}** |");
+                    sb.AppendLine($"| **#PB-{b.BillID}** | {bDate} | {appLetter} | ₹{b.EnhancedAmount:N2} | ₹{b.TotalInterest:N2} | ₹{b.TDSAmount:N2} ({b.TDSPercentage}%) | **₹{b.NetPayable:N2}** |");
                 }
                 sb.AppendLine();
             }
@@ -1704,7 +1704,7 @@ namespace MVCCaseManagement.Services.AI
                 if (bills.Count > 1)
                 {
                     sb.AppendLine($"---");
-                    sb.AppendLine($"### ðŸ§¾ Petty Bill #{billIndex++}: **#PB-{bill.BillID}**");
+                    sb.AppendLine($"### 🧾 Petty Bill #{billIndex++}: **#PB-{bill.BillID}**");
                     sb.AppendLine();
                 }
 
@@ -1713,9 +1713,9 @@ namespace MVCCaseManagement.Services.AI
                 string appLetter = !string.IsNullOrWhiteSpace(bill.ApprovalLetterNo) ? bill.ApprovalLetterNo : "Pending / Not Specified";
                 string fileRef = !string.IsNullOrWhiteSpace(bill.FileRefNo) ? bill.FileRefNo : "Not Recorded";
 
-                sb.AppendLine($"> ðŸ§¾ **Bill Reference:** **#PB-{bill.BillID}** | **Bill Date:** **{billDateStr}** | **Net Payable:** **â‚¹{bill.NetPayable:N2}**");
+                sb.AppendLine($"> 🧾 **Bill Reference:** **#PB-{bill.BillID}** | **Bill Date:** **{billDateStr}** | **Net Payable:** **₹{bill.NetPayable:N2}**");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›ï¸ Administrative & Approval Reference");
+                sb.AppendLine("#### 🏛️ Administrative & Approval Reference");
                 sb.AppendLine("| Parameter | Official Detail | Verification Source |");
                 sb.AppendLine("|---|---|---|");
                 sb.AppendLine($"| **Linked MVC Case** | **MVC/{bill.MVCNo}/{bill.MVCYear}** | Case Registry |");
@@ -1728,17 +1728,17 @@ namespace MVCCaseManagement.Services.AI
                 sb.AppendLine($"| **Award Phase / Type** | {bill.AwardType ?? "Lower Court"} | Judicial Hierarchy |");
                 sb.AppendLine();
 
-                sb.AppendLine("#### ðŸ’° Financial Breakdown & Statutory Reconciliations");
-                sb.AppendLine("| Accounting Component | Verified Amount (â‚¹) | Statutory & Business Calculation Rule |");
+                sb.AppendLine("#### 💰 Financial Breakdown & Statutory Reconciliations");
+                sb.AppendLine("| Accounting Component | Verified Amount (₹) | Statutory & Business Calculation Rule |");
                 sb.AppendLine("|---|---|---|");
-                sb.AppendLine($"| **Award Principal** | **â‚¹{bill.EnhancedAmount:N2}** | Base Award / Enhanced Award Principal |");
-                sb.AppendLine($"| **Accrued Interest** | **â‚¹{bill.TotalInterest:N2}** | Calculated per court decree period(s) |");
-                sb.AppendLine($"| **Court Costs** | **â‚¹{bill.CourtCost:N2}** | Statutory legal costs awarded by Tribunal |");
-                sb.AppendLine($"| âž¡ï¸ **Gross Payable** | **â‚¹{bill.GrossPayable:N2}** | `Principal + Interest + Court Costs` |");
-                sb.AppendLine($"| **TDS Deduction ({bill.TDSPercentage}%)** | **-â‚¹{bill.TDSAmount:N2}** | `Accrued Interest Ã— {bill.TDSPercentage}%` (Income Tax Act) |");
-                sb.AppendLine($"| **Previous Payments Deducted** | **-â‚¹{bill.TotalPreviousPayments:N2}** | Selected valid cheques (Excludes cancelled payments) |");
-                sb.AppendLine($"| âž¡ï¸ **Total Deductions** | **-â‚¹{bill.TotalDeductions:N2}** | `Previous Payments + TDS Amount` |");
-                sb.AppendLine($"| ðŸŽ¯ **Net Payable (Settlement)** | **â‚¹{bill.NetPayable:N2}** | `Gross Payable - Total Deductions` |");
+                sb.AppendLine($"| **Award Principal** | **₹{bill.EnhancedAmount:N2}** | Base Award / Enhanced Award Principal |");
+                sb.AppendLine($"| **Accrued Interest** | **₹{bill.TotalInterest:N2}** | Calculated per court decree period(s) |");
+                sb.AppendLine($"| **Court Costs** | **₹{bill.CourtCost:N2}** | Statutory legal costs awarded by Tribunal |");
+                sb.AppendLine($"| ➡️ **Gross Payable** | **₹{bill.GrossPayable:N2}** | `Principal + Interest + Court Costs` |");
+                sb.AppendLine($"| **TDS Deduction ({bill.TDSPercentage}%)** | **-₹{bill.TDSAmount:N2}** | `Accrued Interest × {bill.TDSPercentage}%` (Income Tax Act) |");
+                sb.AppendLine($"| **Previous Payments Deducted** | **-₹{bill.TotalPreviousPayments:N2}** | Selected valid cheques (Excludes cancelled payments) |");
+                sb.AppendLine($"| ➡️ **Total Deductions** | **-₹{bill.TotalDeductions:N2}** | `Previous Payments + TDS Amount` |");
+                sb.AppendLine($"| 🎯 **Net Payable (Settlement)** | **₹{bill.NetPayable:N2}** | `Gross Payable - Total Deductions` |");
 
                 if (bill.IsRelaxationApplied)
                 {
@@ -1751,26 +1751,26 @@ namespace MVCCaseManagement.Services.AI
                 // Payment and Cheque Ledger
                 if (bill.PreviousPayments != null && bill.PreviousPayments.Count > 0)
                 {
-                    sb.AppendLine("#### ðŸ’³ Payment & Cheque Ledger");
-                    sb.AppendLine("| Payment ID | Cheque No | Cheque Date | Amount (â‚¹) | Selection Status | Validity / Status | Remarks |");
+                    sb.AppendLine("#### 💳 Payment & Cheque Ledger");
+                    sb.AppendLine("| Payment ID | Cheque No | Cheque Date | Amount (₹) | Selection Status | Validity / Status | Remarks |");
                     sb.AppendLine("|---|---|---|---|---|---|---|");
                     foreach (var p in bill.PreviousPayments)
                     {
                         string chqDate = p.ChequeDate.HasValue ? p.ChequeDate.Value.ToString("dd-MM-yyyy") : "N/A";
-                        string selStatus = p.IsSelected ? "âœ… Selected" : "âšª Unselected";
+                        string selStatus = p.IsSelected ? "✅ Selected" : "⚪ Unselected";
                         string validityStatus = p.IsCancelled
                             ? "âŒ **Cancelled (Excluded from deductions)**"
-                            : (p.IsSelected ? "âœ… **Valid & Deducted**" : "âš ï¸ Excluded (Not Selected)");
+                            : (p.IsSelected ? "✅ **Valid & Deducted**" : "⚠️ Excluded (Not Selected)");
                         string remarks = !string.IsNullOrWhiteSpace(p.Remarks) ? p.Remarks : "-";
 
-                        sb.AppendLine($"| #{p.PaymentID} | **{p.ChequeNumber}** | {chqDate} | â‚¹{p.Amount:N2} | {selStatus} | {validityStatus} | {remarks} |");
+                        sb.AppendLine($"| #{p.PaymentID} | **{p.ChequeNumber}** | {chqDate} | ₹{p.Amount:N2} | {selStatus} | {validityStatus} | {remarks} |");
                     }
                     sb.AppendLine();
 
                     var cancelledCheques = bill.PreviousPayments.Where(p => p.IsCancelled).ToList();
                     if (cancelledCheques.Count > 0)
                     {
-                        sb.AppendLine($"> âš ï¸ **Cancelled Payment Audit:** {cancelledCheques.Count} cheque(s) marked cancelled: {string.Join(", ", cancelledCheques.Select(c => $"Cheque #{c.ChequeNumber} (â‚¹{c.Amount:N2})"))}. These are strictly excluded from Total Deductions as per NWKRTC financial rules.");
+                        sb.AppendLine($"> ⚠️ **Cancelled Payment Audit:** {cancelledCheques.Count} cheque(s) marked cancelled: {string.Join(", ", cancelledCheques.Select(c => $"Cheque #{c.ChequeNumber} (₹{c.Amount:N2})"))}. These are strictly excluded from Total Deductions as per NWKRTC financial rules.");
                         sb.AppendLine();
                     }
                 }
@@ -1783,19 +1783,19 @@ namespace MVCCaseManagement.Services.AI
                 // Interest entries breakdown
                 if (bill.InterestEntries != null && bill.InterestEntries.Count > 0)
                 {
-                    sb.AppendLine("#### ðŸ“ˆ Interest Calculation Periods");
-                    sb.AppendLine("| Period From | Period To | Accrued Interest (â‚¹) |");
+                    sb.AppendLine("#### 📈 Interest Calculation Periods");
+                    sb.AppendLine("| Period From | Period To | Accrued Interest (₹) |");
                     sb.AppendLine("|---|---|---|");
                     foreach (var ie in bill.InterestEntries)
                     {
-                        sb.AppendLine($"| {ie.FromDate:dd-MM-yyyy} | {ie.ToDate:dd-MM-yyyy} | â‚¹{ie.Amount:N2} |");
+                        sb.AppendLine($"| {ie.FromDate:dd-MM-yyyy} | {ie.ToDate:dd-MM-yyyy} | ₹{ie.Amount:N2} |");
                     }
                     sb.AppendLine();
                 }
             }
 
             sb.AppendLine("---");
-            sb.AppendLine("*Source: NWKRTC Petty Bills & Accounts Settlement Repository (Direct SQL Query â€” 100% Real-Time & Verified, Zero External LLM Tokens).*");
+            sb.AppendLine("*Source: NWKRTC Petty Bills & Accounts Settlement Repository (Direct SQL Query — 100% Real-Time & Verified, Zero External LLM Tokens).*");
 
             return sb.ToString();
         }
@@ -1971,23 +1971,23 @@ namespace MVCCaseManagement.Services.AI
             if (normalized == "mvc" || normalized == "whats mvc" || normalized == "what is mvc" || normalized == "mact" || normalized.StartsWith("mvc case") || normalized == "mvc meaning")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("### ðŸš— Motor Accident Claims Tribunal (MVC) Case â€” Legal Framework");
+                sb.AppendLine("### 🚗 Motor Accident Claims Tribunal (MVC) Case — Legal Framework");
                 sb.AppendLine();
                 sb.AppendLine("In **NWKRTC** and Indian transport jurisprudence, **MVC** refers to a **Motor Accident Claims Case** instituted before the **Motor Accident Claims Tribunal (MACT)**.");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("#### âš–ï¸ Governing Statutory Provisions");
+                sb.AppendLine("#### ⚖️ Governing Statutory Provisions");
                 sb.AppendLine("- **Primary Statute:** **Motor Vehicles Act, 1988 (Sections 166, 163A / 164, 140, 149)** read with the Karnataka Motor Vehicles Rules, 1989.");
                 sb.AppendLine("- **Competent Forum:** Adjudicated by the **Motor Accident Claims Tribunal (MACT)**, presided over by District & Sessions Judges or Senior Civil Judges.");
                 sb.AppendLine("- **Claimants:** Injured accident victims (injury / permanent disability claims) or dependent legal heirs of deceased victims (fatal accident claims).");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›¡ï¸ Core Adjudication Elements & NWKRTC Defenses");
+                sb.AppendLine("#### 🛡️ Core Adjudication Elements & NWKRTC Defenses");
                 sb.AppendLine("1. **Actionable Negligence (Section 166):** The burden rests on the claimant to prove rash and negligent driving by the Corporation driver. NWKRTC defends with **spot panchanama, trip sheets, bus mechanical inspection (IMV) reports, and departmental accident inquiry reports** to establish **Contributory Negligence** or sole negligence of third-party vehicles.");
                 sb.AppendLine("2. **Quantum Determination:** Calculated strictly under settled Supreme Court precedents:");
-                sb.AppendLine("   - ***Sarla Verma v. DTC (2009) 6 SCC 121*** â€” Standardized age multiplier (18 to 5) and personal living expense deductions.");
-                sb.AppendLine("   - ***National Insurance Co. Ltd. v. Pranay Sethi (2017) 16 SCC 680*** â€” Future prospects calculation (10% to 50%) and standardized conventional heads.");
-                sb.AppendLine("   - ***Raj Kumar v. Ajay Kumar (2011) 1 SCC 343*** â€” Difference between physical disability and functional loss of earning capacity.");
+                sb.AppendLine("   - ***Sarla Verma v. DTC (2009) 6 SCC 121*** — Standardized age multiplier (18 to 5) and personal living expense deductions.");
+                sb.AppendLine("   - ***National Insurance Co. Ltd. v. Pranay Sethi (2017) 16 SCC 680*** — Future prospects calculation (10% to 50%) and standardized conventional heads.");
+                sb.AppendLine("   - ***Raj Kumar v. Ajay Kumar (2011) 1 SCC 343*** — Difference between physical disability and functional loss of earning capacity.");
                 sb.AppendLine("3. **Divisional Administration:** Managed by Divisional Law Officers across all 8 NWKRTC divisions (Belagavi, Hubballi-Dharwad, Gadag, Bagalkot, Uttara Kannada, Haveri, Chikkodi) with Central Office legal oversight.");
                 explanation = sb.ToString();
                 return true;
@@ -1997,20 +1997,20 @@ namespace MVCCaseManagement.Services.AI
             if (normalized == "mfa" || normalized == "whats mfa" || normalized == "what is mfa" || normalized.StartsWith("mfa case") || normalized == "mfa meaning" || normalized == "mfa appeal")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("### âš–ï¸ Miscellaneous First Appeal (MFA) â€” High Court Appellate Proceedings");
+                sb.AppendLine("### ⚖️ Miscellaneous First Appeal (MFA) — High Court Appellate Proceedings");
                 sb.AppendLine();
                 sb.AppendLine("In **NWKRTC** legal operations and Karnataka judicial practice, **MFA** stands for **Miscellaneous First Appeal** (statutory regular first appeal against tribunal awards or miscellaneous civil orders).");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›ï¸ Statutory Basis & Jurisdiction");
+                sb.AppendLine("#### 🏛️ Statutory Basis & Jurisdiction");
                 sb.AppendLine("- **Governing Statute:** **Section 173 of the Motor Vehicles Act, 1988** read with **Order XLI of the Code of Civil Procedure, 1908 (CPC)**.");
                 sb.AppendLine("- **Appellate Forum:** Heard and adjudicated by the **High Court of Karnataka** (Dharwad Bench, Kalaburagi Bench, or Principal Bench Bengaluru).");
                 sb.AppendLine("- **Purpose for NWKRTC:** An appeal preferred by the Corporation challenging an adverse, excessive, or legally erroneous Judgment & Award passed by a lower Motor Accident Claims Tribunal (MACT).");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ“‹ Essential Procedural Conditions for NWKRTC");
+                sb.AppendLine("#### 📋 Essential Procedural Conditions for NWKRTC");
                 sb.AppendLine("1. **Statutory Limitation Period:** Must be filed within **90 days** from the date of the MACT award. Any delay requires a formal application under **Section 5 of the Limitation Act, 1963** establishing sufficient administrative cause.");
-                sb.AppendLine("2. **Mandatory Statutory Pre-Deposit:** Under **Section 173(1)**, the Corporation is statutorily required to deposit **â‚¹25,000 or 50% of the awarded amount** (whichever is less) at the time of preferring the appeal.");
+                sb.AppendLine("2. **Mandatory Statutory Pre-Deposit:** Under **Section 173(1)**, the Corporation is statutorily required to deposit **₹25,000 or 50% of the awarded amount** (whichever is less) at the time of preferring the appeal.");
                 sb.AppendLine("3. **Standard Grounds of Appeal:**");
                 sb.AppendLine("   - **Excessive Quantum:** Erroneous calculation of notional income, unjustified future prospects, or exaggerated disability ratings contrary to medical board guidelines.");
                 sb.AppendLine("   - **Erroneous Negligence Apportionment:** Tribunal failure to consider contributory negligence of third-party two-wheelers, tractors, or pedestrians.");
@@ -2023,18 +2023,18 @@ namespace MVCCaseManagement.Services.AI
             if (normalized == "kid" || normalized == "whats kid" || normalized == "what is kid" || normalized == "industrial dispute" || normalized == "id case" || normalized == "kid meaning")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("### ðŸ› ï¸ Karnataka Industrial Dispute (KID) â€” Labour Adjudication");
+                sb.AppendLine("### 🛠️ Karnataka Industrial Dispute (KID) — Labour Adjudication");
                 sb.AppendLine();
                 sb.AppendLine("In **NWKRTC** personnel and industrial relations, **KID** stands for **Karnataka Industrial Dispute** (individual employee industrial dispute).");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("#### âš–ï¸ Legal Framework & Forum");
+                sb.AppendLine("#### ⚖️ Legal Framework & Forum");
                 sb.AppendLine("- **Governing Statute:** Instituted under **Section 10(4-A)** of the **Industrial Disputes Act, 1947** (Karnataka State Amendment, inserted by Karnataka Act 3 of 1988) or referenced under **Section 10(1)**.");
                 sb.AppendLine("- **Competent Forum:** **Labour Court / Industrial Tribunal** (e.g. Hubballi, Belagavi).");
                 sb.AppendLine("- **Nature of Dispute:** Filed by an individual Corporation workman (driver, conductor, mechanic, artisan) challenging Corporation disciplinary orders of **dismissal, discharge, retrenchment, or termination of service**.");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›¡ï¸ Corporation Key Legal Defenses");
+                sb.AppendLine("#### 🛡️ Corporation Key Legal Defenses");
                 sb.AppendLine("1. **Validity of Domestic Enquiry:** Corporation preliminary issue. The Labour Court first determines whether the internal departmental inquiry was conducted in strict adherence to principles of natural justice and NWKRTC C&R Regulations.");
                 sb.AppendLine("2. **Section 11-A Power of Tribunal:** Even if misconduct is proven, the Tribunal exercises discretion to substitute dismissal with lesser penalties if deemed disproportionate.");
                 sb.AppendLine("3. **Corporation Reliefs:** Defending against backwages claims by demonstrating non-employment proof, habitual absence, non-issuance of tickets, or past default history cards.");
@@ -2046,20 +2046,20 @@ namespace MVCCaseManagement.Services.AI
             if (normalized == "pg" || normalized == "whats pg" || normalized == "what is pg" || normalized == "gratuity" || normalized == "pg case" || normalized == "pg meaning")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("### ðŸ“œ Payment of Gratuity (PG) Proceedings â€” Legal Framework");
+                sb.AppendLine("### 📜 Payment of Gratuity (PG) Proceedings — Legal Framework");
                 sb.AppendLine();
                 sb.AppendLine("In **NWKRTC**, **PG** refers to proceedings under the **Payment of Gratuity Act, 1972**.");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("#### âš–ï¸ Statutory Authority & Provisions");
+                sb.AppendLine("#### ⚖️ Statutory Authority & Provisions");
                 sb.AppendLine("- **Governing Law:** **Payment of Gratuity Act, 1972 (Sections 4 & 7)** read with the Karnataka Payment of Gratuity Rules.");
                 sb.AppendLine("- **Competent Authority:** The **Controlling Authority under the PG Act** (Assistant Labour Commissioner) and **Appellate Authority** (Deputy Labour Commissioner).");
                 sb.AppendLine("- **Claim Procedure:** Filed via **Form N** by retired, superannuated, or dismissed employees claiming terminal gratuity or disputed interest under Section 7(3A).");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›¡ï¸ Corporation Defense Principles");
+                sb.AppendLine("#### 🛡️ Corporation Defense Principles");
                 sb.AppendLine("1. **Continuous Service (Section 2A):** Verification of qualifying 240 days per calendar year, excluding unauthorized absence periods (dies-non).");
-                sb.AppendLine("2. **Statutory Ceiling Limit:** Enforcing the maximum ceiling limit of **â‚¹20,00,000**.");
+                sb.AppendLine("2. **Statutory Ceiling Limit:** Enforcing the maximum ceiling limit of **₹20,00,000**.");
                 sb.AppendLine("3. **Lawful Forfeiture (Section 4(6)):** Forfeiture of gratuity is statutorily justified where service was terminated for riotous/disorderly conduct, moral turpitude, or causing quantified financial loss to the Corporation.");
                 explanation = sb.ToString();
                 return true;
@@ -2069,18 +2069,18 @@ namespace MVCCaseManagement.Services.AI
             if (normalized == "ep" || normalized == "whats ep" || normalized == "what is ep" || normalized == "execution petition" || normalized == "ep meaning")
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("### âš¡ Execution Petition (EP) â€” Decree Enforcement & Asset Protection");
+                sb.AppendLine("### ⚡ Execution Petition (EP) — Decree Enforcement & Asset Protection");
                 sb.AppendLine();
                 sb.AppendLine("In **NWKRTC**, **EP** stands for an **Execution Petition** for judicial decree enforcement.");
                 sb.AppendLine();
                 sb.AppendLine("---");
                 sb.AppendLine();
-                sb.AppendLine("#### âš–ï¸ Governing Law & Jurisdiction");
+                sb.AppendLine("#### ⚖️ Governing Law & Jurisdiction");
                 sb.AppendLine("- **Governing Statute:** **Order XXI of the Code of Civil Procedure, 1908 (CPC)** read with **Section 174 of the Motor Vehicles Act, 1988**.");
                 sb.AppendLine("- **Competent Forum:** Executing Court / MACT / Labour Court executing recovery certificates.");
                 sb.AppendLine("- **Purpose:** Initiated by claimants or decree-holders when awarded compensation has not been deposited by the Corporation within 30 days.");
                 sb.AppendLine();
-                sb.AppendLine("#### ðŸ›¡ï¸ Operational Risks & Corporation Protocol");
+                sb.AppendLine("#### 🛡️ Operational Risks & Corporation Protocol");
                 sb.AppendLine("1. **Attachment Warrants:** Claimants routinely seek attachment of NWKRTC depot buses or Corporation bank accounts (Garnishee orders).");
                 sb.AppendLine("2. **Corporation Response:** Immediate filing of memo of appearance, demonstrating deposit of decretal amount, presenting High Court stay orders, or seeking reasonable time for Central Office financial clearance.");
                 explanation = sb.ToString();
@@ -2116,7 +2116,7 @@ namespace MVCCaseManagement.Services.AI
             // 2. If active case dossier exists, summarize facts
             if (dossier != null && dossier.CaseId > 0 && dossier.CaseType != "GeneralLegalResearch")
             {
-                sb.AppendLine($"### ðŸ“‹ Verified Case Brief: **{dossier.CaseType} #{dossier.CaseNumber}**");
+                sb.AppendLine($"### 📋 Verified Case Brief: **{dossier.CaseType} #{dossier.CaseNumber}**");
                 sb.AppendLine();
                 sb.AppendLine($"- **Court / Tribunal:** {dossier.CourtName}");
                 sb.AppendLine($"- **Current Stage:** **{dossier.CurrentStage}**");
@@ -2130,7 +2130,7 @@ namespace MVCCaseManagement.Services.AI
 
                 if (isECourtsQuery)
                 {
-                    sb.AppendLine("#### ðŸ›ï¸ Judicial Record & e-Courts Verification Status");
+                    sb.AppendLine("#### 🏛️ Judicial Record & e-Courts Verification Status");
                     if (!string.IsNullOrWhiteSpace(dossier.CNRNumber) && dossier.CNRNumber != "None")
                     {
                         sb.AppendLine($"- **CNR Number:** `{dossier.CNRNumber}`");
@@ -2161,7 +2161,7 @@ namespace MVCCaseManagement.Services.AI
                     }
                     else
                     {
-                        sb.AppendLine("- âš ï¸ **CNR Number Not Linked:** No 16-digit CNR Number (e.g. `KADW...` or `KARB...`) is recorded in the NWKRTC database for this case.");
+                        sb.AppendLine("- ⚠️ **CNR Number Not Linked:** No 16-digit CNR Number (e.g. `KADW...` or `KARB...`) is recorded in the NWKRTC database for this case.");
                         sb.AppendLine("- **Action Required:** Update this case in Case Management with the official 16-digit CNR Number to enable real-time NJDG synchronization, daily order sheets, and automatic hearing alerts.");
                     }
                     sb.AppendLine();
@@ -2169,7 +2169,7 @@ namespace MVCCaseManagement.Services.AI
 
                 if (dossier.StructuredFacts.Count > 0 && !isECourtsQuery)
                 {
-                    sb.AppendLine("#### ðŸ“Š Case Parameters & Financials");
+                    sb.AppendLine("#### 📊 Case Parameters & Financials");
                     foreach (var fact in dossier.StructuredFacts.Take(6))
                     {
                         sb.AppendLine($"- **{fact.Key}:** {fact.Value}");
@@ -2185,17 +2185,17 @@ namespace MVCCaseManagement.Services.AI
 
                 if (dossier.RelevantJudgments.Count > 0 && asksForPrecedents)
                 {
-                    sb.AppendLine("#### ðŸ›ï¸ Relevant Precedents & Legal Repository Matches");
+                    sb.AppendLine("#### 🏛️ Relevant Precedents & Legal Repository Matches");
                     foreach (var j in dossier.RelevantJudgments.Take(3))
                     {
-                        sb.AppendLine($"- **{j.Title}** ({j.Court}) â€” *{j.KeyPrinciple}*");
+                        sb.AppendLine($"- **{j.Title}** ({j.Court}) — *{j.KeyPrinciple}*");
                     }
                     sb.AppendLine();
                 }
             }
             else if (evidencePack.Chunks.Count > 0)
             {
-                sb.AppendLine("### ðŸ“‘ Relevant Records & Authoritative Sources Retrieved");
+                sb.AppendLine("### 📑 Relevant Records & Authoritative Sources Retrieved");
                 sb.AppendLine();
                 foreach (var chunk in evidencePack.Chunks.Take(4))
                 {
@@ -2205,7 +2205,7 @@ namespace MVCCaseManagement.Services.AI
             }
             else
             {
-                sb.AppendLine("### âš–ï¸ Legal Query Summary");
+                sb.AppendLine("### ⚖️ Legal Query Summary");
                 sb.AppendLine($"The system processed your inquiry: **\"{question}\"**.");
                 sb.AppendLine();
                 sb.AppendLine("Verified legal records, statutory references, and relevant judicial precedents have been indexed and cited in the verified sources panel below.");

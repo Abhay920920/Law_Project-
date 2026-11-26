@@ -6,7 +6,7 @@
     var currentRole = User.FindFirst(ClaimTypes.Role)?.Value ?? "Officer";
     var currentRoleUpper = currentRole.ToUpperInvariant();
 
-    bool isCentralOfficeUser = string.IsNullOrEmpty(divIdStr) || divIdStr == "0" || divIdStr == "5"
+    bool isCentralOfficeUser = ((divIdStr == "0" || divIdStr == "5") && !string.IsNullOrEmpty(divIdStr))
         || currentRoleUpper.Contains("MD") || currentRoleUpper.Contains("CLO") || currentRoleUpper.Contains("LO") 
         || currentRoleUpper.Contains("ADMIN") || currentRoleUpper.Contains("CENTRAL");
 

@@ -131,5 +131,20 @@ namespace MVCCaseManagement.DAL
                 }
             }
         }
+
+        public int GetCaseIdByPaymentId(int paymentId)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                string query = "SELECT CaseID FROM MVC_CASE_PAYMENTS WHERE PaymentID = @PaymentID";
+                using (var cmd = new SqlCommand(query, connection))
+                {
+                    cmd.Parameters.AddWithValue("@PaymentID", paymentId);
+                    var obj = cmd.ExecuteScalar();
+                    return obj != null && obj != DBNull.Value ? Convert.ToInt32(obj) : 0;
+                }
+            }
+        }
     }
 }

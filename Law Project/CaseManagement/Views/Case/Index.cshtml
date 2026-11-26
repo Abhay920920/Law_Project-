@@ -5,7 +5,7 @@
     ViewData["HidePageHeader"] = true;
     
     var globalDivIdString = User.FindFirst("DivisionID")?.Value;
-    bool globalIsCentralOffice = globalDivIdString == "0" || string.IsNullOrEmpty(globalDivIdString) || globalDivIdString == "5";
+    bool globalIsCentralOffice = (ViewBag.IsCentralOffice == true) || ((globalDivIdString == "0" || globalDivIdString == "5" || globalDivIdString == "13") && !string.IsNullOrEmpty(globalDivIdString)) || User.IsInRole("Admin") || User.IsInRole("CO") || User.IsInRole("CentralOffice") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("MD") || User.IsInRole("LO");
     string globalCurrentStatus = ViewBag.CurrentStatus ?? "";
     
     bool isInboxStatus = globalCurrentStatus == "SentToCO" || globalCurrentStatus == "PendingDecision" || globalCurrentStatus == "PendingAtCA";
@@ -85,8 +85,7 @@
                     <a href="@Url.Action("Index", new { search = ViewBag.CurrentSearch, status = "all" })" class="btn btn-sm px-3 py-2 filter-btn @(ViewBag.CurrentStatus == "all" ? "active" : "")">All</a>
                 }
                 @{
-                    var userDivId = User.FindFirst("DivisionID")?.Value;
-                    bool isCentralView = userDivId == "0" || userDivId == "5" || string.IsNullOrEmpty(userDivId);
+                    bool isCentralView = globalIsCentralOffice;
                 }
                 @if (isCentralView)
                 {

@@ -4,6 +4,7 @@ using MVCCaseManagement.DAL;
 using MVCCaseManagement.Models;
 using System.Security.Claims;
 using MVCCaseManagement.Services.Audit;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -41,7 +42,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(JudgementViewModel model)
+        public async Task<IActionResult> Create(JudgementViewModel model)
         {
             if (!IsAuthorizedToUpload())
             {
@@ -52,7 +53,7 @@ namespace MVCCaseManagement.Controllers
             {
                 if (model.JudgementFile != null)
                 {
-                    model.FilePath = SaveFile(model.JudgementFile);
+                    model.FilePath = await SaveFileAsync(model.JudgementFile);
                 }
 
                 model.UploadedBy = User.FindFirstValue("FullName");
@@ -91,7 +92,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(JudgementViewModel model, bool removeFile = false)
+        public async Task<IActionResult> Edit(JudgementViewModel model, bool removeFile = false)
         {
             if (!IsAuthorizedToUpload())
             {
@@ -110,7 +111,7 @@ namespace MVCCaseManagement.Controllers
                 if (model.JudgementFile != null && model.JudgementFile.Length > 0)
                 {
                     // Save replacement file
-                    var newFilePath = SaveFile(model.JudgementFile);
+                    var newFilePath = await SaveFileAsync(model.JudgementFile);
 
                     // Delete old file if present
                     if (!string.IsNullOrEmpty(existing.FilePath) && existing.FilePath != newFilePath)
@@ -206,13 +207,19 @@ namespace MVCCaseManagement.Controllers
 
         private bool IsAuthorizedToUpload()
         {
-            var divId = User.FindFirst("DivisionID")?.Value;
-            return divId == "5" || divId == "0";
+            return User.IsCentralOffice();
         }
 
         private static readonly HashSet<string> _allowedExtensions =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { ".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png" };
+
+        private async Task<string?> SaveFileAsync(IFormFile? file)
+        {
+            if (file == null || file.Length == 0) return null;
+            if (_storageService != null) return await _storageService.SaveFileAsync(file, "judgments");
+            return SaveFile(file);
+        }
 
         private string? SaveFile(IFormFile file)
         {
