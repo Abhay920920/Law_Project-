@@ -19,10 +19,10 @@ dist/
 # publish/  (Allowed for direct IIS git-pull deployment)
 
 ## User-specific files
-.agents/teamwork/
+.agents/
+**/.agents/
 .archify/
 **/.archify/
-**/.agents/.vscode/
 *.rsuser
 *.suo
 *.user
