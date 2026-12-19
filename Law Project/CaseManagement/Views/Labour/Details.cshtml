@@ -433,10 +433,7 @@
 
     <!-- Official e-Courts Live Gateway Linkage & Real-Time Tracking -->
     @{
-        var activeCnrNumber = !string.IsNullOrWhiteSpace(Model.CNRNumber) ? Model.CNRNumber :
-                              !string.IsNullOrWhiteSpace(Model.CO_WP_CNRNumber) ? Model.CO_WP_CNRNumber :
-                              !string.IsNullOrWhiteSpace(Model.CO_WA_CNRNumber) ? Model.CO_WA_CNRNumber :
-                              Model.CO_Claimant_CNRNumber;
+        var activeCnrNumber = Model.CNRNumber;
     }
     <div class="card border-info shadow-sm mb-4 rounded-3 overflow-hidden d-print-none" id="ecourtsNapixLabourCard">
         <div class="card-header bg-info bg-opacity-10 border-info border-opacity-25 d-flex flex-wrap justify-content-between align-items-center py-2.5 px-3 gap-2"
@@ -451,12 +448,12 @@
                 <i class="bi bi-broadcast text-info fs-5 me-2 animate-pulse flex-shrink-0"></i>
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <h6 class="mb-0 fw-bold text-dark">eCourts NAPIX Live Gateway Status (Labour Court / Tribunal / High Court)</h6>
+                        <h6 class="mb-0 fw-bold text-dark">eCourts NAPIX Live Gateway Status (District / Labour Court API)</h6>
                         <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill extra-small px-2 py-0">
                             <i class="bi bi-hand-index-thumb me-1"></i>Click to open
                         </span>
                     </div>
-                    <small class="text-muted extra-small">Live real-time case tracking from e-Courts Gateway (NAPIX / NJDG Services)</small>
+                    <small class="text-muted extra-small">Live District / Labour Court case tracking via e-Courts District API (dc-cnr-api / NJDG)</small>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 w-100 w-lg-auto justify-content-between justify-content-lg-end mt-1 mt-lg-0">
@@ -703,21 +700,30 @@
                     </div>
                 </div>
             }
-                <div class="col-12 border-top pt-2 d-flex justify-content-between align-items-center">
-                    <div class="small text-muted" id="live-sync-msg">
+                <div class="col-12 border-top pt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted" id="live-sync-msg" style="min-width: 0; flex: 1 1 auto;">
                         @if (Model.LastNapixSyncAt.HasValue)
                         {
-                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@(Model.LastNapixSyncStatus ?? "Success"))</span>
+                            var syncStatus = Model.LastNapixSyncStatus ?? "Success";
+                            bool syncOk = !syncStatus.StartsWith("Failed", StringComparison.OrdinalIgnoreCase);
+                            if (syncOk)
+                            {
+                                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@syncStatus)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted"><i class="bi bi-database-check me-1"></i> Showing saved case data (last checked @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt"))</span>
+                            }
                         }
                         else
                         {
                             <span><i class="bi bi-arrow-repeat me-1"></i> Auto-synced with eCourts Gateway</span>
                         }
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 flex-shrink-0">
                         @if (!string.IsNullOrEmpty(activeCnrNumber))
                         {
-                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill" onclick="triggerFetchLabourLiveStatus()">
+                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill text-nowrap px-3" onclick="triggerFetchLabourLiveStatus()">
                                 <i class="bi bi-arrow-clockwise me-1"></i> Refresh Live Status
                             </button>
                         }
@@ -3047,12 +3053,20 @@
                 const data = await res.json();
                 if (data.success && data.data) {
                     const s = data.data;
+                    const alertClass = data.is_cached_fallback ? 'alert-warning' : 'alert-success';
+                    const titleHtml = data.is_cached_fallback
+                        ? `<div class="fw-bold text-dark"><i class="bi bi-database-check me-1"></i>Stored Case Record Displayed</div>`
+                        : `<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Verified on eCourts!</div>`;
+                    const warnHtml = data.is_cached_fallback && data.gateway_warning
+                        ? `<div class="text-danger mt-1">${data.gateway_warning}</div>`
+                        : '';
                     resultBox.html(`
-                        <div class="alert alert-success py-2 px-3 small mb-0 rounded-3 shadow-sm">
-                            <div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Verified on eCourts!</div>
+                        <div class="alert ${alertClass} py-2 px-3 small mb-0 rounded-3 shadow-sm">
+                            ${titleHtml}
                             <div><strong>Court:</strong> ${s.establishment_name || s.court_no_judge || 'eCourts'}</div>
                             <div><strong>Case:</strong> ${s.case_type || ''} ${s.case_number || ''} | <strong>Stage:</strong> ${s.stage || 'N/A'}</div>
                             ${s.next_hearing_date ? `<div><strong>Next Date:</strong> ${s.next_hearing_date}</div>` : ''}
+                            ${warnHtml}
                         </div>
                     `).slideDown();
                 } else {
@@ -3205,79 +3219,25 @@
             if (!cnr || cnr.trim() === '') {
                 cnr = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CNRNumber ?? ""));
             }
-            if (!cnr || cnr.trim() === '') {
-                cnr = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(!string.IsNullOrWhiteSpace(Model.CO_WP_CNRNumber) ? Model.CO_WP_CNRNumber : !string.IsNullOrWhiteSpace(Model.CO_WA_CNRNumber) ? Model.CO_WA_CNRNumber : !string.IsNullOrWhiteSpace(Model.CO_Claimant_CNRNumber) ? Model.CO_Claimant_CNRNumber : ""));
-            }
             queueManualLabourSync(cnr, @Model.CaseID);
         }
 
         function queueManualLabourSync(cnr, caseId) {
-            const msgElem = document.getElementById('live-sync-msg');
-            if (msgElem) {
-                msgElem.innerHTML = '<span class="text-primary"><span class="spinner-border spinner-border-sm me-1"></span> Queuing Labour case sync with priority...</span>';
-            }
-
-            const formData = new FormData();
-            formData.append('caseId', caseId);
-            formData.append('cnrNumber', cnr);
-            formData.append('module', 'Labour');
-
-            fetch('/ECourts/QueueCaseSync', {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (!data.success) {
-                    if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i> ' + (data.message || 'Failed to queue sync') + '</span>';
-                    return;
-                }
-
-                if (msgElem) {
-                    msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> Sync queued (' + data.status + '). Processing in background...</span>';
-                }
-
-                let attempts = 0;
-                const pollInterval = setInterval(() => {
-                    attempts++;
-                    if (attempts > 30) {
-                        clearInterval(pollInterval);
-                        if (msgElem) msgElem.innerHTML = '<span class="text-warning"><i class="bi bi-clock-history me-1"></i> Sync is taking longer than expected. Refresh page later.</span>';
-                        return;
-                    }
-
-                    fetch('/ECourts/GetQueueStatus?queueId=' + (data.queueId || 0) + '&caseId=' + caseId + '&module=Labour')
-                    .then(r => r.json())
-                    .then(statusData => {
-                        if (statusData.status === 'Success') {
-                            clearInterval(pollInterval);
-                            if (msgElem) {
-                                msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Synced with e-Courts Gateway!</span>';
-                            }
-                            sessionStorage.setItem('labourNapixOpen_' + caseId, 'true');
-                            if (typeof fetchLiveCnrDetails === 'function') {
-                                fetchLiveCnrDetails(cnr, caseId);
-                            }
-                            var collapseEl = document.getElementById('collapseLabourNapixSection');
-                            if (collapseEl && !collapseEl.classList.contains('show')) {
-                                var bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
-                                bsCollapse.show();
-                            }
-                        } else if (statusData.status === 'Failed') {
-                            clearInterval(pollInterval);
-                            if (msgElem) {
-                                msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> Sync Failed: ' + (statusData.error || 'e-Courts error') + '</span>';
-                            }
-                        } else if (msgElem) {
-                            msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> ' + statusData.status + '... (Attempt ' + attempts + ')</span>';
+            if (typeof window.ecQueueManualSync === 'function') {
+                window.ecQueueManualSync({
+                    cnr: cnr,
+                    caseId: caseId,
+                    module: 'Labour',
+                    onSuccess: function () {
+                        sessionStorage.setItem('labourNapixOpen_' + caseId, 'true');
+                        var collapseEl = document.getElementById('collapseLabourNapixSection');
+                        if (collapseEl && !collapseEl.classList.contains('show')) {
+                            var bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+                            bsCollapse.show();
                         }
-                    })
-                    .catch(() => {});
-                }, 2000);
-            })
-            .catch(err => {
-                if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i> Error connecting to sync queue</span>';
-            });
+                    }
+                });
+            }
         }
 
         async function saveAppealCnr(appealType, caseId) {
@@ -3379,8 +3339,9 @@
             if (activeCnr && activeCnr !== '') {
                 if (typeof fetchLiveCnrDetails === 'function') {
                     fetchLiveCnrDetails(activeCnr, @Model.CaseID);
+                } else {
+                    queueManualLabourSync(activeCnr, @Model.CaseID);
                 }
-                queueManualLabourSync(activeCnr, @Model.CaseID);
             }
         }
 

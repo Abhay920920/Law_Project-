@@ -170,26 +170,29 @@ namespace MVCCaseManagement.Controllers
         {
             if (!IsAuthorizedToUpload())
             {
-                return RedirectToAction("Index");
+                return Forbid();
             }
 
             var judgement = _repo.GetJudgementById(id);
             if (judgement != null)
             {
-                // Delete physical file if exists
+                // Delete DB row first so DB failures never orphan/destroy physical documents
+                _repo.DeleteJudgement(id);
+
                 if (!string.IsNullOrEmpty(judgement.FilePath))
                 {
-                    // Convert relative path to absolute path
-                    var relativePath = judgement.FilePath.TrimStart('/');
-                    var fullPath = Path.Combine(_environment.WebRootPath, relativePath.Replace("/", Path.DirectorySeparatorChar.ToString()));
-                    
-                    if (System.IO.File.Exists(fullPath))
+                    try
                     {
-                        System.IO.File.Delete(fullPath);
+                        var relativePath = judgement.FilePath.TrimStart('/');
+                        var webRoot = Path.GetFullPath(_environment.WebRootPath);
+                        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relativePath.Replace("/", Path.DirectorySeparatorChar.ToString())));
+                        if (fullPath.StartsWith(webRoot, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(fullPath))
+                        {
+                            System.IO.File.Delete(fullPath);
+                        }
                     }
+                    catch { /* Best-effort cleanup post DB delete */ }
                 }
-
-                _repo.DeleteJudgement(id);
 
                 _ = _activityLogger.LogSubEntityActionAsync(
                     "JUDGEMENT",

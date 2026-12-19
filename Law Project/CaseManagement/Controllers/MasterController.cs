@@ -129,6 +129,14 @@ namespace MVCCaseManagement.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult UserEdit(UserFormViewModel model)
         {
+            if (!string.IsNullOrEmpty(model.Password) && model.Password.Length < 8)
+            {
+                ModelState.AddModelError("Password", "Password must be at least 8 characters.");
+            }
+            if (int.TryParse(User.FindFirst("UserID")?.Value, out int currentUid) && currentUid == model.UserID && !model.IsActive)
+            {
+                ModelState.AddModelError("IsActive", "You cannot deactivate your own account.");
+            }
             if (ModelState.IsValid)
             {
                 var userEntity = new MVCCaseManagement.Models.User
@@ -579,6 +587,7 @@ namespace MVCCaseManagement.Controllers
 
         // --- GLOBAL CASE DELETION ---
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public IActionResult DeleteCase()
         {
             return View();
@@ -586,6 +595,7 @@ namespace MVCCaseManagement.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult DeleteCaseConfirm(string module, string caseNumber, int caseYear, int mactId, string courtName)
         {
             if (string.IsNullOrEmpty(caseNumber))
@@ -687,6 +697,14 @@ namespace MVCCaseManagement.Controllers
                 ModelState.AddModelError("OrganizationShortName", "Short Name / Acronym is required.");
             }
 
+            // Never trust client-posted LogoPath/FaviconPath strings; preserve server-stored paths unless a valid file is uploaded.
+            var existingSettings = _orgSettingsService != null
+                ? (await _orgSettingsService.GetSettingsAsync()) ?? new OrganizationSettings()
+                : new OrganizationSettings();
+            model.Id = existingSettings.Id > 0 ? existingSettings.Id : 1;
+            model.LogoPath = existingSettings.LogoPath;
+            model.FaviconPath = existingSettings.FaviconPath;
+
             // Handle logo upload
             if (logoFile != null && logoFile.Length > 0)
             {
@@ -728,23 +746,34 @@ namespace MVCCaseManagement.Controllers
                     await _orgSettingsService.UpdateSettingsAsync(model, updatedBy);
                 }
 
-                _ = _activityLogger.LogCaseCreatedAsync("ADMIN", 0, "SYSTEM-BRANDING", null, null, new {
-                    model.OrganizationNameEnglish,
-                    model.OrganizationNameKannada,
+                _ = _activityLogger.LogSubEntityActionAsync(
+                    "MASTER",
+                    model.Id,
                     model.OrganizationShortName,
-                    model.LogoPath
-                }, $"Updated Organization Branding settings by {updatedBy}");
+                    "BRANDING_UPDATED",
+                    $"Updated Organization Branding settings by {updatedBy}",
+                    new
+                    {
+                        model.OrganizationNameEnglish,
+                        model.OrganizationNameKannada,
+                        model.OrganizationShortName,
+                        model.LogoPath,
+                        model.FaviconPath,
+                        model.Address,
+                        model.ContactEmail,
+                        model.ContactPhone
+                    });
 
                 if (TempData != null)
                 {
                     TempData["SuccessMessage"] = "Organization branding settings updated successfully!";
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 if (TempData != null)
                 {
-                    TempData["ErrorMessage"] = "Failed to update branding settings: " + ex.Message;
+                    TempData["ErrorMessage"] = "Failed to update branding settings. Please verify your inputs and try again.";
                 }
             }
 
@@ -766,12 +795,14 @@ namespace MVCCaseManagement.Controllers
             }
 
             // Magic byte verification
-            byte[] header = new byte[8];
+            byte[] header = new byte[12];
+            int bytesRead;
             using (var stream = file.OpenReadStream())
             {
                 int bytesToRead = (int)Math.Min((long)header.Length, stream.Length);
                 if (bytesToRead < 4) return (false, "File is too small to be a valid image.", null);
-                await stream.ReadExactlyAsync(header, 0, bytesToRead);
+                bytesRead = await stream.ReadAsync(header, 0, bytesToRead);
+                if (bytesRead < 4) return (false, "File is too small to be a valid image.", null);
             }
 
             bool signatureMatch = false;
@@ -779,7 +810,9 @@ namespace MVCCaseManagement.Controllers
                 signatureMatch = true;
             else if ((ext == ".jpg" || ext == ".jpeg") && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
                 signatureMatch = true;
-            else if (ext == ".webp" && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46)
+            else if (ext == ".webp" && bytesRead >= 12 &&
+                     header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46 &&
+                     header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50)
                 signatureMatch = true;
             else if (ext == ".ico" && header[0] == 0x00 && header[1] == 0x00 && header[2] == 0x01 && header[3] == 0x00)
                 signatureMatch = true;

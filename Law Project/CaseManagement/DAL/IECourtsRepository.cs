@@ -60,6 +60,6 @@ namespace MVCCaseManagement.DAL
         Task<IEnumerable<MVCCaseManagement.Models.HighCourtCauseListItem>> GetHighCourtCauseListAsync();
         Task UpdateAppealLiveECourtsDataAsync(string? cnrNumber, string? courtHall, DateTime? nextHearingDate, string? stage, int? appealId = null);
         Task UpdateTrackedCaseStatusAsync(string cnrNumber, string? status, DateTime? nextHearingDate, string? stage);
-        Task SyncLiveCaseDataAsync(string cnrNumber, DateTime? nextHearingDate, string? stage, string? courtHall, string? caseStatus, int? caseId = null, string? module = null, int? appealId = null, DateTime? decisionDate = null, string? estName = null);
+        Task SyncLiveCaseDataAsync(string cnrNumber, DateTime? nextHearingDate, string? stage, string? courtHall, string? caseStatus, int? caseId = null, string? module = null, int? appealId = null, DateTime? decisionDate = null, string? estName = null, int? divisionId = null, bool isCentralOffice = true);
     }
 }

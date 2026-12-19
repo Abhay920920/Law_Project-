@@ -223,7 +223,7 @@
          </tr>
 
          @{ int j = 1; }
-         @foreach (var payment in Model.PreviousPayments.Where(p => p.IsSelected))
+         @foreach (var payment in Model.PreviousPayments.Where(p => p.IsSelected && !p.IsCancelled))
          {
              <tr>
                  <td class="col-label indent">

@@ -65,8 +65,105 @@ namespace MVCCaseManagement.Controllers
             _storageService = storageService;
         }
 
-        // POST / GET: /ECourts/QueueCaseSync
-        [HttpPost, HttpGet]
+        private async Task<bool> CanAccessCaseAsync(IDbConnection conn, string module, int? caseId, string? cnr)
+        {
+            if (User?.Identity?.IsAuthenticated != true) return false;
+            if (User.IsCentralOffice()) return true;
+
+            int userDiv = User.GetDivisionId();
+            if (userDiv <= 0) return false;
+
+            string norm = NapixQuotaService.NormalizeModule(module);
+            string table = norm.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase)
+                ? "OTHER_CASES"
+                : norm.Equals("Labour", StringComparison.OrdinalIgnoreCase)
+                    ? "LABOUR_CASES"
+                    : "MVC_CASES";
+
+            if (caseId.HasValue && caseId.Value > 0)
+            {
+                int? ownerDiv = await conn.ExecuteScalarAsync<int?>(
+                    $"SELECT TOP 1 DivisionID FROM {table} WHERE CaseID = @caseId",
+                    new { caseId = caseId.Value });
+                if (!ownerDiv.HasValue || ownerDiv.Value != userDiv) return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(cnr))
+            {
+                string clean = Regex.Replace(cnr.Trim(), @"[^A-Za-z0-9]", "").ToUpperInvariant();
+                if (!string.IsNullOrEmpty(clean))
+                {
+                    const string ownerCheckSql = @"
+                        SELECT TOP 1 DivisionID FROM (
+                            SELECT DivisionID FROM MVC_CASES WHERE CNRNumber = @cnr
+                            UNION ALL
+                            SELECT DivisionID FROM LABOUR_CASES WHERE CNRNumber = @cnr OR CO_WP_CNRNumber = @cnr OR CO_WA_CNRNumber = @cnr OR CO_Claimant_CNRNumber = @cnr
+                            UNION ALL
+                            SELECT DivisionID FROM OTHER_CASES WHERE CNRNumber = @cnr
+                            UNION ALL
+                            SELECT DivisionID FROM admin_Law.ECOURTS_TRACKED_CASES WHERE CNRNumber = @cnr
+                        ) t WHERE DivisionID <> @userDiv
+                        AND NOT EXISTS (
+                            SELECT 1 FROM (
+                                SELECT DivisionID FROM MVC_CASES WHERE CNRNumber = @cnr
+                                UNION ALL
+                                SELECT DivisionID FROM LABOUR_CASES WHERE CNRNumber = @cnr OR CO_WP_CNRNumber = @cnr OR CO_WA_CNRNumber = @cnr OR CO_Claimant_CNRNumber = @cnr
+                                UNION ALL
+                                SELECT DivisionID FROM OTHER_CASES WHERE CNRNumber = @cnr
+                                UNION ALL
+                                SELECT DivisionID FROM admin_Law.ECOURTS_TRACKED_CASES WHERE CNRNumber = @cnr
+                            ) own WHERE own.DivisionID = @userDiv
+                        )";
+                    int? otherDiv = await conn.ExecuteScalarAsync<int?>(ownerCheckSql, new { cnr = clean, userDiv });
+                    if (otherDiv.HasValue) return false;
+                }
+            }
+
+            return true;
+        }
+
+        private async Task<(byte[]? PdfBytes, string? JsonBody)> ProbeExternalEcourtsUrlsAsync(
+            IEnumerable<string> candidateUrls, bool isHighCourt, int timeoutSeconds, bool acceptJson = false)
+        {
+            using var handler = new System.Net.Http.HttpClientHandler { AllowAutoRedirect = true };
+            using var client = new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+            client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Add("Accept", acceptJson ? "application/json,application/pdf,*/*;q=0.9" : "application/pdf,*/*;q=0.9");
+            client.DefaultRequestHeaders.Add("Referer", isHighCourt ? "https://hcservices.ecourts.gov.in/" : "https://services.ecourts.gov.in/");
+
+            foreach (var url in candidateUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Distinct())
+            {
+                if (!UrlSecurityValidator.IsSafeExternalUrl(url, out var safeUri) || safeUri == null) continue;
+                try
+                {
+                    _logger.LogInformation("[eCourtsPdfProbe] Attempting external fetch: {Url}", safeUri.AbsoluteUri);
+                    var resp = await client.GetAsync(safeUri);
+                    if (!resp.IsSuccessStatusCode) continue;
+
+                    var bytes = await resp.Content.ReadAsByteArrayAsync();
+                    if (bytes.Length > 100 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46)
+                    {
+                        return (bytes, null);
+                    }
+
+                    if (acceptJson)
+                    {
+                        string body = System.Text.Encoding.UTF8.GetString(bytes).TrimStart();
+                        if (body.StartsWith("{") || body.StartsWith("["))
+                        {
+                            return (null, body);
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            return (null, null);
+        }
+
+        // POST: /ECourts/QueueCaseSync
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> QueueCaseSync(int caseId = 0, string? cnrNumber = null, string module = "MVC")
         {
             if (caseId <= 0 && string.IsNullOrWhiteSpace(cnrNumber))
@@ -77,21 +174,37 @@ namespace MVCCaseManagement.Controllers
             string cleanModule = NapixQuotaService.NormalizeModule(module);
             string cleanCnr = (cnrNumber ?? "").Trim().ToUpperInvariant();
 
-            // If CNR wasn't provided in form, resolve from DB
-            if (string.IsNullOrWhiteSpace(cleanCnr) && caseId > 0)
+            using (var authConn = _db.GetConnection())
             {
-                using var conn = _db.GetConnection();
-                string table = cleanModule.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase) 
-                    ? "OTHER_CASES" 
-                    : cleanModule.Equals("Labour", StringComparison.OrdinalIgnoreCase) 
-                        ? "LABOUR_CASES" 
-                        : "MVC_CASES";
-                cleanCnr = conn.ExecuteScalar<string>($"SELECT CNRNumber FROM {table} WHERE CaseID = @caseId", new { caseId }) ?? "";
+                if (!await CanAccessCaseAsync(authConn, cleanModule, caseId > 0 ? caseId : null, cleanCnr))
+                {
+                    return Json(new { success = false, message = "Unauthorized division access." });
+                }
+
+                // If CNR wasn't provided in form, resolve from DB
+                if (string.IsNullOrWhiteSpace(cleanCnr) && caseId > 0)
+                {
+                    string table = cleanModule.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase)
+                        ? "OTHER_CASES"
+                        : cleanModule.Equals("Labour", StringComparison.OrdinalIgnoreCase)
+                            ? "LABOUR_CASES"
+                            : "MVC_CASES";
+                    cleanCnr = authConn.ExecuteScalar<string>($"SELECT CNRNumber FROM {table} WHERE CaseID = @caseId", new { caseId }) ?? "";
+                }
             }
 
             if (string.IsNullOrWhiteSpace(cleanCnr))
             {
                 return Json(new { success = false, message = "Case has no CNR Number linked. Link a CNR before synchronizing." });
+            }
+
+            bool isHcCnr = cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) ||
+                           (cleanCnr.Length >= 4 && cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase));
+            if (!isHcCnr && NapixSyncEngine.IsDistrictGatewayCooldownActive(out int cooldownSec))
+            {
+                string cachedErr = _napixService.GetLastCnrError(cleanCnr, cleanModule) ??
+                                   $"600 (NAPIX_DC_GATEWAY_INVALID): eCourts NAPIX District Gateway returned '600 INVALID' (retry cooldown {cooldownSec}s active).";
+                return Json(new { success = false, message = cachedErr });
             }
 
             // Rule 6: Manual requests receive highest priority (Priority = 1) and must use persistent queue
@@ -115,10 +228,14 @@ namespace MVCCaseManagement.Controllers
         {
             string cleanModule = NapixQuotaService.NormalizeModule(module);
             using var conn = _db.GetConnection();
+            if (!await CanAccessCaseAsync(conn, cleanModule, caseId, cnrNumber))
+            {
+                return Forbid();
+            }
 
             string queueSql = queueId.HasValue && queueId.Value > 0
-                ? "SELECT TOP 1 QueueId, Status, LastError, ProcessedAt, AttemptCount FROM dbo.NAPIX_SYNC_QUEUE WHERE QueueId = @queueId"
-                : "SELECT TOP 1 QueueId, Status, LastError, ProcessedAt, AttemptCount FROM dbo.NAPIX_SYNC_QUEUE WHERE Module = @cleanModule AND (CaseId = @caseId OR CNRNumber = @cnrNumber) ORDER BY QueueId DESC";
+                ? "SELECT TOP 1 QueueId, CNRNumber, Status, LastError, ProcessedAt, AttemptCount, NextAttemptAt FROM dbo.NAPIX_SYNC_QUEUE WHERE QueueId = @queueId"
+                : "SELECT TOP 1 QueueId, CNRNumber, Status, LastError, ProcessedAt, AttemptCount, NextAttemptAt FROM dbo.NAPIX_SYNC_QUEUE WHERE Module = @cleanModule AND (CaseId = @caseId OR CNRNumber = @cnrNumber) ORDER BY QueueId DESC";
 
             var qRecord = await conn.QueryFirstOrDefaultAsync(queueSql, new { queueId, cleanModule, caseId, cnrNumber });
 
@@ -126,6 +243,11 @@ namespace MVCCaseManagement.Controllers
             {
                 return Json(new { success = false, message = "No queue record found." });
             }
+
+            string normalizedLastError = NormalizeQueueErrorForDisplay((string?)qRecord.LastError, (string?)qRecord.CNRNumber ?? cnrNumber);
+            bool isRetrying = string.Equals((string?)qRecord.Status, "Queued", StringComparison.OrdinalIgnoreCase) &&
+                              qRecord.AttemptCount > 0 &&
+                              !string.IsNullOrWhiteSpace(normalizedLastError);
 
             string tableName = cleanModule.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase)
                 ? "OTHER_CASES"
@@ -144,14 +266,16 @@ namespace MVCCaseManagement.Controllers
                 success = true,
                 queueId = qRecord.QueueId,
                 status = qRecord.Status,
-                error = qRecord.LastError,
+                error = normalizedLastError,
                 processedAt = qRecord.ProcessedAt,
                 attempts = qRecord.AttemptCount,
+                nextAttemptAt = qRecord.NextAttemptAt,
+                isRetrying = isRetrying,
                 caseData = caseData != null ? new
                 {
                     lastSyncAt = caseData.LastNapixSyncAt,
                     syncStatus = caseData.LastNapixSyncStatus,
-                    syncError = caseData.LastNapixSyncError,
+                    syncError = NormalizeQueueErrorForDisplay((string?)caseData.LastNapixSyncError, (string?)qRecord.CNRNumber ?? cnrNumber),
                     pendDispStatus = caseData.PendDispStatus,
                     nextHearingDate = caseData.NextHearingDate != null ? ((DateTime)caseData.NextHearingDate).ToString("yyyy-MM-dd") : null,
                     estName = caseData.EstName,
@@ -162,9 +286,45 @@ namespace MVCCaseManagement.Controllers
             });
         }
 
+        public static string FormatUserFriendlyCnrError(string? lastErr, string cleanCnr)
+        {
+            if (string.IsNullOrWhiteSpace(lastErr))
+                return $"No live records found on eCourts Gateway for CNR: {cleanCnr}.";
+
+            if (lastErr.Contains("NAPIX_DC_GATEWAY_INVALID", StringComparison.OrdinalIgnoreCase))
+                return "Live District Court data is temporarily unavailable from eCourts NAPIX (Error 600). Stored case details remain displayed; please verify on services.ecourts.gov.in or try again later.";
+
+            if (lastErr.Contains("INVALID_CNR", StringComparison.OrdinalIgnoreCase))
+                return $"eCourts rejected CNR '{cleanCnr}'. Please verify the 16-character CNR number via Update CNR.";
+
+            if (lastErr.Contains("628", StringComparison.OrdinalIgnoreCase) || lastErr.Contains("RECORD_NOT_FOUND", StringComparison.OrdinalIgnoreCase) || lastErr.Contains("RECORD NOT FOUND", StringComparison.OrdinalIgnoreCase))
+                return $"No live record was found on eCourts for CNR '{cleanCnr}'.";
+
+            if (lastErr.Contains("626", StringComparison.OrdinalIgnoreCase) || lastErr.Contains("INVALID_TOKEN", StringComparison.OrdinalIgnoreCase))
+                return "eCourts NAPIX authentication error (626). Please contact IT/Admin to verify Gateway credentials.";
+
+            if (lastErr.Contains("GATEWAY_BACKEND_OFFLINE", StringComparison.OrdinalIgnoreCase) || lastErr.Contains("URL Open error", StringComparison.OrdinalIgnoreCase) || lastErr.Contains("500 (", StringComparison.OrdinalIgnoreCase))
+                return "eCourts NAPIX server is temporarily unreachable. Stored case details remain displayed; please retry shortly.";
+
+            return $"Live sync unavailable: {lastErr}";
+        }
+
+        public static string NormalizeQueueErrorForDisplay(string? rawError, string? cnrNumber)
+        {
+            if (string.IsNullOrWhiteSpace(rawError)) return string.Empty;
+            string cleanCnr = Regex.Replace((cnrNumber ?? "").Trim(), @"[^A-Za-z0-9]", "").ToUpperInvariant();
+            bool isValid16CharNonHc = cleanCnr.Length == 16 &&
+                                      !cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) &&
+                                      !cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase);
+            if (isValid16CharNonHc && rawError.Contains("The CNR number format was rejected by eCourts", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"600 (NAPIX_DC_GATEWAY_INVALID): eCourts NAPIX District Gateway returned '600 INVALID' (CNR '{cleanCnr}' format is valid).";
+            }
+            return rawError;
+        }
+
         // GET: /ECourts/HighCourtCauseList
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> HighCourtCauseList(string? bench = null, string? division = null, string? appealType = null, string? q = null, DateTime? date = null)
         {
             var rawItems = await _ecourtsRepo.GetHighCourtCauseListAsync();
@@ -327,7 +487,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/GetLiveHighCourtPartyCases?estCode=ALL&partyName=NWKRTC&regYear=2024&pendDisp=P&multiAlias=false&hearingDate=...&todayOnly=false
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> GetLiveHighCourtPartyCases(
             string estCode = "ALL", 
             string partyName = "NWKRTC", 
@@ -784,7 +943,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/ExportHighCourtCauseListToExcel?estCode=ALL&partyName=NWKRTC&regYear=RECENT&pendDisp=P&hearingDate=28-10-2026&todayOnly=false
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> ExportHighCourtCauseListToExcel(
             string estCode = "ALL", 
             string partyName = "NWKRTC", 
@@ -1013,7 +1171,6 @@ namespace MVCCaseManagement.Controllers
 
         // GET: /ECourts/GetHighCourtCauselistBenches?estCode=ALL&causelistDate=13-08-2026
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> GetHighCourtCauselistBenches(string estCode = "ALL", string? causelistDate = null)
         {
             string dateStr = string.IsNullOrWhiteSpace(causelistDate) ? DateTime.Today.ToString("dd-MM-yyyy") : causelistDate;
@@ -1839,10 +1996,21 @@ namespace MVCCaseManagement.Controllers
             }
         }
 
-        // GET: /ECourts/AutoDiscoverCNR?estCode=...&caseType=...&regNo=...&regYear=...
+        // GET: /ECourts/AutoDiscoverCNR (Read-only discovery; mutations require [HttpPost] AutoLinkCnrInline)
         [HttpGet]
-        public async Task<IActionResult> AutoDiscoverCNR(string estCode, string caseType, string regNo, string regYear, bool isHighCourt = false, int? caseId = null, string? firNo = null, string? firYear = null, string? policeStation = null, string? partyName = null)
+        public async Task<IActionResult> AutoDiscoverCNR(string estCode, string caseType, string regNo, string regYear, bool isHighCourt = false, int? caseId = null, string? firNo = null, string? firYear = null, string? policeStation = null, string? partyName = null, string module = "MVC")
         {
+            if (User?.Identity?.IsAuthenticated != true)
+                return Unauthorized();
+
+            string norm = NapixQuotaService.NormalizeModule(module);
+            if (caseId.HasValue && caseId.Value > 0)
+            {
+                using var authConn = _db.GetConnection();
+                if (!await CanAccessCaseAsync(authConn, norm, caseId, null))
+                    return Json(new { success = false, message = "Unauthorized division access." });
+            }
+
             if (string.IsNullOrWhiteSpace(estCode) && !string.IsNullOrWhiteSpace(regNo) && caseId.HasValue && caseId.Value > 0)
             {
                 var mCase = _caseRepo.GetCaseById(caseId.Value);
@@ -1866,49 +2034,26 @@ namespace MVCCaseManagement.Controllers
                 return Json(new { success = false, message = "All case parameters (estCode, caseType, regNo, regYear) are required." });
             }
 
-            // Strategy 1: Search by case registration number & year via dc-case-number-api
-            string? cnr = await _napixService.DiscoverCnrAsync(estCode, caseType, regNo, regYear, isHighCourt);
+            // Strategy 1: Search by case registration number & year
+            string? cnr = await _napixService.DiscoverCnrAsync(estCode, caseType, regNo, regYear, isHighCourt, module: norm);
 
-            // Strategy 2: Search by FIR number if available on the accident case via dc-fir-number
-            if (string.IsNullOrEmpty(cnr) && !string.IsNullOrWhiteSpace(firNo) && !string.IsNullOrWhiteSpace(firYear))
+            // Strategy 2: Search by FIR number if available on the accident case
+            if (string.IsNullOrEmpty(cnr) && !isHighCourt && !string.IsNullOrWhiteSpace(firNo) && !string.IsNullOrWhiteSpace(firYear))
             {
-                cnr = await _napixService.DiscoverCnrByFirAsync(estCode, policeStation ?? "1", firNo, firYear);
+                cnr = await _napixService.DiscoverCnrByFirAsync(estCode, policeStation ?? "1", firNo, firYear, module: norm);
             }
 
-            // Strategy 3: Search by Party Name (NWKRTC or Claimant) via dc-party-name-api
+            // Strategy 3: Search by Party Name (NWKRTC or Claimant)
             if (string.IsNullOrEmpty(cnr))
             {
                 string searchParty = !string.IsNullOrWhiteSpace(partyName) ? partyName : "NWKRTC";
-                cnr = await _napixService.DiscoverCnrByPartyNameAsync(estCode, searchParty, regYear, "P", isHighCourt);
+                cnr = await _napixService.DiscoverCnrByPartyNameAsync(estCode, searchParty, regYear, "P", isHighCourt, module: norm);
             }
 
             if (!string.IsNullOrEmpty(cnr))
             {
                 string cleanCnr = cnr.Trim().ToUpperInvariant();
-
-                // Persist into TRACKED_CASES
-                if (int.TryParse(regYear, out int year))
-                {
-                    await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
-                    {
-                        CNRNumber = cleanCnr,
-                        EstCode = estCode,
-                        CaseTypeCode = caseType,
-                        RegNo = regNo,
-                        RegYear = year,
-                        IsHighCourt = isHighCourt
-                    });
-                }
-
-                // If caseId is provided, immediately link CNR to database
-                if (caseId.HasValue && caseId.Value > 0)
-                {
-                    using var conn = _db.GetConnection();
-                    await conn.ExecuteAsync("UPDATE MVC_CASES SET CNRNumber = @cleanCnr, EstCode = @estCode, CaseTypeCode = @caseType WHERE CaseID = @caseId",
-                        new { cleanCnr, estCode, caseType, caseId = caseId.Value });
-                }
-
-                return Json(new { success = true, cnr = cleanCnr, message = "CNR number successfully discovered & linked." });
+                return Json(new { success = true, cnr = cleanCnr, cnrNumber = cleanCnr, message = "CNR number successfully discovered." });
             }
 
             return Json(new { success = false, message = "Case not found in eCourts live gateway." });
@@ -1916,9 +2061,18 @@ namespace MVCCaseManagement.Controllers
 
         // POST: /ECourts/AutoLinkCnrInline
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AutoLinkCnrInline(int caseId, string? cnr = null, string module = "MVC")
         {
             if (caseId <= 0) return Json(new { success = false, message = "Invalid Case ID." });
+
+            using (var authConn = _db.GetConnection())
+            {
+                if (!await CanAccessCaseAsync(authConn, module, caseId, cnr))
+                {
+                    return Json(new { success = false, message = "Unauthorized division access." });
+                }
+            }
 
             try
             {
@@ -1973,6 +2127,29 @@ namespace MVCCaseManagement.Controllers
                                 string pet = (string)lCase.PetitionerName;
                                 cleanCnr = await _napixService.DiscoverCnrByPartyNameAsync(estCode, pet, rYr, module: "Labour");
                                 if (!string.IsNullOrEmpty(cleanCnr)) strategyUsed = "Petitioner Name (" + pet + ")";
+                            }
+                        }
+                    }
+                    else if (module.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var oConn = _db.GetConnection();
+                        var oCase = await oConn.QueryFirstOrDefaultAsync<dynamic>("SELECT CaseID, CaseType, CaseNumber, CaseYear, EstCode, RespondentName FROM OTHER_CASES WHERE CaseID = @caseId", new { caseId });
+                        if (oCase != null)
+                        {
+                            string estCode = !string.IsNullOrWhiteSpace((string?)oCase.EstCode) ? (string)oCase.EstCode : "KABK01";
+                            string cType = !string.IsNullOrWhiteSpace((string?)oCase.CaseType) ? (string)oCase.CaseType : "47";
+                            string rNo = (string?)oCase.CaseNumber ?? "";
+                            string rYr = oCase.CaseYear != null ? oCase.CaseYear.ToString() : DateTime.Today.Year.ToString();
+
+                            if (!string.IsNullOrEmpty(rNo))
+                            {
+                                cleanCnr = await _napixService.DiscoverCnrAsync(estCode, cType, rNo, rYr, false, module: "OtherCourts");
+                                if (!string.IsNullOrEmpty(cleanCnr)) strategyUsed = "Other Courts Case Number";
+                            }
+                            if (string.IsNullOrEmpty(cleanCnr))
+                            {
+                                cleanCnr = await _napixService.DiscoverCnrByPartyNameAsync(estCode, "NWKRTC", rYr, module: "OtherCourts");
+                                if (!string.IsNullOrEmpty(cleanCnr)) strategyUsed = "Party Name";
                             }
                         }
                     }
@@ -2049,6 +2226,10 @@ namespace MVCCaseManagement.Controllers
                 {
                     await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv); UPDATE LABOUR_SERVICE_MATTERS SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE (ServiceID = @caseId OR CaseID = @caseId) AND (@isCO = 1 OR DivisionID = @userDiv);", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
                 }
+                else if (module.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase))
+                {
+                    await conn.ExecuteAsync("UPDATE OTHER_CASES SET CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
+                }
                 else if (module.Equals("Labour_WP", StringComparison.OrdinalIgnoreCase))
                 {
                     await conn.ExecuteAsync("UPDATE LABOUR_CASES SET CO_WP_CNRNumber = @cleanCnr, ModifiedDate = GETDATE() WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", new { cleanCnr, caseId, isCO = isCO ? 1 : 0, userDiv });
@@ -2078,15 +2259,13 @@ namespace MVCCaseManagement.Controllers
         }
 
         // GET: /ECourts/GetCnrDetails?cnrNumber=...&caseId=...&appealId=...&module=...
-        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetCnrDetails(string cnrNumber, int? caseId = null, bool isHighCourt = false, string? appealId = null, string? module = null, string? caseType = null, string? regNo = null, string? regYear = null)
         {
             if (string.IsNullOrWhiteSpace(module))
             {
                 var referer = Request.Headers["Referer"].ToString();
-                if (isHighCourt || referer.Contains("HighCourt", StringComparison.OrdinalIgnoreCase) ||
-                    referer.Contains("/Labour", StringComparison.OrdinalIgnoreCase) ||
+                if (referer.Contains("/Labour", StringComparison.OrdinalIgnoreCase) ||
                     (!string.IsNullOrEmpty(appealId) && (appealId.StartsWith("corp_", StringComparison.OrdinalIgnoreCase) || appealId.Contains("claimant_wp", StringComparison.OrdinalIgnoreCase) || appealId.Contains("labour", StringComparison.OrdinalIgnoreCase))))
                 {
                     module = "Labour";
@@ -2108,6 +2287,14 @@ namespace MVCCaseManagement.Controllers
             if (string.IsNullOrWhiteSpace(cnrNumber) && (!caseId.HasValue || caseId.Value <= 0))
             {
                 return Json(new { success = false, message = "CNR Number or Case ID is required." });
+            }
+
+            using (var authConn = _db.GetConnection())
+            {
+                if (!await CanAccessCaseAsync(authConn, norm, caseId, cnrNumber))
+                {
+                    return Json(new { success = false, message = "Unauthorized division access." });
+                }
             }
 
             if (string.IsNullOrWhiteSpace(cnrNumber) && caseId.HasValue && caseId.Value > 0)
@@ -2165,8 +2352,8 @@ namespace MVCCaseManagement.Controllers
                                     {
                                         cnrNumber = discovered;
                                         using var updConn = _db.GetConnection();
-                                        updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @discovered, EstCode = COALESCE(NULLIF(EstCode, ''), @estCode) WHERE CaseID = @caseId",
-                                            new { discovered, estCode, caseId = caseId.Value });
+                                        updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @discovered, EstCode = COALESCE(NULLIF(EstCode, ''), @estCode) WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)",
+                                            new { discovered, estCode, caseId = caseId.Value, isCO = User.IsCentralOffice() ? 1 : 0, userDiv = User.GetDivisionId() });
                                     }
                                 }
                             }
@@ -2315,13 +2502,23 @@ namespace MVCCaseManagement.Controllers
                 }
             }
 
+            if (cleanCnr.Length == 16)
+            {
+                isHc = cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) ||
+                       cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase);
+            }
+
             JsonElement? result = null;
+            bool napixTimedOut = false;
             try
             {
-                var fetchTask = _napixService.GetCnrDetailsAsync(cleanCnr, isHc, module: norm);
-                if (await Task.WhenAny(fetchTask, Task.Delay(3500)) == fetchTask)
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext?.RequestAborted ?? CancellationToken.None);
+                cts.CancelAfter(TimeSpan.FromSeconds(12));
+                result = await _napixService.GetCnrDetailsAsync(cleanCnr, isHc, norm, cts.Token);
+                if (cts.IsCancellationRequested && !result.HasValue)
                 {
-                    result = await fetchTask;
+                    napixTimedOut = true;
+                    _logger.LogWarning("[GetCnrDetails] Timed out (>12s) waiting for NAPIX CNR {CNR} ({Module})", cleanCnr, norm);
                 }
             }
             catch (Exception ex)
@@ -2364,8 +2561,8 @@ namespace MVCCaseManagement.Controllers
                             {
                                 using var updConn = _db.GetConnection();
                                 string est = cleanCnr.Length >= 6 ? cleanCnr.Substring(0, 6) : "KABK01";
-                                updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @repairedCnr, EstCode = COALESCE(NULLIF(EstCode, ''), @est) WHERE CaseID = @caseId", 
-                                    new { repairedCnr = cleanCnr, est, caseId = caseId.Value });
+                                updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @repairedCnr, EstCode = COALESCE(NULLIF(EstCode, ''), @est) WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", 
+                                    new { repairedCnr = cleanCnr, est, caseId = caseId.Value, isCO = User.IsCentralOffice() ? 1 : 0, userDiv = User.GetDivisionId() });
                             }
                             break;
                         }
@@ -2426,8 +2623,8 @@ namespace MVCCaseManagement.Controllers
                                     if (caseId.HasValue && caseId.Value > 0)
                                     {
                                         using var updConn = _db.GetConnection();
-                                        updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @discClean WHERE CaseID = @caseId", 
-                                            new { discClean, caseId = caseId.Value });
+                                        updConn.Execute("UPDATE MVC_CASES SET CNRNumber = @discClean WHERE CaseID = @caseId AND (@isCO = 1 OR DivisionID = @userDiv)", 
+                                            new { discClean, caseId = caseId.Value, isCO = User.IsCentralOffice() ? 1 : 0, userDiv = User.GetDivisionId() });
                                     }
                                 }
                             }
@@ -2514,7 +2711,7 @@ namespace MVCCaseManagement.Controllers
                         if (string.IsNullOrWhiteSpace(liveStage) || liveStage == "—") liveStage = "Disposed";
                     }
 
-                    await _ecourtsRepo.SyncLiveCaseDataAsync(cleanCnr, nextDt, liveStage, liveCourtHall, parsed?.case_status, caseId, null, numericAppealId, decDt, parsed?.establishment_name);
+                    await _ecourtsRepo.SyncLiveCaseDataAsync(cleanCnr, nextDt, liveStage, liveCourtHall, parsed?.case_status, caseId, null, numericAppealId, decDt, parsed?.establishment_name, User.GetDivisionId(), User.IsCentralOffice());
                 }
                 catch { }
             }
@@ -2556,8 +2753,8 @@ namespace MVCCaseManagement.Controllers
             {
                 using var conn = _db.GetConnection();
 
-                // 1. If historyList is empty, attempt to recover history from cached RawJson in ECOURTS_TRACKED_CASES
-                if (historyList.Count == 0)
+                // 1. If live NAPIX failed or historyList is empty, hydrate stored data from ECOURTS_TRACKED_CASES.RawJson
+                if (historyList.Count == 0 || !result.HasValue)
                 {
                     var tcRaw = conn.QueryFirstOrDefault<string>(@"
                         SELECT RawJson FROM admin_Law.ECOURTS_TRACKED_CASES 
@@ -2567,10 +2764,32 @@ namespace MVCCaseManagement.Controllers
                         try
                         {
                             using var doc = JsonDocument.Parse(tcRaw);
-                            var cachedHist = ExtractHistoryArray(doc.RootElement);
-                            if (cachedHist != null && cachedHist.Count > 0)
+                            JsonElement rawEl = doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("raw", out var rProp) && rProp.ValueKind == JsonValueKind.Object
+                                ? rProp
+                                : (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("data", out var dProp) && dProp.ValueKind == JsonValueKind.Object
+                                    ? dProp
+                                    : doc.RootElement);
+
+                            if (!result.HasValue)
                             {
-                                historyList.AddRange(cachedHist);
+                                rawResult = rawEl.Clone();
+                                parsed ??= ExtractCnrSummary(rawEl, norm);
+                                if (ordersList.Count == 0) ordersList.AddRange(ExtractOrdersArray(rawEl));
+                                if (iaList.Count == 0) iaList.AddRange(ExtractIaArray(rawEl));
+                                if (processList.Count == 0) processList.AddRange(ExtractProcessArray(rawEl));
+                                if (actsList.Count == 0) actsList.AddRange(ExtractActsArray(rawEl));
+                                if (extraPartiesList.Count == 0) extraPartiesList.AddRange(ExtractExtraPartiesArray(rawEl));
+                                if (objectionsList.Count == 0) objectionsList.AddRange(ExtractObjectionsArray(rawEl));
+                                if (transfersList.Count == 0) transfersList.AddRange(ExtractTransfersArray(rawEl));
+                                if (linkedCasesList.Count == 0) linkedCasesList.AddRange(ExtractLinkedCasesArray(rawEl));
+                            }
+                            if (historyList.Count == 0)
+                            {
+                                var cachedHist = ExtractHistoryArray(rawEl);
+                                if (cachedHist != null && cachedHist.Count > 0)
+                                {
+                                    historyList.AddRange(cachedHist);
+                                }
                             }
                         }
                         catch { }
@@ -2713,6 +2932,24 @@ namespace MVCCaseManagement.Controllers
                  !string.IsNullOrWhiteSpace(summaryObj.court_no_judge) ||
                  !string.IsNullOrWhiteSpace(summaryObj.judge));
 
+            // Secondary stored fallback across Division-scoped module tables when ECOURTS_TRACKED_CASES is empty
+            if (!hasValidSummaryData)
+            {
+                try
+                {
+                    var storedModSummary = TryBuildStoredModuleSummary(cleanCnr, User.GetDivisionId(), User.IsCentralOffice());
+                    if (storedModSummary != null)
+                    {
+                        parsed = storedModSummary;
+                        hasValidSummaryData = true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[GetCnrDetails] Module table stored fallback error for {CNR}", cleanCnr);
+                }
+            }
+
             if (!hasValidSummaryData)
             {
                 if ((isHc || (cleanCnr.Length >= 4 && cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase))) && _causeListScanner != null)
@@ -2795,10 +3032,10 @@ namespace MVCCaseManagement.Controllers
 
             if (!hasValidSummaryData && historyList.Count == 0 && ordersList.Count == 0)
             {
-                var lastErr = _napixService.GetLastModuleError(norm);
-                string msg = !string.IsNullOrWhiteSpace(lastErr)
-                    ? $"eCourts NAPIX Live API: {lastErr}"
-                    : $"No live records found on eCourts Gateway for CNR: {cleanCnr}.";
+                var lastErr = _napixService.GetLastCnrError(cleanCnr, norm);
+                string msg = (napixTimedOut && string.IsNullOrWhiteSpace(lastErr))
+                    ? "e-Courts NAPIX Gateway timed out after 12 seconds without returning a response. Please retry shortly."
+                    : FormatUserFriendlyCnrError(lastErr, cleanCnr);
                 return Json(new {
                     success = false,
                     cnr = cleanCnr,
@@ -2811,9 +3048,21 @@ namespace MVCCaseManagement.Controllers
                 });
             }
 
+            bool isCachedFallback = !result.HasValue;
+            string? gatewayWarning = null;
+            if (isCachedFallback)
+            {
+                var fallbackErr = _napixService.GetLastCnrError(cleanCnr, norm);
+                gatewayWarning = napixTimedOut && string.IsNullOrWhiteSpace(fallbackErr)
+                    ? "Live eCourts NAPIX timed out after 12 seconds; displaying stored case record."
+                    : FormatUserFriendlyCnrError(fallbackErr, cleanCnr);
+            }
+
             return Json(new {
                 success = true,
                 cnr = cleanCnr,
+                is_cached_fallback = isCachedFallback,
+                gateway_warning = gatewayWarning,
                 data = parsed,
                 raw = rawResult,
                 history = historyList,
@@ -2825,8 +3074,68 @@ namespace MVCCaseManagement.Controllers
                 objections = objectionsList,
                 transfers = transfersList,
                 linked_cases = linkedCasesList,
-                message = "Live eCourts CNR details, history, and orders fetched successfully from NAPIX API."
+                message = isCachedFallback
+                    ? $"Showing stored eCourts case record (live fetch unavailable: {gatewayWarning})"
+                    : "Live eCourts CNR details, history, and orders fetched successfully from NAPIX API."
             });
+        }
+
+        private CnrSummaryModel? TryBuildStoredModuleSummary(string cleanCnr, int userDiv, bool isCentralOffice)
+        {
+            using var conn = _db.GetConnection();
+            int isCo = (isCentralOffice || userDiv == 0 || userDiv == 5) ? 1 : 0;
+
+            var mvc = conn.QueryFirstOrDefault(@"
+                SELECT TOP 1 MVCNo, MVCYear, EstName, ECourtsStage, ECourtsCourtNo, ECourtsJudge, NextHearingDate, CaseStatus, PendDispStatus
+                FROM dbo.MVC_CASES WITH (NOLOCK)
+                WHERE REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '') = @cleanCnr
+                  AND (@isCo = 1 OR DivisionID = @userDiv)", new { cleanCnr, isCo, userDiv });
+            if (mvc != null)
+            {
+                return BuildStoredSummary(cleanCnr, $"MVC {mvc.MVCNo}/{mvc.MVCYear}", "MVC", mvc.EstName, mvc.ECourtsStage, mvc.ECourtsCourtNo, mvc.ECourtsJudge, mvc.NextHearingDate, mvc.CaseStatus, mvc.PendDispStatus);
+            }
+
+            var lab = conn.QueryFirstOrDefault(@"
+                SELECT TOP 1 CaseNumber, CaseYear, EstName, COALESCE(NULLIF(ECourtsStage, ''), CurrentStage) AS StageVal, ECourtsCourtNo, ECourtsJudge, NextHearingDate, CaseStatus, PendDispStatus
+                FROM admin_Law.LABOUR_CASES WITH (NOLOCK)
+                WHERE REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '') = @cleanCnr
+                  AND (@isCo = 1 OR DivisionID = @userDiv)", new { cleanCnr, isCo, userDiv });
+            if (lab != null)
+            {
+                return BuildStoredSummary(cleanCnr, $"{lab.CaseNumber}/{lab.CaseYear}", "Labour", lab.EstName, lab.StageVal, lab.ECourtsCourtNo, lab.ECourtsJudge, lab.NextHearingDate, lab.CaseStatus, lab.PendDispStatus);
+            }
+
+            var oth = conn.QueryFirstOrDefault(@"
+                SELECT TOP 1 EstName, COALESCE(NULLIF(ECourtsStage, ''), CaseStage) AS StageVal, ECourtsCourtNo, ECourtsJudge, NextDateOfHearing, CaseStatus, PendDispStatus
+                FROM admin_Law.OTHER_CASES WITH (NOLOCK)
+                WHERE REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '') = @cleanCnr
+                  AND (@isCo = 1 OR DivisionID = @userDiv)", new { cleanCnr, isCo, userDiv });
+            if (oth != null)
+            {
+                return BuildStoredSummary(cleanCnr, cleanCnr, "Other", oth.EstName, oth.StageVal, oth.ECourtsCourtNo, oth.ECourtsJudge, oth.NextDateOfHearing, oth.CaseStatus, oth.PendDispStatus);
+            }
+
+            return null;
+
+            static CnrSummaryModel BuildStoredSummary(string cnr, string? caseNo, string? caseType, object? estName, object? stage, object? courtNo, object? judge, object? nextDt, object? status, object? pendDisp)
+            {
+                string statusText = Convert.ToString(status) ?? "";
+                if (string.IsNullOrWhiteSpace(statusText))
+                    statusText = string.Equals(Convert.ToString(pendDisp), "D", StringComparison.OrdinalIgnoreCase) ? "Disposed" : "Pending";
+                return new CnrSummaryModel
+                {
+                    cnr_number = cnr,
+                    case_number = caseNo ?? cnr,
+                    case_type = caseType ?? "",
+                    establishment_name = Convert.ToString(estName) ?? "District Court (Stored Record)",
+                    stage = Convert.ToString(stage) ?? "Stored Case Record",
+                    court_no = Convert.ToString(courtNo) ?? "",
+                    court_no_judge = Convert.ToString(courtNo) ?? "",
+                    judge = Convert.ToString(judge) ?? "",
+                    next_hearing_date = nextDt != null && nextDt != DBNull.Value ? Convert.ToDateTime(nextDt).ToString("dd-MM-yyyy") : "—",
+                    case_status = statusText
+                };
+            }
         }
 
         // GET: /ECourts/GetCnrRaw?cnrNumber=...&isHighCourt=...&module=... — returns the raw NAPIX response
@@ -2843,10 +3152,19 @@ namespace MVCCaseManagement.Controllers
                          (referer.Contains("/OtherCourts", StringComparison.OrdinalIgnoreCase) || referer.Contains("/Home/Other", StringComparison.OrdinalIgnoreCase)) ? "OtherCourts" : "MVC";
             }
             string norm = NapixQuotaService.NormalizeModule(module);
-
             string cleanCnr = cnrNumber.Trim().ToUpperInvariant();
+
+            using (var authConn = _db.GetConnection())
+            {
+                if (!await CanAccessCaseAsync(authConn, norm, null, cleanCnr))
+                {
+                    return Json(new { success = false, message = "Unauthorized division access." });
+                }
+            }
             bool isHc = isHighCourt || cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) || (cleanCnr.Length >= 4 && cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase));
-            var result = await _napixService.GetCnrDetailsAsync(cleanCnr, isHc, module: norm);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext?.RequestAborted ?? CancellationToken.None);
+            cts.CancelAfter(TimeSpan.FromSeconds(12));
+            var result = await _napixService.GetCnrDetailsAsync(cleanCnr, isHc, norm, cts.Token);
             if (result.HasValue)
             {
                 var historyItems = ExtractHistoryArray(result.Value);
@@ -2956,9 +3274,9 @@ namespace MVCCaseManagement.Controllers
                 {
                     try
                     {
-                        var dnpCases = (await conn.QueryAsync<(int? CaseID, string? CaseNo)>(
-                            "SELECT CaseID, CaseNo FROM admin_Law.LABOUR_CASES WHERE CaseStatus = 'DNP' OR DisposalMode = 'DNP'")).ToList();
-                        dnpLabourCaseNos = dnpCases.Where(x => !string.IsNullOrWhiteSpace(x.CaseNo)).Select(x => x.CaseNo!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        var dnpCases = (await conn.QueryAsync<(int? CaseID, string? CaseNumber)>(
+                            "SELECT CaseID, CaseNumber FROM admin_Law.LABOUR_CASES WHERE CaseStatus = 'DNP' OR DisposalMode = 'DNP'")).ToList();
+                        dnpLabourCaseNos = dnpCases.Where(x => !string.IsNullOrWhiteSpace(x.CaseNumber)).Select(x => x.CaseNumber!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
                         dnpLabourCaseIds = dnpCases.Where(x => x.CaseID.HasValue).Select(x => x.CaseID!.Value).ToHashSet();
                     }
                     catch { }
@@ -7992,6 +8310,14 @@ namespace MVCCaseManagement.Controllers
                 catch { }
             }
 
+            using (var authConn = _db.GetConnection())
+            {
+                if (!await CanAccessCaseAsync(authConn, norm, caseId, targetCnr))
+                {
+                    return Forbid();
+                }
+            }
+
             // 1. If base64 PDF
             if (decodedUrl.StartsWith("data:application/pdf;base64,", StringComparison.OrdinalIgnoreCase))
             {
@@ -8049,12 +8375,12 @@ namespace MVCCaseManagement.Controllers
                     }
 
                     string webRoot = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
-                    string contentRoot = Path.GetFullPath(Directory.GetCurrentDirectory());
-                    string fullPath = Path.GetFullPath(Path.Combine(webRoot, relativePath));
-                    
-                    if (fullPath.StartsWith(webRoot, StringComparison.OrdinalIgnoreCase) || fullPath.StartsWith(contentRoot, StringComparison.OrdinalIgnoreCase))
+                    string webRootPrefix = webRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    string cleanRelPath = Uri.UnescapeDataString(relativePath).TrimStart('/', '\\');
+                    if (!cleanRelPath.Contains("..") && !Path.IsPathRooted(cleanRelPath))
                     {
-                        if (System.IO.File.Exists(fullPath))
+                        string fullPath = Path.GetFullPath(Path.Combine(webRoot, cleanRelPath));
+                        if (fullPath.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(fullPath))
                         {
                             Response.Headers.Append("Content-Disposition", $"inline; filename=\"{Path.GetFileName(fullPath)}\"");
                             string ext = Path.GetExtension(fullPath).ToLowerInvariant();
@@ -8717,56 +9043,29 @@ namespace MVCCaseManagement.Controllers
                 }
             }
 
-            // 5b-2. NJDG public endpoint fallback (fast probe with 800ms timeout)
+            // 5b-2. NJDG public endpoint fallback via shared helper
             if (ordersList.Count == 0 && !string.IsNullOrWhiteSpace(targetCnr) && targetCnr.Length >= 10)
             {
-                try
+                string primaryNjdgUrl = isHcCase
+                    ? $"https://hcservices.ecourts.gov.in/hcservices/cases/display_pdf.php?cino={Uri.EscapeDataString(targetCnr)}"
+                    : $"https://services.ecourts.gov.in/ecourtIndia_v6/cases/display_pdf.php?cino={Uri.EscapeDataString(targetCnr)}&state_code=6&dist_code=19";
+
+                var (njdgPdf, njdgJson) = await ProbeExternalEcourtsUrlsAsync(new[] { primaryNjdgUrl }, isHcCase, 6, acceptJson: true);
+                if (njdgPdf != null)
                 {
-                    using var njdgHandler = new System.Net.Http.HttpClientHandler 
-                    { 
-                        AllowAutoRedirect = true, 
-                        ServerCertificateCustomValidationCallback = (msg, cert, chain, errs) => 
-                            errs == System.Net.Security.SslPolicyErrors.None || 
-                            (msg.RequestUri?.Host?.EndsWith("ecourts.gov.in", StringComparison.OrdinalIgnoreCase) == true)
-                    };
-                    using var njdgClient = new System.Net.Http.HttpClient(njdgHandler);
-                    njdgClient.Timeout = TimeSpan.FromMilliseconds(6000);
-                    njdgClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
-                    njdgClient.DefaultRequestHeaders.Add("Accept", "application/json,*/*");
-                    njdgClient.DefaultRequestHeaders.Add("Referer", "https://services.ecourts.gov.in/");
-                    njdgClient.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
-
-                    string primaryNjdgUrl = isHcCase
-                        ? $"https://hcservices.ecourts.gov.in/hcservices/cases/display_pdf.php?cino={Uri.EscapeDataString(targetCnr)}"
-                        : $"https://services.ecourts.gov.in/ecourtIndia_v6/cases/display_pdf.php?cino={Uri.EscapeDataString(targetCnr)}&state_code=6&dist_code=19";
-
+                    Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Judgment_{displayCnr}.pdf\"");
+                    return File(njdgPdf, "application/pdf");
+                }
+                if (!string.IsNullOrWhiteSpace(njdgJson))
+                {
                     try
                     {
-                        var njdgResp = await njdgClient.GetAsync(primaryNjdgUrl);
-                        if (njdgResp.IsSuccessStatusCode)
-                        {
-                            var rawBytes2 = await njdgResp.Content.ReadAsByteArrayAsync();
-                            if (rawBytes2.Length > 4 && rawBytes2[0] == 0x25 && rawBytes2[1] == 0x50 && rawBytes2[2] == 0x44 && rawBytes2[3] == 0x46)
-                            {
-                                Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Judgment_{displayCnr}.pdf\"");
-                                return File(rawBytes2, "application/pdf");
-                            }
-                            string njdgBody = System.Text.Encoding.UTF8.GetString(rawBytes2);
-                            if (njdgBody.TrimStart().StartsWith("{") || njdgBody.TrimStart().StartsWith("["))
-                            {
-                                try
-                                {
-                                    using var njdgDoc = System.Text.Json.JsonDocument.Parse(njdgBody);
-                                    var njdgOrders = ExtractOrdersArray(njdgDoc.RootElement.Clone());
-                                    if (njdgOrders.Count > 0) ordersList.AddRange(njdgOrders);
-                                }
-                                catch { }
-                            }
-                        }
+                        using var njdgDoc = System.Text.Json.JsonDocument.Parse(njdgJson);
+                        var njdgOrders = ExtractOrdersArray(njdgDoc.RootElement.Clone());
+                        if (njdgOrders.Count > 0) ordersList.AddRange(njdgOrders);
                     }
                     catch { }
                 }
-                catch { }
             }
 
             // 5c. Find the target order matching requested date/title
@@ -8875,48 +9174,15 @@ namespace MVCCaseManagement.Controllers
                     }
                 }
 
-                // Test each candidate URL server-side
+                // Test each candidate URL server-side via shared TLS-safe helper
                 if (candidateUrls.Count > 0)
                 {
-                    try
+                    var (extPdf, _) = await ProbeExternalEcourtsUrlsAsync(candidateUrls, isHcCase, 8);
+                    if (extPdf != null)
                     {
-                        using var handler = new System.Net.Http.HttpClientHandler
-                        {
-                            AllowAutoRedirect = true,
-                            ServerCertificateCustomValidationCallback = (msg, cert, chain, errs) => 
-                                errs == System.Net.Security.SslPolicyErrors.None || 
-                                (msg.RequestUri?.Host?.EndsWith("ecourts.gov.in", StringComparison.OrdinalIgnoreCase) == true)
-                        };
-                        using var client = new System.Net.Http.HttpClient(handler);
-                        client.Timeout = TimeSpan.FromSeconds(8);
-                        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
-                        client.DefaultRequestHeaders.Add("Accept", "application/pdf,*/*;q=0.9");
-                        client.DefaultRequestHeaders.Add("Referer", isHcCase
-                            ? "https://hcservices.ecourts.gov.in/"
-                            : "https://services.ecourts.gov.in/");
-
-                        foreach (var testUrl in candidateUrls.Distinct())
-                        {
-                            try
-                            {
-                                _logger.LogInformation("[ViewOrderPdf] Attempting PDF fetch: {Url}", testUrl);
-                                var resp = await client.GetAsync(testUrl);
-                                if (resp.IsSuccessStatusCode)
-                                {
-                                    var bytes = await resp.Content.ReadAsByteArrayAsync();
-                                    // Validate PDF magic bytes: %PDF
-                                    if (bytes.Length > 100 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46)
-                                    {
-                                        _logger.LogInformation("[ViewOrderPdf] PDF successfully fetched from {Url}", testUrl);
-                                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Judgment_{displayCnr}.pdf\"");
-                                        return File(bytes, "application/pdf");
-                                    }
-                                }
-                            }
-                            catch { }
-                        }
+                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Judgment_{displayCnr}.pdf\"");
+                        return File(extPdf, "application/pdf");
                     }
-                    catch { }
                 }
 
                 // If live Base64 PDF, decode and serve
@@ -9316,6 +9582,14 @@ namespace MVCCaseManagement.Controllers
             string norm = NapixQuotaService.NormalizeModule(module);
             bool isLabour = norm.Equals("Labour", StringComparison.OrdinalIgnoreCase);
 
+            using (var authConn = _db.GetConnection())
+            {
+                if (!await CanAccessCaseAsync(authConn, norm, caseId, cnr))
+                {
+                    return Forbid();
+                }
+            }
+
             string webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
             if (!Directory.Exists(webRoot)) webRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot");
 
@@ -9337,12 +9611,19 @@ namespace MVCCaseManagement.Controllers
                     }
                 }
 
-                // Priority B: Direct fallback in wwwroot
-                string localFile = Path.Combine(webRoot, directRelPath);
-                if (System.IO.File.Exists(localFile) && localFile.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                // Priority B: Direct fallback in wwwroot (canonical containment enforced)
+                string cleanDirectRel = Uri.UnescapeDataString(directRelPath).TrimStart('/', '\\');
+                string webRootPrefix = Path.GetFullPath(webRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (!cleanDirectRel.Contains("..") && !Path.IsPathRooted(cleanDirectRel))
                 {
-                    Response.Headers.Append("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(localFile)}\"");
-                    return PhysicalFile(localFile, "application/pdf");
+                    string localFile = Path.GetFullPath(Path.Combine(webRoot, cleanDirectRel));
+                    if (localFile.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase) &&
+                        System.IO.File.Exists(localFile) &&
+                        localFile.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Response.Headers.Append("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(localFile)}\"");
+                        return PhysicalFile(localFile, "application/pdf");
+                    }
                 }
             }
 
@@ -9451,11 +9732,18 @@ namespace MVCCaseManagement.Controllers
                                 }
                             }
 
-                            string full = Path.Combine(webRoot, rel.TrimStart('/', '\\'));
-                            if (System.IO.File.Exists(full) && full.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                            string cleanRel = Uri.UnescapeDataString(rel).TrimStart('/', '\\');
+                            string webRootPrefix2 = Path.GetFullPath(webRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                            if (!cleanRel.Contains("..") && !Path.IsPathRooted(cleanRel))
                             {
-                                Response.Headers.Append("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(full)}\"");
-                                return PhysicalFile(full, "application/pdf");
+                                string full = Path.GetFullPath(Path.Combine(webRoot, cleanRel));
+                                if (full.StartsWith(webRootPrefix2, StringComparison.OrdinalIgnoreCase) &&
+                                    System.IO.File.Exists(full) &&
+                                    full.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    Response.Headers.Append("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(full)}\"");
+                                    return PhysicalFile(full, "application/pdf");
+                                }
                             }
                         }
                     }
@@ -9523,44 +9811,12 @@ namespace MVCCaseManagement.Controllers
                 candidateUrls.Add($"https://services.ecourts.gov.in/ecourtIndia_v6/display_pdf.php?filename={pEncoded}&cino={cinoParam}");
             }
 
-            try
+            var (dlPdf, _) = await ProbeExternalEcourtsUrlsAsync(candidateUrls, isHc, 20);
+            if (dlPdf != null)
             {
-                using var handler = new System.Net.Http.HttpClientHandler
-                {
-                    AllowAutoRedirect = true,
-                    ServerCertificateCustomValidationCallback = (msg, cert, chain, errs) => 
-                        errs == System.Net.Security.SslPolicyErrors.None || 
-                        (msg.RequestUri?.Host?.EndsWith("ecourts.gov.in", StringComparison.OrdinalIgnoreCase) == true)
-                };
-                using var client = new System.Net.Http.HttpClient(handler);
-                client.Timeout = TimeSpan.FromSeconds(20);
-                client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
-                client.DefaultRequestHeaders.Add("Accept", "application/pdf,*/*");
-                client.DefaultRequestHeaders.Add("Referer", isHc
-                    ? "https://hcservices.ecourts.gov.in/"
-                    : "https://services.ecourts.gov.in/");
-
-                foreach (var url in candidateUrls)
-                {
-                    try
-                    {
-                        _logger.LogInformation("[DownloadOrderPdf] Trying: {Url}", url);
-                        var resp = await client.GetAsync(url);
-                        if (resp.IsSuccessStatusCode)
-                        {
-                            var bytes = await resp.Content.ReadAsByteArrayAsync();
-                            if (bytes.Length > 100 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46)
-                            {
-                                _logger.LogInformation("[DownloadOrderPdf] PDF served from: {Url}", url);
-                                Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Order_{cnr}.pdf\"");
-                                return File(bytes, "application/pdf");
-                            }
-                        }
-                    }
-                    catch { }
-                }
+                Response.Headers.Append("Content-Disposition", $"inline; filename=\"eCourts_Order_{cnr}.pdf\"");
+                return File(dlPdf, "application/pdf");
             }
-            catch { }
 
             return NotFound("PDF could not be retrieved from eCourts servers at this time. The file may require court-portal authentication.");
         }
@@ -9653,17 +9909,12 @@ namespace MVCCaseManagement.Controllers
                     if (fromCnr != null) foreach (var o in fromCnr) { o["source"] = "napix_direct"; orders.Add(o); }
                 }
 
-                if (orders.Count == 0)
-                {
-                    var liveOrders = await _napixService.GetOrdersAsync(cleanCnr, isHc);
-                    if (liveOrders.HasValue)
-                    {
-                        var fromOrders = ExtractOrdersArray(liveOrders.Value);
-                        if (fromOrders != null) foreach (var o in fromOrders) { o["source"] = "napix_orders_api"; orders.Add(o); }
-                    }
-                }
-
-                string? errorMsg = _napixService.GetLastModuleError(norm);
+                string? errorMsg = orders.Count == 0
+                    ? (_napixService.GetLastCnrError(cleanCnr, norm) ?? _napixService.GetLastModuleError(norm))
+                    : null;
+                string friendlyMsg = orders.Count > 0
+                    ? "Live orders fetched successfully from NAPIX API."
+                    : FormatUserFriendlyCnrError(errorMsg, cleanCnr);
 
                 return Json(new
                 {
@@ -9673,9 +9924,7 @@ namespace MVCCaseManagement.Controllers
                     source = "napix_direct",
                     orders = orders,
                     gatewayError = errorMsg,
-                    message = orders.Count > 0 
-                        ? "Live orders fetched successfully from NAPIX API." 
-                        : (!string.IsNullOrWhiteSpace(errorMsg) ? $"eCourts NAPIX API: {errorMsg}" : $"No live orders returned by eCourts NAPIX API for CNR {cleanCnr}.")
+                    message = friendlyMsg
                 });
             }
             catch (Exception ex)

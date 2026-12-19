@@ -118,6 +118,25 @@ namespace MVCCaseManagement.Tests
             Assert.StartsWith("SELECT TOP 100", result.CleanedSql, StringComparison.OrdinalIgnoreCase);
         }
 
+        [Fact]
+        public void StrixGuard_WrapsOrConditions_SoTenantIsolationCannotBeBypassed()
+        {
+            string sql = "SELECT c.CaseID, c.MVCNo FROM MVC_CASES c WHERE c.MVCYear = 2023 OR c.ClaimAmount > 0 ORDER BY c.CaseID DESC";
+            var result = StrixSqlSafetyGuard.ValidateAndEnforceTenancy(sql, null, 7, false);
+
+            Assert.True(result.IsValid);
+            Assert.Contains("WHERE (c.DivisionID = @TenantDivisionId) AND (c.MVCYear = 2023 OR c.ClaimAmount > 0) ORDER BY c.CaseID DESC", result.CleanedSql);
+        }
+
+        [Theory]
+        [InlineData("SELECT * FROM MVC_CASES WAITFOR DELAY '00:00:05'")]
+        [InlineData("SELECT * FROM MVC_CASES INTO temp_dump")]
+        public void StrixGuard_RejectsWaitforAndSelectInto(string sql)
+        {
+            var result = StrixSqlSafetyGuard.ValidateAndEnforceTenancy(sql, null, 5, true);
+            Assert.False(result.IsValid);
+        }
+
         // =========================================================================
         // 2. DYNAMIC SQL COMPILER TESTS
         // =========================================================================

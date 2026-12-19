@@ -131,7 +131,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        try { transaction.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -358,7 +358,7 @@ namespace MVCCaseManagement.DAL
                     SELECT PaymentID, ChequeNumber, ChequeDate, Amount, Remarks
                     FROM PETTY_BILL_PAYMENTS p
                     INNER JOIN PETTY_BILLS b ON p.BillID = b.BillID
-                    WHERE b.CaseID = @CaseID
+                    WHERE b.CaseID = @CaseID AND (p.IsCancelled IS NULL OR p.IsCancelled = 0)
                     ORDER BY p.ChequeDate";
 
                 using (var cmd = new SqlCommand(query, connection))
@@ -440,7 +440,11 @@ namespace MVCCaseManagement.DAL
                             cmd.Parameters.AddWithValue("@RelaxationFrom", (model.RelaxationFrom.HasValue && model.RelaxationFrom.Value >= new DateTime(1753, 1, 1)) ? (object)model.RelaxationFrom.Value : DBNull.Value);
                             cmd.Parameters.AddWithValue("@RelaxationTo", (model.RelaxationTo.HasValue && model.RelaxationTo.Value >= new DateTime(1753, 1, 1)) ? (object)model.RelaxationTo.Value : DBNull.Value);
 
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0)
+                            {
+                                try { transaction.Rollback(); } catch { }
+                                return false;
+                            }
                         }
 
                         // Delete existing interest and payment entries
@@ -512,7 +516,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        try { transaction.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -524,14 +528,37 @@ namespace MVCCaseManagement.DAL
             using (var connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
-
-                string query = "DELETE FROM PETTY_BILLS WHERE BillID = @BillID";
-
-                using (var cmd = new SqlCommand(query, connection))
+                using (var transaction = connection.BeginTransaction())
                 {
-                    cmd.Parameters.AddWithValue("@BillID", billId);
-                    int rowsAffected = cmd.ExecuteNonQuery();
-                    return rowsAffected > 0;
+                    try
+                    {
+                        using (var cmdInt = new SqlCommand("DELETE FROM PETTY_BILL_INTEREST WHERE BillID = @BillID", connection, transaction))
+                        {
+                            cmdInt.Parameters.AddWithValue("@BillID", billId);
+                            cmdInt.ExecuteNonQuery();
+                        }
+
+                        using (var cmdPay = new SqlCommand("DELETE FROM PETTY_BILL_PAYMENTS WHERE BillID = @BillID", connection, transaction))
+                        {
+                            cmdPay.Parameters.AddWithValue("@BillID", billId);
+                            cmdPay.ExecuteNonQuery();
+                        }
+
+                        int rowsAffected;
+                        using (var cmd = new SqlCommand("DELETE FROM PETTY_BILLS WHERE BillID = @BillID", connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billId);
+                            rowsAffected = cmd.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                        return rowsAffected > 0;
+                    }
+                    catch
+                    {
+                        try { transaction.Rollback(); } catch { }
+                        throw;
+                    }
                 }
             }
         }

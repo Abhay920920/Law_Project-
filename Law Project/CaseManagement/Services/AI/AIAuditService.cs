@@ -236,15 +236,15 @@ namespace MVCCaseManagement.Services.AI
                 await conn.OpenAsync(cancellationToken);
 
                 string sql = @"
-                    INSERT INTO AI_MESSAGE_FEEDBACK (MessageID, UserID, Rating, Comment, IssueCategory, CreatedAt)
-                    VALUES (@MessageID, @UserID, @Rating, @Comment, @IssueCategory, GETDATE());";
+                    INSERT INTO AI_MESSAGE_FEEDBACK (MessageID, UserID, Rating, Category, UserComment, CreatedAt)
+                    VALUES (@MessageID, @UserID, @Rating, @Category, @UserComment, GETDATE());";
 
                 using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@MessageID", messageId);
                 cmd.Parameters.AddWithValue("@UserID", userId);
                 cmd.Parameters.AddWithValue("@Rating", rating);
-                cmd.Parameters.AddWithValue("@Comment", (object?)comment ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@IssueCategory", (object?)issueCategory ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Category", (object?)issueCategory ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@UserComment", (object?)comment ?? DBNull.Value);
 
                 await cmd.ExecuteNonQueryAsync(cancellationToken);
                 return true;

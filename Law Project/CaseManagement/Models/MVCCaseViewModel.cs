@@ -100,6 +100,9 @@ namespace MVCCaseManagement.Models
 
         public DateTime? ModifiedDate { get; set; }
         public int? ModifiedBy { get; set; }
+        public string? OriginalModifiedDateToken { get; set; }
+        public byte[]? RowVersion { get; set; }
+        public string? OriginalRowVersionToken { get; set; }
 
         // SECTION B: PETITIONER DETAILS
         public List<PetitionerViewModel> Petitioners { get; set; } = new();
@@ -271,6 +274,7 @@ namespace MVCCaseManagement.Models
         public int? TransferredFromDivisionID { get; set; }
         public string? TransferredFromDivisionName { get; set; }
         public DateTime? TransferDate { get; set; }
+        public string? TransferRemarks { get; set; }
         public bool IsTransferViewed { get; set; }
 
         // USER UPLOADED SUPPLEMENTARY DOCUMENTS (MVC_CASE_DOCUMENTS)
@@ -552,7 +556,7 @@ namespace MVCCaseManagement.Models
 
         // DISCIPLINARY & COMPENSATION
         [Display(Name = "Punishment on Vehicle Driver")]
-        [StringLength(200)]
+        [StringLength(50)]
         public string? DriverPunishmentStatus { get; set; } // Pending for Orders, etc.
         public string? PunishmentOrderUploadPath { get; set; }
         public IFormFile? PunishmentOrderFile { get; set; }
@@ -589,7 +593,7 @@ namespace MVCCaseManagement.Models
 
         // CLOSURE / FORWARDING
         [Display(Name = "Forwarding Status")]
-        [StringLength(100)]
+        [StringLength(50)]
         public string? ForwardingStatus { get; set; } // Closed at Division, Sent to CO
 
         [Display(Name = "Closure Remarks")]
@@ -634,9 +638,11 @@ namespace MVCCaseManagement.Models
         public bool? IsPhotographProduced { get; set; }
 
         [Display(Name = "Reasons for not producing photographs")]
+        [StringLength(500)]
         public string? PhotographNotProducedReason { get; set; }
 
         [Display(Name = "Police sketch Exhibit No.")]
+        [StringLength(100)]
         public string? PoliceSketchExhibitNo { get; set; }
 
         [Display(Name = "Whether police sketch is enclosed (if not produced)")]
@@ -646,12 +652,14 @@ namespace MVCCaseManagement.Models
         public bool? IsEvidenceBasedOnSecurityReport { get; set; }
 
         [Display(Name = "Reasons for not adducing evidence from security report")]
+        [StringLength(500)]
         public string? SecurityReportNoEvidenceReason { get; set; }
 
         [Display(Name = "Whether impleading application is filed")]
         public bool? IsImpleadingAppFiled { get; set; }
 
         [Display(Name = "Reasons for not filing impleading application")]
+        [StringLength(500)]
         public string? ImpleadingAppNotFiledReason { get; set; }
 
         [Display(Name = "Whether the deceased was salaried person")]
@@ -735,12 +743,15 @@ namespace MVCCaseManagement.Models
         public string? AsPerECourts { get; set; }
 
         [Display(Name = "EP Number")]
+        [StringLength(100)]
         public string? EPNumber { get; set; }
 
         [Display(Name = "EP Court")]
+        [StringLength(255)]
         public string? EPCourt { get; set; }
 
         [Display(Name = "Current Stage of EP")]
+        [StringLength(100)]
         public string? EPStage { get; set; }
 
         [DataType(DataType.Date)]

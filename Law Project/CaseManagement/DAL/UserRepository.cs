@@ -85,7 +85,7 @@ namespace MVCCaseManagement.DAL
         {
             var query = @"
                 INSERT INTO USERS (Username, PasswordHash, FullName, Email, Mobile, RoleID, DivisionID, IsActive, CreatedDate)
-                VALUES (@Username, @PasswordHash, @FullName, @Email, @Mobile, @RoleID, @DivisionID, 1, GETDATE())";
+                VALUES (@Username, @PasswordHash, @FullName, @Email, @Mobile, @RoleID, @DivisionID, @IsActive, GETDATE())";
 
             var parameters = new[]
             {
@@ -95,7 +95,8 @@ namespace MVCCaseManagement.DAL
                 new SqlParameter("@Email", user.Email ?? (object)DBNull.Value),
                 new SqlParameter("@Mobile", user.Mobile ?? (object)DBNull.Value),
                 new SqlParameter("@RoleID", user.RoleID),
-                new SqlParameter("@DivisionID", user.DivisionID ?? (object)DBNull.Value)
+                new SqlParameter("@DivisionID", user.DivisionID ?? (object)DBNull.Value),
+                new SqlParameter("@IsActive", user.IsActive)
             };
 
             _dbHelper.ExecuteNonQuery(query, parameters);

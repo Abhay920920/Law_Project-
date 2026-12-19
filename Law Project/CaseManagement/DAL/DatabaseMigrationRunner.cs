@@ -2140,6 +2140,345 @@ namespace MVCCaseManagement.DAL
                             logger.LogInformation("Migration {MigrationId} applied successfully in {Elapsed}ms.", v1_2_8_CoveringIndexesMigrationId, migTimer20.ElapsedMilliseconds);
                         }
                     }
+
+                    // 21. Migration: Ensure MVC_CASES.TransferRemarks exists for CaseRepository.TransferCase
+                    const string v1_2_9_TransferRemarksMigrationId = "20261217_v1_2_9_MVC_CASES_TransferRemarks";
+                    using (var checkCmd21 = new SqlCommand("SELECT COUNT(*) FROM SCHEMA_MIGRATIONS WHERE MigrationID = @id", conn))
+                    {
+                        checkCmd21.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_2_9_TransferRemarksMigrationId });
+                        bool isMig21Applied = ((int?)checkCmd21.ExecuteScalar() ?? 0) > 0;
+
+                        if (!isMig21Applied)
+                        {
+                            var migTimer21 = Stopwatch.StartNew();
+                            string mig21Sql = @"
+                                IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'MVC_CASES' AND s.name = 'dbo')
+                                   AND NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'MVC_CASES' AND COLUMN_NAME = 'TransferRemarks')
+                                BEGIN
+                                    ALTER TABLE [dbo].[MVC_CASES] ADD [TransferRemarks] NVARCHAR(500) NULL;
+                                END;";
+
+                            using (var migCmd21 = new SqlCommand(mig21Sql, conn))
+                            {
+                                migCmd21.CommandTimeout = 120;
+                                migCmd21.ExecuteNonQuery();
+                            }
+
+                            string recordSql21 = @"
+                                INSERT INTO SCHEMA_MIGRATIONS (MigrationID, Description, ExecutionTimeMs)
+                                VALUES (@id, @desc, @time)";
+                            using (var recordCmd21 = new SqlCommand(recordSql21, conn))
+                            {
+                                recordCmd21.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_2_9_TransferRemarksMigrationId });
+                                recordCmd21.Parameters.Add(new SqlParameter("@desc", SqlDbType.NVarChar, 500) { Value = "Add TransferRemarks column to MVC_CASES for division transfer remarks" });
+                                recordCmd21.Parameters.Add(new SqlParameter("@time", SqlDbType.Int) { Value = (int)migTimer21.ElapsedMilliseconds });
+                                recordCmd21.ExecuteNonQuery();
+                            }
+                            logger.LogInformation("Migration {MigrationId} applied successfully in {Elapsed}ms.", v1_2_9_TransferRemarksMigrationId, migTimer21.ElapsedMilliseconds);
+                        }
+                    }
+
+                    // 22. Migration: Category A Schema Parity (MVC_CASES.FavorJudgmentPath, CASE_ORDERS, ECOURTS_TRACKED_CASES, CASE_HEARINGS_HISTORY, GRA_INTEREST_PAYMENTS)
+                    const string v1_3_0_CategoryASchemaParityMigrationId = "20261217_v1_3_0_CategoryA_Schema_Parity";
+                    using (var checkCmd22 = new SqlCommand("SELECT COUNT(*) FROM SCHEMA_MIGRATIONS WHERE MigrationID = @id", conn))
+                    {
+                        checkCmd22.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_0_CategoryASchemaParityMigrationId });
+                        bool isMig22Applied = ((int?)checkCmd22.ExecuteScalar() ?? 0) > 0;
+
+                        if (!isMig22Applied)
+                        {
+                            var migTimer22 = Stopwatch.StartNew();
+                            string mig22Sql = @"
+                                -- A8: Retain MVC_CASES.FavorJudgmentPath if dropped by legacy cleanup script
+                                IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'MVC_CASES' AND s.name = 'dbo')
+                                   AND NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'MVC_CASES' AND COLUMN_NAME = 'FavorJudgmentPath')
+                                BEGIN
+                                    ALTER TABLE [dbo].[MVC_CASES] ADD [FavorJudgmentPath] NVARCHAR(500) NULL;
+                                END;
+
+                                -- A9: CASE_ORDERS parity between OrderPdfUrl/FetchedDate and ExternalUrl/CreatedDate
+                                IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'CASE_ORDERS' AND s.name = 'dbo')
+                                BEGIN
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'CASE_ORDERS' AND COLUMN_NAME = 'OrderPdfUrl')
+                                        ALTER TABLE [dbo].[CASE_ORDERS] ADD [OrderPdfUrl] NVARCHAR(500) NULL;
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'CASE_ORDERS' AND COLUMN_NAME = 'ExternalUrl')
+                                        ALTER TABLE [dbo].[CASE_ORDERS] ADD [ExternalUrl] NVARCHAR(MAX) NULL;
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'CASE_ORDERS' AND COLUMN_NAME = 'FetchedDate')
+                                        ALTER TABLE [dbo].[CASE_ORDERS] ADD [FetchedDate] DATETIME NULL CONSTRAINT [DF_CASE_ORDERS_FetchedDate] DEFAULT (GETDATE());
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'CASE_ORDERS' AND COLUMN_NAME = 'CreatedDate')
+                                        ALTER TABLE [dbo].[CASE_ORDERS] ADD [CreatedDate] DATETIME NULL CONSTRAINT [DF_CASE_ORDERS_CreatedDate] DEFAULT (GETDATE());
+                                END;
+
+                                -- A10: CASE_HEARINGS_HISTORY bootstrap on fresh/unpatched DBs
+                                IF NOT EXISTS (SELECT 1 FROM sys.tables t WHERE t.name = 'CASE_HEARINGS_HISTORY')
+                                BEGIN
+                                    CREATE TABLE [dbo].[CASE_HEARINGS_HISTORY] (
+                                        [HearingID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                                        [CNRNumber] NVARCHAR(50) NOT NULL,
+                                        [HearingDate] DATE NOT NULL,
+                                        [BusinessTransacted] NVARCHAR(MAX) NULL,
+                                        [NextHearingDate] DATE NULL,
+                                        [NextStage] NVARCHAR(255) NULL,
+                                        [CreatedDate] DATETIME NULL CONSTRAINT [DF_CASE_HEARINGS_HISTORY_CreatedDate] DEFAULT (GETDATE())
+                                    );
+                                    CREATE NONCLUSTERED INDEX [IX_CASE_HEARINGS_HISTORY_CNR_Date] ON [dbo].[CASE_HEARINGS_HISTORY] ([CNRNumber], [HearingDate] DESC);
+                                END;
+
+                                -- A10: GRA_INTEREST_PAYMENTS parity when initialized via DBMigration.cs baseline
+                                IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'GRA_INTEREST_PAYMENTS' AND s.name = 'dbo')
+                                BEGIN
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'GRA_INTEREST_PAYMENTS' AND COLUMN_NAME = 'InterestRate')
+                                        ALTER TABLE [dbo].[GRA_INTEREST_PAYMENTS] ADD [InterestRate] DECIMAL(18, 2) NULL;
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'GRA_INTEREST_PAYMENTS' AND COLUMN_NAME = 'FromDate')
+                                        ALTER TABLE [dbo].[GRA_INTEREST_PAYMENTS] ADD [FromDate] DATE NULL;
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'GRA_INTEREST_PAYMENTS' AND COLUMN_NAME = 'ToDate')
+                                        ALTER TABLE [dbo].[GRA_INTEREST_PAYMENTS] ADD [ToDate] DATE NULL;
+                                END;
+
+                                -- A10: ECOURTS_TRACKED_CASES runtime columns across dbo and/or admin_Law schemas
+                                DECLARE @TrackedSchema SYSNAME;
+                                DECLARE tracked_schema_cursor CURSOR LOCAL FAST_FORWARD FOR
+                                    SELECT s.name FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'ECOURTS_TRACKED_CASES';
+                                OPEN tracked_schema_cursor;
+                                FETCH NEXT FROM tracked_schema_cursor INTO @TrackedSchema;
+                                WHILE @@FETCH_STATUS = 0
+                                BEGIN
+                                    DECLARE @QuotedTable NVARCHAR(300) = QUOTENAME(@TrackedSchema) + N'.[ECOURTS_TRACKED_CASES]';
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'RawJson')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [RawJson] NVARCHAR(MAX) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'Remarks')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [Remarks] NVARCHAR(MAX) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'RemarkUpdatedDate')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [RemarkUpdatedDate] DATETIME NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'RemarkUpdatedBy')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [RemarkUpdatedBy] NVARCHAR(150) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'CauseListNo')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [CauseListNo] NVARCHAR(100) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'CauseListItemNo')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [CauseListItemNo] NVARCHAR(100) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'AddedBy')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [AddedBy] NVARCHAR(150) NULL;');
+                                    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @TrackedSchema AND TABLE_NAME = 'ECOURTS_TRACKED_CASES' AND COLUMN_NAME = 'LastHearingDate')
+                                        EXEC(N'ALTER TABLE ' + @QuotedTable + N' ADD [LastHearingDate] DATE NULL;');
+                                    FETCH NEXT FROM tracked_schema_cursor INTO @TrackedSchema;
+                                END;
+                                CLOSE tracked_schema_cursor;
+                                DEALLOCATE tracked_schema_cursor;";
+
+                            using (var migCmd22 = new SqlCommand(mig22Sql, conn))
+                            {
+                                migCmd22.CommandTimeout = 180;
+                                migCmd22.ExecuteNonQuery();
+                            }
+
+                            string recordSql22 = @"
+                                INSERT INTO SCHEMA_MIGRATIONS (MigrationID, Description, ExecutionTimeMs)
+                                VALUES (@id, @desc, @time)";
+                            using (var recordCmd22 = new SqlCommand(recordSql22, conn))
+                            {
+                                recordCmd22.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_0_CategoryASchemaParityMigrationId });
+                                recordCmd22.Parameters.Add(new SqlParameter("@desc", SqlDbType.NVarChar, 500) { Value = "Ensure schema parity for MVC_CASES.FavorJudgmentPath, CASE_ORDERS, ECOURTS_TRACKED_CASES, CASE_HEARINGS_HISTORY, and GRA_INTEREST_PAYMENTS" });
+                                recordCmd22.Parameters.Add(new SqlParameter("@time", SqlDbType.Int) { Value = (int)migTimer22.ElapsedMilliseconds });
+                                recordCmd22.ExecuteNonQuery();
+                            }
+                            logger.LogInformation("Migration {MigrationId} applied successfully in {Elapsed}ms.", v1_3_0_CategoryASchemaParityMigrationId, migTimer22.ElapsedMilliseconds);
+                        }
+                    }
+
+                    // 23. Migration: Deploy dbo.usp_GetNapixQuotaSummary (3-module 3,000/hr quota summary)
+                    const string v1_3_1_NapixQuotaSprocMigrationId = "20261217_v1_3_1_Napix_Quota_Summary_Sproc";
+                    using (var checkCmd23 = new SqlCommand("SELECT COUNT(*) FROM SCHEMA_MIGRATIONS WHERE MigrationID = @id", conn))
+                    {
+                        checkCmd23.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_1_NapixQuotaSprocMigrationId });
+                        bool isMig23Applied = ((int?)checkCmd23.ExecuteScalar() ?? 0) > 0;
+
+                        if (!isMig23Applied)
+                        {
+                            var migTimer23 = Stopwatch.StartNew();
+                            using (var dropCmd = new SqlCommand("IF OBJECT_ID('dbo.usp_GetNapixQuotaSummary', 'P') IS NOT NULL DROP PROCEDURE dbo.usp_GetNapixQuotaSummary;", conn))
+                            {
+                                dropCmd.ExecuteNonQuery();
+                            }
+
+                            const string sprocSql23 = @"
+                                CREATE PROCEDURE dbo.usp_GetNapixQuotaSummary
+                                AS
+                                BEGIN
+                                    SET NOCOUNT ON;
+                                    DECLARE @HourStart DATETIME2 = DATEADD(HOUR, -1, SYSUTCDATETIME());
+
+                                    SELECT
+                                        COUNT(*) AS TotalCallsThisHour,
+                                        ISNULL(SUM(CASE WHEN IsSuccess=1 THEN 1 ELSE 0 END), 0) AS SuccessfulCalls,
+                                        ISNULL(SUM(CASE WHEN IsSuccess=0 THEN 1 ELSE 0 END), 0) AS FailedCalls,
+                                        3000 AS HourlyQuota,
+                                        3000 - COUNT(*) AS RemainingQuota,
+                                        CAST(COUNT(*) * 100.0 / 3000 AS DECIMAL(5,1)) AS UsedPercent
+                                    FROM dbo.NAPIX_API_CALLS
+                                    WHERE CalledAt >= @HourStart;
+
+                                    SELECT
+                                        m.ModuleName AS Module,
+                                        ISNULL(c.TotalCalls, 0) AS TotalCallsThisHour,
+                                        ISNULL(c.SuccessfulCalls, 0) AS SuccessfulCalls,
+                                        ISNULL(c.FailedCalls, 0) AS FailedCalls,
+                                        1000 AS HourlyQuota,
+                                        1000 - ISNULL(c.TotalCalls, 0) AS RemainingQuota,
+                                        CAST(ISNULL(c.TotalCalls, 0) * 100.0 / 1000 AS DECIMAL(5,1)) AS UsedPercent
+                                    FROM (VALUES ('MVC'), ('Labour'), ('OtherCourts')) AS m(ModuleName)
+                                    LEFT JOIN (
+                                        SELECT
+                                            CASE
+                                                WHEN UPPER(Module) LIKE '%OTHER%' OR UPPER(Module) IN ('OS','PSC','CC','CONSUMER','LAC','ECA') THEN 'OtherCourts'
+                                                WHEN UPPER(Module) LIKE '%LABOUR%' THEN 'Labour'
+                                                ELSE 'MVC'
+                                            END AS ModuleName,
+                                            COUNT(*) AS TotalCalls,
+                                            ISNULL(SUM(CASE WHEN IsSuccess=1 THEN 1 ELSE 0 END), 0) AS SuccessfulCalls,
+                                            ISNULL(SUM(CASE WHEN IsSuccess=0 THEN 1 ELSE 0 END), 0) AS FailedCalls
+                                        FROM dbo.NAPIX_API_CALLS
+                                        WHERE CalledAt >= @HourStart
+                                        GROUP BY
+                                            CASE
+                                                WHEN UPPER(Module) LIKE '%OTHER%' OR UPPER(Module) IN ('OS','PSC','CC','CONSUMER','LAC','ECA') THEN 'OtherCourts'
+                                                WHEN UPPER(Module) LIKE '%LABOUR%' THEN 'Labour'
+                                                ELSE 'MVC'
+                                            END
+                                    ) c ON m.ModuleName = c.ModuleName;
+
+                                    SELECT Endpoint, Module, COUNT(*) AS TotalCalls,
+                                           ISNULL(SUM(CASE WHEN IsSuccess=1 THEN 1 ELSE 0 END), 0) AS SuccessCalls,
+                                           ISNULL(SUM(CASE WHEN IsSuccess=0 THEN 1 ELSE 0 END), 0) AS FailedCalls,
+                                           ISNULL(AVG(DurationMs), 0) AS AvgDurationMs
+                                    FROM dbo.NAPIX_API_CALLS WHERE CalledAt >= @HourStart
+                                    GROUP BY Endpoint, Module ORDER BY TotalCalls DESC;
+
+                                    SELECT DATEPART(MINUTE, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))) AS MinuteIST,
+                                           DATEPART(HOUR, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))) AS HourIST,
+                                           CAST(DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt)) AS DATE) AS DateIST,
+                                           COUNT(*) AS CallCount
+                                    FROM dbo.NAPIX_API_CALLS WHERE CalledAt >= @HourStart
+                                    GROUP BY DATEPART(MINUTE, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))),
+                                             DATEPART(HOUR, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))),
+                                             CAST(DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt)) AS DATE)
+                                    ORDER BY DateIST, HourIST, MinuteIST;
+
+                                    SELECT DATEPART(HOUR, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))) AS HourIST,
+                                           CAST(DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt)) AS DATE) AS DateIST,
+                                           COUNT(*) AS CallCount
+                                    FROM dbo.NAPIX_API_CALLS WHERE CalledAt >= DATEADD(HOUR,-24,SYSUTCDATETIME())
+                                    GROUP BY DATEPART(HOUR, DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt))),
+                                             CAST(DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt)) AS DATE)
+                                    ORDER BY DateIST, HourIST;
+
+                                    SELECT TOP 50 CallID, Module,
+                                           DATEADD(HOUR,5,DATEADD(MINUTE,30,CalledAt)) AS CalledAtIST,
+                                           Endpoint, HttpStatus, IsSuccess, Username, CNRNumber, DurationMs
+                                    FROM dbo.NAPIX_API_CALLS ORDER BY CallID DESC;
+                                END;";
+
+                            using (var createCmd = new SqlCommand(sprocSql23, conn))
+                            {
+                                createCmd.CommandTimeout = 120;
+                                createCmd.ExecuteNonQuery();
+                            }
+
+                            using (var recordCmd23 = new SqlCommand("INSERT INTO SCHEMA_MIGRATIONS (MigrationID, Description, ExecutionTimeMs) VALUES (@id, @desc, @time)", conn))
+                            {
+                                recordCmd23.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_1_NapixQuotaSprocMigrationId });
+                                recordCmd23.Parameters.Add(new SqlParameter("@desc", SqlDbType.NVarChar, 500) { Value = "Deploy dbo.usp_GetNapixQuotaSummary via migration instead of HTTP GET handler" });
+                                recordCmd23.Parameters.Add(new SqlParameter("@time", SqlDbType.Int) { Value = (int)migTimer23.ElapsedMilliseconds });
+                                recordCmd23.ExecuteNonQuery();
+                            }
+                            logger.LogInformation("Migration {MigrationId} applied successfully in {Elapsed}ms.", v1_3_1_NapixQuotaSprocMigrationId, migTimer23.ElapsedMilliseconds);
+                        }
+                    }
+
+                    // 24. Migration: Fix sp_ReserveNapixQuotaSlot retry delay when usage exceeds MaxCallsPerHour
+                    const string v1_3_2_NapixQuotaBackoffFixId = "20261217_v1_3_2_Napix_Quota_Backoff_Fix";
+                    using (var checkCmd24 = new SqlCommand("SELECT COUNT(*) FROM SCHEMA_MIGRATIONS WHERE MigrationID = @id", conn))
+                    {
+                        checkCmd24.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_2_NapixQuotaBackoffFixId });
+                        bool isMig24Applied = ((int?)checkCmd24.ExecuteScalar() ?? 0) > 0;
+
+                        if (!isMig24Applied)
+                        {
+                            var migTimer24 = Stopwatch.StartNew();
+                            using (var dropCmd = new SqlCommand("IF OBJECT_ID('dbo.sp_ReserveNapixQuotaSlot', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReserveNapixQuotaSlot;", conn))
+                            {
+                                dropCmd.ExecuteNonQuery();
+                            }
+
+                            const string reserveQuotaFixSql = @"
+                                CREATE PROCEDURE dbo.sp_ReserveNapixQuotaSlot
+                                    @Module NVARCHAR(20),
+                                    @MaxCallsPerHour INT,
+                                    @Reserved BIT OUTPUT,
+                                    @CurrentUsage INT OUTPUT,
+                                    @RetryAfterSeconds INT OUTPUT
+                                AS
+                                BEGIN
+                                    SET NOCOUNT ON;
+                                    SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+                                    BEGIN TRANSACTION;
+
+                                    DECLARE @WindowStart DATETIME2 = DATEADD(MINUTE, -60, SYSUTCDATETIME());
+
+                                    SELECT @CurrentUsage = COUNT(*)
+                                    FROM dbo.NAPIX_API_CALLS WITH (UPDLOCK, HOLDLOCK)
+                                    WHERE CalledAt >= @WindowStart
+                                      AND (Module = @Module OR (@Module = 'MVC' AND Module IS NULL));
+
+                                    DECLARE @InFlight INT = 0;
+                                    SELECT @InFlight = COUNT(*)
+                                    FROM dbo.NAPIX_SYNC_QUEUE WITH (UPDLOCK, HOLDLOCK)
+                                    WHERE Module = @Module AND Status = 'Processing' AND LockedUntil > SYSUTCDATETIME();
+
+                                    SET @CurrentUsage = @CurrentUsage + @InFlight;
+
+                                    IF @CurrentUsage < @MaxCallsPerHour
+                                    BEGIN
+                                        SET @Reserved = 1;
+                                        SET @RetryAfterSeconds = 0;
+                                        COMMIT TRANSACTION;
+                                    END
+                                    ELSE
+                                    BEGIN
+                                        SET @Reserved = 0;
+                                        ;WITH OrderedCalls AS (
+                                            SELECT CalledAt, ROW_NUMBER() OVER (ORDER BY CalledAt DESC) AS rn
+                                            FROM dbo.NAPIX_API_CALLS WITH (NOLOCK)
+                                            WHERE CalledAt >= @WindowStart
+                                              AND (Module = @Module OR (@Module = 'MVC' AND Module IS NULL))
+                                        )
+                                        SELECT @RetryAfterSeconds = DATEDIFF(SECOND, SYSUTCDATETIME(), DATEADD(MINUTE, 60, CalledAt)) + 2
+                                        FROM OrderedCalls
+                                        WHERE rn = @MaxCallsPerHour;
+
+                                        IF @RetryAfterSeconds IS NULL OR @RetryAfterSeconds < 60
+                                            SET @RetryAfterSeconds = 60;
+                                        IF @RetryAfterSeconds > 3600
+                                            SET @RetryAfterSeconds = 3600;
+                                        COMMIT TRANSACTION;
+                                    END
+                                END;";
+
+                            using (var createCmd = new SqlCommand(reserveQuotaFixSql, conn))
+                            {
+                                createCmd.CommandTimeout = 120;
+                                createCmd.ExecuteNonQuery();
+                            }
+
+                            using (var recordCmd24 = new SqlCommand("INSERT INTO SCHEMA_MIGRATIONS (MigrationID, Description, ExecutionTimeMs) VALUES (@id, @desc, @time)", conn))
+                            {
+                                recordCmd24.Parameters.Add(new SqlParameter("@id", SqlDbType.NVarChar, 200) { Value = v1_3_2_NapixQuotaBackoffFixId });
+                                recordCmd24.Parameters.Add(new SqlParameter("@desc", SqlDbType.NVarChar, 500) { Value = "Fix sp_ReserveNapixQuotaSlot RetryAfterSeconds window calculation when usage exceeds cap" });
+                                recordCmd24.Parameters.Add(new SqlParameter("@time", SqlDbType.Int) { Value = (int)migTimer24.ElapsedMilliseconds });
+                                recordCmd24.ExecuteNonQuery();
+                            }
+                            logger.LogInformation("Migration {MigrationId} applied successfully in {Elapsed}ms.", v1_3_2_NapixQuotaBackoffFixId, migTimer24.ElapsedMilliseconds);
+                        }
+                    }
                 }
                 finally
                 {

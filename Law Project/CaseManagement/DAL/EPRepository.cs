@@ -312,7 +312,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -362,7 +362,7 @@ namespace MVCCaseManagement.DAL
                             {
                                 model.ChequeNumber = null;
                                 model.ChequeDate = null;
-                                model.ComplianceStatus = "Pending";
+                                if (string.IsNullOrWhiteSpace(model.ComplianceStatus)) model.ComplianceStatus = "Pending";
                             }
                         }
 
@@ -456,7 +456,11 @@ namespace MVCCaseManagement.DAL
                             cmd.Parameters.AddWithValue("@EstCode", (object?)model.EstCode ?? DBNull.Value);
                             cmd.Parameters.AddWithValue("@CaseTypeCode", (object?)model.CaseTypeCode ?? DBNull.Value);
 
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0)
+                            {
+                                try { trans.Rollback(); } catch { }
+                                return false;
+                            }
                         }
 
                         // Sync Payments atomically (only if provided in payload)
@@ -514,7 +518,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch (Exception ex)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         Console.WriteLine($"UpdateEP Error: {ex.Message}");
                         throw;
                     }

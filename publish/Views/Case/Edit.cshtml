@@ -1,4 +1,4 @@
-﻿@model MVCCaseManagement.Models.MVCCaseViewModel
+@model MVCCaseManagement.Models.MVCCaseViewModel
 @{
     ViewData["Title"] = "Update Digital MVC Case File";
     ViewData["HidePageHeader"] = true;
@@ -26,8 +26,19 @@
     <div class="col-xl-10">
         <form asp-action="Edit" method="post" id="caseEntryForm" enctype="multipart/form-data">
             <input type="hidden" asp-for="CaseID" />
+            <input type="hidden" name="OriginalModifiedDateToken" value="@(Model.ModifiedDate.HasValue ? Model.ModifiedDate.Value.ToString("O") : "NULL")" />
+            <input type="hidden" name="OriginalRowVersionToken" value="@(Model.RowVersion != null && Model.RowVersion.Length == 8 ? Convert.ToBase64String(Model.RowVersion) : "")" />
             <input type="hidden" asp-for="CreatedAt" />
+            <input type="hidden" asp-for="StatusID" />
             <input type="hidden" asp-for="ThirdPartyFlag" />
+            <input type="hidden" name="HasPetitionersSection" value="true" />
+            <input type="hidden" name="HasOppositeVehiclesSection" value="true" />
+            <input type="hidden" name="HasConnectedCasesSection" value="true" />
+            @if (Model.ThirdPartyFlag)
+            {
+                <input type="hidden" name="HasRespondentsSection" value="true" />
+            }
+            <input type="hidden" name="HasAdverseWorkflowSection" id="HasAdverseWorkflowSection" value="@(Model.DisposalResult == "Against" ? "true" : "false")" />
             <input type="hidden" asp-for="AdverseAward.TR18UploadPath" />
             <input type="hidden" asp-for="AdverseAward.PunishmentOrderUploadPath" />
             <input type="hidden" asp-for="AdverseAward.SecurityUploadPath" />
@@ -52,6 +63,8 @@
                     </button>
                 </div>
             </div>
+
+            <div asp-validation-summary="All" class="alert alert-danger mb-4 shadow-sm" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
 
             <!-- UNIFIED CASE REGISTRATION SECTION -->
             <div class="case-section-card silent-blue mb-4 shadow-sm">
@@ -115,17 +128,26 @@
                                         <label for="mvc-ecourts-est" class="form-label small font-weight-bold">eCourts Establishment</label>
                                         <select id="mvc-ecourts-est" class="form-select form-select-sm" asp-for="EstCode" data-initial-val="@Model.EstCode" onchange="onMvcEstChange()">
                                             <option value="">Select Establishment</option>
+                                            @if (!string.IsNullOrWhiteSpace(Model.EstCode))
+                                            {
+                                                <option value="@Model.EstCode" selected>@Model.EstCode</option>
+                                            }
                                         </select>
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="mvc-ecourts-est" class="form-label small font-weight-bold">Case Type Code</label>
+                                        <label for="mvc-ecourts-type" class="form-label small font-weight-bold">Case Type Code</label>
                                         <select id="mvc-ecourts-type" class="form-select form-select-sm" asp-for="CaseTypeCode" data-initial-val="@Model.CaseTypeCode" onchange="triggerMvcCnrDiscovery()">
                                             <option value="">Select Type Code</option>
+                                            @if (!string.IsNullOrWhiteSpace(Model.CaseTypeCode))
+                                            {
+                                                <option value="@Model.CaseTypeCode" selected>@Model.CaseTypeCode</option>
+                                            }
                                         </select>
                                     </div>
                                     <div class="col-md-6 mt-2">
                                         <label for="mvc-cnr-number" class="form-label small font-weight-bold">16-Digit CNR Number</label>
                                         <input asp-for="CNRNumber" id="mvc-cnr-number" class="form-control form-control-sm font-monospace" placeholder="16-Digit CNR (e.g. KADW220012342020)" oninput="onCnrInputChange(this.value)" onchange="onCnrInputChange(this.value)" />
+                                        <span asp-validation-for="CNRNumber" class="text-danger small"></span>
                                     </div>
                                     <div class="col-md-6 mt-2 d-flex align-items-end">
                                         <button type="button" class="btn btn-sm btn-info text-white w-100" onclick="triggerMvcCnrDiscovery()">
@@ -152,7 +174,7 @@
                             <div class="input-group">
                                 <select id="PetitionFiledForSelect" class="form-select flex-grow-1 others-dropdown" 
                                         data-others-target="PetitionFiledForManual" 
-                                        data-others-hidden="PetitionFiledForHidden" required>
+                                        data-others-hidden="PetitionFiledForHidden" @(Model.ThirdPartyFlag ? null : "required")>
                                     <option value="">-- Choose Section --</option>
                                     <option value="SECTION 163(A)">SECTION 163(A)</option>
                                     <option value="SECTION 164">SECTION 164</option>
@@ -164,6 +186,7 @@
                                        placeholder="Type custom section" style="display:none; flex-grow: 2;" />
                                 <input type="hidden" asp-for="PetitionFiledFor" id="PetitionFiledForHidden" />
                             </div>
+                            <span asp-validation-for="PetitionFiledFor" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
                             <label asp-for="VehicleNo" class="form-label text-uppercase"></label>
@@ -205,6 +228,7 @@
                         <div class="col-md-6">
                             <label asp-for="AccidentDate" class="form-label text-uppercase"></label>
                             <input asp-for="AccidentDate" class="form-control" type="date" required />
+                            <span asp-validation-for="AccidentDate" class="text-danger small"></span>
                         </div>
                     </div>
 
@@ -337,6 +361,7 @@
                                     <option value="Animal Injured">Animal Injured</option>
                                     <option value="Animal death">Animal death</option>
                                 </select>
+                                <span asp-validation-for="ClaimType" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="AdverseAward.ClaimPetitionDate" class="form-label text-uppercase">Date of Claim Petition</label>
@@ -522,10 +547,12 @@
                             <div class="col-md-6">
                                 <label asp-for="EntrustmentNo" class="form-label text-uppercase"></label>
                                 <input asp-for="EntrustmentNo" class="form-control" required />
+                                <span asp-validation-for="EntrustmentNo" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="EntrustmentDate" class="form-label text-uppercase"></label>
                                 <input asp-for="EntrustmentDate" class="form-control" type="date" required />
+                                <span asp-validation-for="EntrustmentDate" class="text-danger small"></span>
                             </div>
                         </div>
 
@@ -546,20 +573,52 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    @{ int manualConnIdx = 0; }
                                     @for (int i = 0; i < Model.ConnectedCases.Count; i++)
                                     {
-                                        <tr>
-                                            <td><input asp-for="ConnectedCases[i].ConnectedMVCNo" class="form-control form-control-sm" required /></td>
-                                            <td><input asp-for="ConnectedCases[i].ConnectedYear" type="number" class="form-control form-control-sm" required /></td>
-                                            <td><input asp-for="ConnectedCases[i].MACT" class="form-control form-control-sm" /></td>
-                                            <td class="text-center">
-                                                <input class="form-check-input" type="checkbox" asp-for="ConnectedCases[i].IsDoubleClaim" />
-                                            </td>
-                                            <td><input asp-for="ConnectedCases[i].CurrentStage" class="form-control form-control-sm" /></td>
-                                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
-                                        </tr>
+                                        var cc = Model.ConnectedCases[i];
+                                        bool isAutoLinked = string.Equals(cc.Remarks, "(Linked Parent Case)", StringComparison.OrdinalIgnoreCase)
+                                            || string.Equals(cc.Remarks, "(Same Vehicle & Accident Date)", StringComparison.OrdinalIgnoreCase);
+                                        if (isAutoLinked)
+                                        {
+                                            <tr class="table-light text-muted">
+                                                <td>@cc.ConnectedMVCNo <span class="badge bg-info-subtle text-info ms-1">@cc.Remarks</span></td>
+                                                <td>@cc.ConnectedYear</td>
+                                                <td>@cc.MACT</td>
+                                                <td class="text-center">—</td>
+                                                <td>@cc.CurrentStage</td>
+                                                <td class="text-center"><i class="bi bi-lock text-muted" title="Auto-linked read-only"></i></td>
+                                            </tr>
+                                        }
+                                        else
+                                        {
+                                            <tr class="manual-connected-row">
+                                                <td>
+                                                    <input name="ConnectedCases[@manualConnIdx].ConnectedMVCNo" value="@cc.ConnectedMVCNo" class="form-control form-control-sm" required />
+                                                    <input type="hidden" name="ConnectedCases[@manualConnIdx].Remarks" value="@cc.Remarks" />
+                                                </td>
+                                                <td><input name="ConnectedCases[@manualConnIdx].ConnectedYear" value="@cc.ConnectedYear" type="number" class="form-control form-control-sm" required /></td>
+                                                <td><input name="ConnectedCases[@manualConnIdx].MACT" value="@cc.MACT" class="form-control form-control-sm" /></td>
+                                                <td class="text-center">
+                                                    <input class="form-check-input" type="checkbox" name="ConnectedCases[@manualConnIdx].IsDoubleClaim" value="true" @(cc.IsDoubleClaim ? "checked" : "") />
+                                                    <input type="hidden" name="ConnectedCases[@manualConnIdx].IsDoubleClaim" value="false" />
+                                                </td>
+                                                <td><input name="ConnectedCases[@manualConnIdx].CurrentStage" value="@cc.CurrentStage" class="form-control form-control-sm" /></td>
+                                                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
+                                            </tr>
+                                            manualConnIdx++;
+                                        }
                                     }
                                 </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="6" class="p-2">
+                                            <button type="button" class="btn btn-sm btn-link text-decoration-none" id="btnAddConnectedCase">
+                                                <i class="bi bi-plus-circle me-1"></i> Add Connected Case
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tfoot>
                             </table>
                         </div>
 
@@ -744,16 +803,6 @@
                         </div>
                     </div>
 
-                    <!-- Hidden fields to preserve existing adverse files if not re-uploaded -->
-                    <input type="hidden" asp-for="AdverseAward.TR18UploadPath" />
-                    <input type="hidden" asp-for="AdverseAward.PunishmentOrderUploadPath" />
-                    <input type="hidden" asp-for="AdverseAward.SecurityUploadPath" />
-                    <input type="hidden" asp-for="AdverseAward.GovIDProofUploadPath" />
-                    <input type="hidden" asp-for="AdverseAward.AdverseJudgmentUploadPath" />
-                    <input type="hidden" asp-for="AdverseAward.DelayApplicationPath" />
-                    <input type="hidden" asp-for="AdverseAward.DelayCondonedOrderPath" />
-                    <input type="hidden" asp-for="AdverseAward.AgeProofUploadPath" />
-
                     <!-- ADVERSE AWARD WORKFLOW -->
                     <div id="adverseWorkflowContainer" style="@(Model.DisposalResult == "Against" ? "" : "display: none;")">
                         <!-- Section Header Banner -->
@@ -863,11 +912,22 @@
                                         <h6 class="small fw-bold text-secondary text-uppercase mb-2">2. Medical Evidence</h6>
                                     </div>
                                     <div class="col-md-8 mb-3">
+                                        <span class="form-label d-block small fw-bold text-uppercase">Doctor Evidence Available / Examined?</span>
+                                        <div class="d-flex gap-4 mt-1 mb-2">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" value="true" asp-for="AdverseAward.TreatedDocFlag" id="docEvidenceYes">
+                                                <label class="form-check-label" for="docEvidenceYes">Yes</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" value="false" asp-for="AdverseAward.TreatedDocFlag" id="docEvidenceNo">
+                                                <label class="form-check-label" for="docEvidenceNo">No</label>
+                                            </div>
+                                        </div>
                                         <label class="form-label d-block small fw-bold text-uppercase">Doctor PW name and treatment status</label>
                                         <div id="docList">
                                             @for (int i = 0; i < (Model.AdverseAward?.Doctors?.Count ?? 0); i++)
                                             {
-                                                <div class="border p-2 mb-2 rounded bg-light">
+                                                <div class="border p-2 mb-2 rounded bg-light doctor-item">
                                                     <div class="row g-2 align-items-center">
                                                         <div class="col-md-6">
                                                             <input name="AdverseAward.Doctors[@i].DoctorName" value="@Model.AdverseAward.Doctors[i].DoctorName" class="form-control form-control-sm" placeholder="Doctor Name" required />
@@ -885,7 +945,7 @@
                                                             </div>
                                                         </div>
                                                         <div class="col-md-2 text-end">
-                                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.border').remove()"><i class="bi bi-x"></i></button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDoctorItem(this)"><i class="bi bi-x"></i></button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -901,6 +961,17 @@
                                         <h6 class="small fw-bold text-secondary text-uppercase mb-2">3. Corporation Evidence</h6>
                                     </div>
                                     <div class="col-md-6 mb-3">
+                                        <span class="form-label d-block small fw-bold text-uppercase">Corporation Evidence Available / Examined?</span>
+                                        <div class="d-flex gap-4 mt-1 mb-2">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" value="true" asp-for="AdverseAward.HasRWEvidence" id="hasRwYes">
+                                                <label class="form-check-label" for="hasRwYes">Yes</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" value="false" asp-for="AdverseAward.HasRWEvidence" id="hasRwNo">
+                                                <label class="form-check-label" for="hasRwNo">No</label>
+                                            </div>
+                                        </div>
                                         <label asp-for="AdverseAward.RWType" class="form-label d-block small fw-bold text-uppercase">RW Type</label>
                                         <select asp-for="AdverseAward.RWType" id="rwTypeSelect" class="form-select mb-2">
                                             <option value="">-- Choose Type --</option>
@@ -912,9 +983,9 @@
                                         <div id="rwList">
                                             @for (int i = 0; i < (Model.AdverseAward?.RWNames?.Count ?? 0); i++)
                                             {
-                                                <div class="input-group input-group-sm mb-2">
+                                                <div class="input-group input-group-sm mb-2 rw-item">
                                                     <input name="AdverseAward.RWNames[@i]" value="@Model.AdverseAward.RWNames[i]" class="form-control" placeholder="Name" required />
-                                                    <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>
+                                                    <button type="button" class="btn btn-outline-danger" onclick="removeRWItem(this)"><i class="bi bi-x"></i></button>
                                                 </div>
                                             }
                                         </div>
@@ -1819,36 +1890,105 @@
                 if (statusElem) statusElem.innerHTML = `<span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Linked Live CNR: ${existingCnr}</span>`;
             }
 
-            // 2. Load Division Advocates via AJAX
+            // 2. Load Division Advocates via AJAX (existing endpoint: /Case/GetAdvocates)
             const currentAdvName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AdvocateName ?? ""));
             const userDivId = $('#DivisionID').val();
+            if (currentAdvName) {
+                $('#AdvocateNameHidden').val(currentAdvName);
+            }
 
             if (userDivId) {
-                $.getJSON('/Master/GetAdvocatesByDivision', { divisionId: userDivId }, function (data) {
+                $.getJSON('/Case/GetAdvocates', { divisionId: userDivId }, function (data) {
                     const $select = $('#AdvocateSelect');
                     $select.empty().append('<option value="">-- Choose Advocate --</option>');
                     
                     let found = false;
+                    let matchedVal = '';
                     $.each(data, function (i, item) {
-                        const name = item.advocateName || item.AdvocateName;
+                        const name = typeof item === 'string' ? item : (item.advocateName || item.AdvocateName);
                         if (name) {
                             $select.append($('<option>', { value: name, text: name }));
-                            if (name.toLowerCase() === currentAdvName.toLowerCase()) {
+                            if (name.trim().toLowerCase() === currentAdvName.trim().toLowerCase()) {
                                 found = true;
+                                matchedVal = name;
                             }
                         }
                     });
                     $select.append('<option value="Others">Others</option>');
 
                     if (found) {
-                        $select.val(currentAdvName);
+                        $select.val(matchedVal);
                     } else if (currentAdvName) {
                         $select.val('Others');
                         $('#AdvocateManualEntry').show().val(currentAdvName);
                     }
                     $('#AdvocateNameHidden').val(currentAdvName);
+                }).fail(function () {
+                    const $select = $('#AdvocateSelect');
+                    $select.empty().append('<option value="">-- Choose Advocate --</option><option value="Others">Others</option>');
+                    if (currentAdvName) {
+                        $select.val('Others');
+                        $('#AdvocateManualEntry').show().val(currentAdvName);
+                    }
                 });
             }
+
+            // Vehicle Number Validation Logic (Private vs Corporation)
+            function updateVehicleValidation() {
+                const type = $('input[name="VehicleType"]:checked').val() || 'Corporation';
+                const input = $('#vehicleNoInput');
+                const hint = $('#vehicleHint');
+                if (type === 'Corporation') {
+                    input.attr('placeholder', 'KA-XX-F-XXXX');
+                    hint.text('Pattern: KA-XX-F-XXXX');
+                    input.attr('pattern', '^KA-\\d{2}-F-\\d{4}$');
+                } else {
+                    input.attr('placeholder', 'XX-XX-XX-XXXX');
+                    hint.text('Pattern: XX-XX-XX-XXXX');
+                    input.removeAttr('pattern');
+                }
+            }
+            function validateOpVehicle(el) {
+                let $input = $(el);
+                let val = ($input.val() || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                let formatted = "";
+                if (val.length > 0) {
+                    formatted += val.substring(0, 2);
+                    if (val.length > 2) formatted += "-" + val.substring(2, 4);
+                    if (val.length > 4) formatted += "-" + val.substring(4, 6);
+                    if (val.length > 6) formatted += "-" + val.substring(6, 10);
+                }
+                $input.val(formatted);
+            }
+            $('input[name="VehicleType"]').change(updateVehicleValidation);
+            $(document).on('input', '.op-vehicle-input', function () { validateOpVehicle(this); });
+            updateVehicleValidation();
+
+            // Submit sync & hidden-field guard so updates never block silently
+            $('#caseEntryForm').on('submit', function () {
+                const petVal = $('#PetitionFiledForSelect').val();
+                if (petVal === 'Others' || petVal === 'other') {
+                    $('#PetitionFiledForHidden').val($('#PetitionFiledForManual').val());
+                } else if (petVal) {
+                    $('#PetitionFiledForHidden').val(petVal);
+                }
+
+                const advVal = $('#AdvocateSelect').val();
+                if (advVal === 'Others' || advVal === 'other') {
+                    $('#AdvocateNameHidden').val($('#AdvocateManualEntry').val());
+                } else if (advVal) {
+                    $('#AdvocateNameHidden').val(advVal);
+                }
+
+                // Disable HTML5 required validation on hidden/collapsed controls so browser never silently blocks submit
+                $(this).find('[required]').each(function () {
+                    if (!$(this).is(':visible')) {
+                        $(this).prop('required', false);
+                    }
+                });
+
+                reindexAllCollections();
+            });
 
             // 3. Petition Filed For "Others" Initialization
             const initialPFF = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PetitionFiledFor ?? ""));
@@ -1903,6 +2043,13 @@
                                 <option value="Wife">Wife</option>
                                 <option value="Brother">Brother</option>
                                 <option value="Sister">Sister</option>
+                                <option value="Father-in-law">Father-in-law</option>
+                                <option value="Mother-in-law">Mother-in-law</option>
+                                <option value="Brother-in-law">Brother-in-law</option>
+                                <option value="Sister-in-law">Sister-in-law</option>
+                                <option value="Son-in-law">Son-in-law</option>
+                                <option value="Daughter-in-law">Daughter-in-law</option>
+                                <option value="Guardian">Guardian</option>
                                 <option value="Others">Others</option>
                             </select>
                             <input name="Petitioners[${rowIdx}].RelationshipOthers" class="form-control form-control-sm mt-1 petitioner-relationship-others" placeholder="Type relationship..." style="display:none;" />
@@ -1910,6 +2057,28 @@
                         <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
                     </tr>`;
                 $('#petitionersTable tbody').append(tr);
+                reindexPetitioners();
+            });
+
+            $('#btnAddConnectedCase').click(function () {
+                const idx = $('#connectedCasesTable tbody tr.manual-connected-row').length;
+                const tr = `
+                    <tr class="manual-connected-row">
+                        <td>
+                            <input name="ConnectedCases[${idx}].ConnectedMVCNo" class="form-control form-control-sm" required />
+                            <input type="hidden" name="ConnectedCases[${idx}].Remarks" value="" />
+                        </td>
+                        <td><input name="ConnectedCases[${idx}].ConnectedYear" type="number" class="form-control form-control-sm" required /></td>
+                        <td><input name="ConnectedCases[${idx}].MACT" class="form-control form-control-sm" /></td>
+                        <td class="text-center">
+                            <input class="form-check-input" type="checkbox" name="ConnectedCases[${idx}].IsDoubleClaim" value="true" />
+                            <input type="hidden" name="ConnectedCases[${idx}].IsDoubleClaim" value="false" />
+                        </td>
+                        <td><input name="ConnectedCases[${idx}].CurrentStage" class="form-control form-control-sm" /></td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
+                    </tr>`;
+                $('#connectedCasesTable tbody').append(tr);
+                reindexConnectedCases();
             });
 
             $(document).on('change', '.petitioner-relationship-select', function () {
@@ -1923,6 +2092,7 @@
 
             $(document).on('click', '.btn-remove-row', function () {
                 $(this).closest('tr').remove();
+                reindexAllCollections();
             });
 
             // Dynamic Respondents Handler (Third Party Cases)
@@ -1938,10 +2108,12 @@
                     </tr>`;
                 $('#respondentsTable tbody').append(html);
                 respIndex++;
+                reindexRespondents();
             });
 
             $(document).on('click', '.btn-remove-resp-row', function () {
                 $(this).closest('tr').remove();
+                reindexRespondents();
             });
 
             // 6. Dynamic Opposite Vehicle Rows
@@ -1949,14 +2121,16 @@
                 const idx = $('#oppositeVehiclesContainer .input-group').length;
                 const html = `
                     <div class="input-group mb-2">
-                        <input name="OppositeVehicleNumbers[${idx}]" class="form-control op-vehicle-input" placeholder="XX-XX-XX-XXXX" title="Format: XX-XX-XX-XXXX" pattern="^[A-Z0-9]{2}-[A-Z0-9]{2}-[A-Z0-9]{2}-[A-Z0-9]{4}$" />
+                        <input name="OppositeVehicleNumbers[${idx}]" class="form-control op-vehicle-input" placeholder="XX-XX-XX-XXXX" title="Format: XX-XX-XX-XXXX" />
                         <button type="button" class="btn btn-outline-danger btn-remove-op-vehicle"><i class="bi bi-trash"></i></button>
                     </div>`;
                 $('#oppositeVehiclesContainer').append(html);
+                reindexOppositeVehicles();
             });
 
             $(document).on('click', '.btn-remove-op-vehicle', function () {
                 $(this).closest('.input-group').remove();
+                reindexOppositeVehicles();
             });
 
             // 7. Toggle Handlers for Medical, ARF, Impleading, Alleged Accident, Bus Insured, Limitation
@@ -2069,11 +2243,13 @@
                 if (status === "Disposed") {
                     $("#disposalResultCol").slideDown();
                     if (result === "Against") {
+                        $("#HasAdverseWorkflowSection").val("true");
                         $("#remarksContainer").slideUp();
                         $("#adverseWorkflowContainer").slideDown(function() {
                             syncAdverseConnectedCases();
                         });
                     } else if (result === "Favor" || result === "Settled" || result === "Dismissed") {
+                        $("#HasAdverseWorkflowSection").val("false");
                         $("#remarksContainer").slideDown();
                         if (result === "Favor") {
                             $("#favorUploadCol").show();
@@ -2082,10 +2258,12 @@
                         }
                         $("#adverseWorkflowContainer").slideUp();
                     } else {
+                        $("#HasAdverseWorkflowSection").val("false");
                         $("#remarksContainer").slideUp();
                         $("#adverseWorkflowContainer").slideUp();
                     }
                 } else {
+                    $("#HasAdverseWorkflowSection").val("false");
                     $("#disposalResultCol").slideUp();
                     $("#remarksContainer").slideUp();
                     $("#adverseWorkflowContainer").slideUp();
@@ -2203,11 +2381,11 @@
             });
             if ($('#rwTypeSelect').val() === 'Others') $('.rw-designation-container').show();
 
-            // Injury Type Change & Calculation hooks
-            $("#injuryTypeSelect").on("change", handleInjuryTypeChange);
-            $(document).on("input change", ".death-head, .injury-head, .damage-head, #AdverseAward_LiabilityPercentage, #AdverseAward_AwardAmount, #roundOffAmt, .interim-input", calculateLiableAmount);
-            handleInjuryTypeChange();
-            calculateLiableAmount();
+            // Injury Type Change & Calculation hooks (skip overwriting saved AwardAmount on initial page load)
+            $("#injuryTypeSelect").on("change", function () { handleInjuryTypeChange(false); });
+            $(document).on("input change", ".death-head, .injury-head, .damage-head, #AdverseAward_LiabilityPercentage, #AdverseAward_AwardAmount, #roundOffAmt, .interim-input", function () { calculateLiableAmount(false); });
+            handleInjuryTypeChange(true);
+            calculateLiableAmount(true);
         });
 
         // Helper counters
@@ -2220,6 +2398,109 @@
         let advConnIndex = parseInt('@(Model.AdverseAward?.ConnectedCases?.Count ?? 0)') || 0;
         let dynamicHeadIndex = parseInt('@(Model.AdverseAward?.CustomCompensationHeads?.Count ?? 0)') || 0;
 
+        function reindexPetitioners() {
+            $('#petitionersTable tbody tr').each(function (idx) {
+                $(this).find('input[name*="PetitionerName"]').attr('name', `Petitioners[${idx}].PetitionerName`);
+                $(this).find('select[name*="Relationship"]').attr('name', `Petitioners[${idx}].Relationship`);
+                $(this).find('input[name*="RelationshipOthers"]').attr('name', `Petitioners[${idx}].RelationshipOthers`);
+            });
+        }
+        function reindexRespondents() {
+            $('#respondentsTable tbody tr').each(function (idx) {
+                $(this).find('input[name*="RespondentName"]').attr('name', `Respondents[${idx}].RespondentName`);
+                $(this).find('input[name*="Remarks"]').attr('name', `Respondents[${idx}].Remarks`);
+            });
+            respIndex = $('#respondentsTable tbody tr').length;
+        }
+        function reindexOppositeVehicles() {
+            $('#oppositeVehiclesContainer .input-group').each(function (idx) {
+                $(this).find('input.op-vehicle-input').attr('name', `OppositeVehicleNumbers[${idx}]`);
+            });
+        }
+        function reindexConnectedCases() {
+            $('#connectedCasesTable tbody tr.manual-connected-row').each(function (idx) {
+                $(this).find('input[name*="ConnectedMVCNo"]').attr('name', `ConnectedCases[${idx}].ConnectedMVCNo`);
+                $(this).find('input[name*="Remarks"]').attr('name', `ConnectedCases[${idx}].Remarks`);
+                $(this).find('input[name*="ConnectedYear"]').attr('name', `ConnectedCases[${idx}].ConnectedYear`);
+                $(this).find('input[name*="MACT"]').attr('name', `ConnectedCases[${idx}].MACT`);
+                $(this).find('input[name*="IsDoubleClaim"]').attr('name', `ConnectedCases[${idx}].IsDoubleClaim`);
+                $(this).find('input[name*="CurrentStage"]').attr('name', `ConnectedCases[${idx}].CurrentStage`);
+            });
+        }
+        function reindexPWList() {
+            $('#pwList .input-group').each(function (idx) {
+                $(this).find('input').attr('name', `AdverseAward.PetitionerPWNames[${idx}]`);
+            });
+            counter['pwList'] = $('#pwList .input-group').length;
+        }
+        function reindexDoctors() {
+            $('#docList .doctor-item').each(function (idx) {
+                $(this).find('input[name*="DoctorName"]').attr('name', `AdverseAward.Doctors[${idx}].DoctorName`);
+                $(this).find('input[type="radio"]').each(function () {
+                    $(this).attr('name', `AdverseAward.Doctors[${idx}].IsTreated`);
+                    const newId = ($(this).val() === 'true' ? 'treatedYes_' : 'treatedNo_') + idx;
+                    $(this).attr('id', newId);
+                    $(this).next('label').attr('for', newId);
+                });
+            });
+            counter['docList'] = $('#docList .doctor-item').length;
+        }
+        function removeDoctorItem(btn) {
+            $(btn).closest('.doctor-item').remove();
+            reindexDoctors();
+        }
+        function reindexRWs() {
+            $('#rwList .rw-item, #rwList .input-group').each(function (idx) {
+                $(this).find('input[name*="RWNames"]').attr('name', `AdverseAward.RWNames[${idx}]`);
+                $(this).find('input[name*="RWDesignations"]').attr('name', `AdverseAward.RWDesignations[${idx}]`);
+            });
+            counter['rwList'] = $('#rwList .rw-item, #rwList .input-group').length;
+        }
+        function removeRWItem(btn) {
+            $(btn).closest('.input-group').remove();
+            reindexRWs();
+        }
+        function reindexEnclosedDocs() {
+            $('#enclosedDocsList .input-group').each(function (idx) {
+                $(this).find('input[name*="DocName"]').attr('name', `AdverseAward.EnclosedDocuments[${idx}].DocName`);
+                $(this).find('input[name*="PageCount"]').attr('name', `AdverseAward.EnclosedDocuments[${idx}].PageCount`);
+            });
+            counter['enclosedDocsList'] = $('#enclosedDocsList .input-group').length;
+        }
+        function reindexAdverseConnected() {
+            let idx = 0;
+            $('#adverseConnTable tbody tr').not('.table-active').each(function () {
+                const $row = $(this);
+                const $det = $row.next('.table-active');
+                $row.find('input[name*="ConnectedMVCNo"]').attr('name', `AdverseAward.ConnectedCases[${idx}].ConnectedMVCNo`);
+                $row.find('input[name*="ConnectedYear"]').attr('name', `AdverseAward.ConnectedCases[${idx}].ConnectedYear`);
+                $row.find('input[name*="MACT"]').attr('name', `AdverseAward.ConnectedCases[${idx}].MACT`);
+                $row.find('input[name*="Status"]').attr('name', `AdverseAward.ConnectedCases[${idx}].Status`);
+                if ($det.length) {
+                    $det.find('input[name*="AwardAmount"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.AwardAmount`);
+                    $det.find('input[name*="InterestRate"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.InterestRate`);
+                    $det.find('input[name*="VictimAge"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.VictimAge`);
+                    $det.find('input[name*="Occupation"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.Occupation`);
+                    $det.find('input[name*="IncomeConsidered"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.IncomeConsidered`);
+                    $det.find('textarea[name*="InjuryDetails"]').attr('name', `AdverseAward.ConnectedCases[${idx}].AwardDetails.InjuryDetails`);
+                }
+                idx++;
+            });
+            advConnIndex = idx;
+        }
+        function reindexAllCollections() {
+            reindexPetitioners();
+            reindexRespondents();
+            reindexOppositeVehicles();
+            reindexConnectedCases();
+            reindexPWList();
+            reindexDoctors();
+            reindexRWs();
+            reindexEnclosedDocs();
+            reindexAdverseConnected();
+            updateDynamicHeadIndices();
+        }
+
         function addDynamicInput(containerId, propertyPrefix) {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -2227,10 +2508,10 @@
             div.className = 'input-group input-group-sm mb-2';
             div.innerHTML = `
                 <input name="${propertyPrefix}[${counter[containerId]}]" class="form-control" aria-label="Dynamic entry" required />
-                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>
+                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove(); reindexPWList();"><i class="bi bi-x"></i></button>
             `;
             container.appendChild(div);
-            counter[containerId]++;
+            reindexPWList();
         }
 
         function addEnclosedDocInput() {
@@ -2244,17 +2525,17 @@
                 <input name="AdverseAward.EnclosedDocuments[${counter[containerId]}].DocName" class="form-control border-start-0 ps-1" placeholder="Document description..." required />
                 <span class="input-group-text bg-white border-start-0 border-end-0">Pages:</span>
                 <input name="AdverseAward.EnclosedDocuments[${counter[containerId]}].PageCount" type="number" class="form-control" style="max-width: 80px;" placeholder="#" />
-                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-trash"></i></button>
+                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove(); reindexEnclosedDocs();"><i class="bi bi-trash"></i></button>
             `;
             container.appendChild(div);
-            counter[containerId]++;
+            reindexEnclosedDocs();
         }
 
         function addDoctorInput() {
             const container = document.getElementById('docList');
             if (!container) return;
             const div = document.createElement('div');
-            div.className = 'border p-2 mb-2 rounded bg-light';
+            div.className = 'border p-2 mb-2 rounded bg-light doctor-item';
             div.innerHTML = `
                 <div class="row g-2 align-items-center">
                     <div class="col-md-6">
@@ -2273,12 +2554,12 @@
                         </div>
                     </div>
                     <div class="col-md-2 text-end">
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.border').remove()"><i class="bi bi-x"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDoctorItem(this)"><i class="bi bi-x"></i></button>
                     </div>
                 </div>
             `;
             container.appendChild(div);
-            counter['docList']++;
+            reindexDoctors();
         }
 
         function addRWInput() {
@@ -2287,16 +2568,16 @@
             const showDesignation = $('#rwTypeSelect').val() === 'Others';
             
             const div = document.createElement('div');
-            div.className = 'input-group input-group-sm mb-2';
+            div.className = 'input-group input-group-sm mb-2 rw-item';
             div.innerHTML = `
                 <input name="AdverseAward.RWNames[${counter['rwList']}]" class="form-control" placeholder="Name" aria-label="RW Name" required />
                 <div class="rw-designation-container" style="display: ${showDesignation ? 'block' : 'none'}; width: 40%">
                     <input name="AdverseAward.RWDesignations[${counter['rwList']}]" class="form-control" placeholder="Designation" aria-label="RW Designation" />
                 </div>
-                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>
+                <button type="button" class="btn btn-outline-danger" onclick="removeRWItem(this)"><i class="bi bi-x"></i></button>
             `;
             container.appendChild(div);
-            counter['rwList']++;
+            reindexRWs();
         }
 
         function addAdverseConnectedRow(mvcNo, mvcYear, mact, status) {
@@ -2434,7 +2715,7 @@
             }
         }
 
-        function calculateLiableAmount() {
+        function calculateLiableAmount(skipAwardRecalc) {
             const type = $("#injuryTypeSelect").val();
             let subtotal = 0;
             
@@ -2454,8 +2735,10 @@
 
             const interimAmount = parseFloat($(".interim-input:visible").val()) || 0;
             const isManualEntry = $(document.activeElement).attr('id') === "AdverseAward_AwardAmount" || $(document.activeElement).attr('id') === "roundOffAmt";
+            const existingAwardVal = parseFloat($("#AdverseAward_AwardAmount").val());
+            const preserveSavedOnLoad = skipAwardRecalc === true && !isNaN(existingAwardVal) && existingAwardVal > 0;
             
-            if (subtotal > 0 && !isManualEntry) {
+            if (subtotal > 0 && !isManualEntry && !preserveSavedOnLoad) {
                 let totalAfterDeduction = Math.max(0, subtotal - interimAmount);
                 $("#AdverseAward_AwardAmount").val(totalAfterDeduction.toFixed(2));
             }
@@ -2479,7 +2762,7 @@
             $("#liableAmountDisplay").text("₹ " + liableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 }));
         }
 
-        function handleInjuryTypeChange() {
+        function handleInjuryTypeChange(skipAwardRecalc) {
             const type = $("#injuryTypeSelect").val();
             const container = $("#compensationContainer");
             
@@ -2514,7 +2797,7 @@
                 container.hide();
                 $("#injuryRemarkCol").hide();
             }
-            calculateLiableAmount();
+            calculateLiableAmount(skipAwardRecalc);
         }
 
         function onMvcStateChange() {

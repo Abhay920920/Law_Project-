@@ -265,7 +265,7 @@ You are NYAYA PATHA AI (ನ್ಯಾಯ ಪಥ), the official AI Legal Research 
                     foreach (var d in dossier.ExtractedDocuments)
                     {
                         sb.AppendLine($"  <document name=\"{EscapeXml(d.DocumentName)}\" pages_checked=\"{d.PageCount}\">");
-                        sb.AppendLine($"    <document_content>{d.ExtractedText}</document_content>");
+                        sb.AppendLine($"    <document_content>{EscapeXml(d.ExtractedText)}</document_content>");
                         sb.AppendLine("  </document>");
                     }
                 }

@@ -12,6 +12,14 @@
                 <h5 class="mb-0 fw-bold">Transfer MVC Case</h5>
             </div>
             <div class="card-body p-4">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success border-0 shadow-sm mb-3">@TempData["SuccessMessage"]</div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger border-0 shadow-sm mb-3">@TempData["ErrorMessage"]</div>
+                }
                 <div class="alert alert-info border-0 bg-info bg-opacity-10">
                     <i class="bi bi-info-circle me-2"></i> Use this form to transfer an MVC case from your division to another division.
                 </div>

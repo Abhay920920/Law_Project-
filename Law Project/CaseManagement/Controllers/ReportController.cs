@@ -39,7 +39,7 @@ namespace MVCCaseManagement.Controllers
                 return Redirect("/pettybill" + Request.QueryString);
             }
 
-            int divisionId = int.Parse(User.FindFirstValue("DivisionID") ?? "0");
+            int divisionId = User.IsCentralOffice() ? 0 : User.GetDivisionId();
             ViewBag.MACTList = _masterRepo.GetAllMACTs();
             try
             {
@@ -1160,7 +1160,7 @@ namespace MVCCaseManagement.Controllers
                 // Pass search parameter to bypass Central Office filters
                 string searchTerm = $"{mvcNo}/{year}";
                 
-                var allCases = _caseRepo.GetAllCases(divisionId: 0, pageNumber: 1, pageSize: 100000, search: searchTerm);
+                var allCases = _caseRepo.GetAllCases(divisionId: User.IsCentralOffice() ? 0 : User.GetDivisionId(), pageNumber: 1, pageSize: 100000, search: searchTerm);
                 
                 // 1. Filter by MVC year
                 var candidates = allCases.Where(c => c.MVCYear == year).ToList();
@@ -1369,7 +1369,17 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
+                if (!User.IsCentralOffice() && caseId > 0)
+                {
+                    var parentCase = _caseRepo.GetCaseById(caseId);
+                    if (parentCase == null || !User.CanAccessDivision(parentCase.DivisionID))
+                        return Json(new { success = false, message = "Access Denied." });
+                }
                 var bills = _pettyBillRepo.GetFullPettyBillsByCaseIdOrMVC(caseId, mvcNo, mvcYear);
+                if (!User.IsCentralOffice())
+                {
+                    bills = bills.Where(b => !b.CaseID.HasValue || b.CaseID.Value <= 0 || (_caseRepo.GetCaseById(b.CaseID.Value)?.DivisionID == User.GetDivisionId())).ToList();
+                }
                 return Json(new { success = true, bills = bills });
             }
             catch (Exception ex)
@@ -1387,6 +1397,7 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public JsonResult SaveBill([FromBody] PettyBillViewModel? model)
         {
             if (model == null)
@@ -1410,19 +1421,27 @@ namespace MVCCaseManagement.Controllers
                 if (!isCentralOffice && existingBill.CaseID.HasValue && existingBill.CaseID.Value > 0)
                 {
                     var parentCase = _caseRepo.GetCaseById(existingBill.CaseID.Value);
-                    if (parentCase != null && parentCase.DivisionID != userDivId)
+                    if (parentCase == null || parentCase.DivisionID != userDivId)
                     {
-                        _logger.LogWarning("Cross-division SaveBill forbidden: User {User} (Div {UserDiv}) attempted updating Bill {BillID} owned by Div {CaseDiv}", User.Identity?.Name, userDivId, model.BillID, parentCase.DivisionID);
+                        _logger.LogWarning("Cross-division SaveBill forbidden: User {User} (Div {UserDiv}) attempted updating Bill {BillID} owned by Div {CaseDiv}", User.Identity?.Name, userDivId, model.BillID, parentCase?.DivisionID ?? -1);
                         return Json(new { success = false, message = "Access Denied: You cannot modify bills from another division." });
+                    }
+                }
+                if (!isCentralOffice && model.CaseID.HasValue && model.CaseID.Value > 0 && model.CaseID != existingBill.CaseID)
+                {
+                    var newParent = _caseRepo.GetCaseById(model.CaseID.Value);
+                    if (newParent == null || newParent.DivisionID != userDivId)
+                    {
+                        return Json(new { success = false, message = "Access Denied: Cannot link bill to another division's case." });
                     }
                 }
             }
             else if (model.CaseID.HasValue && model.CaseID.Value > 0 && !isCentralOffice)
             {
                 var parentCase = _caseRepo.GetCaseById(model.CaseID.Value);
-                if (parentCase != null && parentCase.DivisionID != userDivId)
+                if (parentCase == null || parentCase.DivisionID != userDivId)
                 {
-                    _logger.LogWarning("Cross-division SaveBill forbidden: User {User} (Div {UserDiv}) attempted creating Bill for Case {CaseID} owned by Div {CaseDiv}", User.Identity?.Name, userDivId, model.CaseID.Value, parentCase.DivisionID);
+                    _logger.LogWarning("Cross-division SaveBill forbidden: User {User} (Div {UserDiv}) attempted creating Bill for Case {CaseID} owned by Div {CaseDiv}", User.Identity?.Name, userDivId, model.CaseID.Value, parentCase?.DivisionID ?? -1);
                     return Json(new { success = false, message = "Access Denied: You cannot create bills for another division." });
                 }
             }
@@ -1476,6 +1495,12 @@ namespace MVCCaseManagement.Controllers
                 {
                     return Json(new { success = false, message = "Bill not found" });
                 }
+                if (!User.IsCentralOffice() && bill.CaseID.HasValue && bill.CaseID.Value > 0)
+                {
+                    var parentCase = _caseRepo.GetCaseById(bill.CaseID.Value);
+                    if (parentCase == null || !User.CanAccessDivision(parentCase.DivisionID))
+                        return Json(new { success = false, message = "Access Denied." });
+                }
                 
                 return Json(new { success = true, bill = bill });
             }
@@ -1503,6 +1528,7 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public JsonResult DeleteBill(int billId)
         {
             if (billId <= 0)
@@ -1545,11 +1571,12 @@ namespace MVCCaseManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting bill {BillID}", billId);
-                return Json(new { success = false, message = $"Error deleting bill: {ex.Message}" });
+                return Json(new { success = false, message = "Error deleting bill. Please try again." });
             }
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public JsonResult DeletePaymentRow(int paymentId)
         {
             try
@@ -1574,7 +1601,7 @@ namespace MVCCaseManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting payment row {PaymentID}", paymentId);
-                return Json(new { success = false, message = $"Error deleting payment: {ex.Message}" });
+                return Json(new { success = false, message = "Error deleting payment. Please try again." });
             }
         }
     }

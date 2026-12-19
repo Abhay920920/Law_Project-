@@ -30,6 +30,12 @@
             <input type="hidden" asp-for="DivisionID" />
             <input type="hidden" asp-for="ThirdPartyFlag" value="true" />
 
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger border-0 shadow-sm mb-3">@TempData["ErrorMessage"]</div>
+            }
+            <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
                 <div class="card-header bg-white py-3 border-bottom-0 d-flex align-items-center">
                     <span class="badge bg-info-subtle text-info me-2">SECTION A</span>
@@ -195,7 +201,7 @@
                                 </div>
                                 <div class="row g-2 mt-2 pt-2 border-top">
                                     <div class="col-md-5 text-end">
-                                        <span class="fw-bold text-uppercase mt-2 d-block text-primary">TOTAL CLAIM AMOUNT:</span>
+                                        <span class="fw-bold text-uppercase mt-2 d-block text-primary">TOTAL AWARD AMOUNT:</span>
                                     </div>
                                     <div class="col-md-5">
                                         <div class="input-group">
@@ -253,6 +259,7 @@
                                     <input class="form-check-input" type="radio" asp-for="IsEvidenceFiled" value="false" id="evNo" checked>
                                     <label class="form-check-label" for="evNo">No</label>
                                 </div>
+                            </div>
                         </div>
                     </div>
 
@@ -404,7 +411,7 @@
                                              </div>
                                              <div class="row g-2 mt-2 pt-2 border-top">
                                                  <div class="col-md-5 text-end">
-                                                     <span class="fw-bold text-uppercase mt-2 d-block text-secondary">TOTAL CLAIM AMOUNT:</span>
+                                                     <span class="fw-bold text-uppercase mt-2 d-block text-secondary">TOTAL AWARD AMOUNT:</span>
                                                  </div>
                                                  <div class="col-md-5">
                                                      <div class="input-group">

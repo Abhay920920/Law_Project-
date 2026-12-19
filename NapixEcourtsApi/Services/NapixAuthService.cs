@@ -44,7 +44,11 @@ public class NapixAuthService : INapixAuthService
     private string NormalizeModule(string? module)
     {
         if (string.IsNullOrWhiteSpace(module)) return "MVC";
-        return module.Trim().Equals("Labour", StringComparison.OrdinalIgnoreCase) ? "Labour" : "MVC";
+        string m = module.Trim();
+        if (m.Equals("Labour", StringComparison.OrdinalIgnoreCase)) return "Labour";
+        if (m.Equals("OtherCourts", StringComparison.OrdinalIgnoreCase)) return "OtherCourts";
+        if (m.Equals("HC", StringComparison.OrdinalIgnoreCase)) return "HC";
+        return "MVC";
     }
 
     public void InvalidateToken(string? module = null)

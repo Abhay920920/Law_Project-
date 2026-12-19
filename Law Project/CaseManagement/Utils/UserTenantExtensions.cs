@@ -20,6 +20,19 @@ namespace MVCCaseManagement.Utils
         {
             if (user?.Identity?.IsAuthenticated != true) return false;
 
+            // 0. Division Controllers are strictly field-division read-only roles; never grant CO elevation
+            var dcRoleCheck = user.FindFirst(ClaimTypes.Role)?.Value
+                              ?? user.FindFirst("Role")?.Value
+                              ?? user.FindFirst("RoleName")?.Value
+                              ?? "";
+            if (user.IsInRole("Division Controller") || user.IsInRole("DC") ||
+                user.HasClaim("IsReadOnly", "true") ||
+                dcRoleCheck.Contains("Division Controller", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(dcRoleCheck, "DC", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
             // 1. Explicit Role Check across standard NWKRTC executive roles
             if (user.IsInRole("Admin") || user.IsInRole("CO") || user.IsInRole("CentralOffice") ||
                 user.IsInRole("CLO") || user.IsInRole("Dy CLO") || user.IsInRole("DyCLO") ||

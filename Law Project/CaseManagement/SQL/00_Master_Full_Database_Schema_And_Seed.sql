@@ -1,4 +1,4 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- 🏛️ Law Project — Master Database Schema & Seed Data Script
 -- Target Engine: Microsoft SQL Server (2019+ / Azure SQL / LocalDB / Express)
 -- Generated On: 2026-10-09 11:23:18
@@ -299,7 +299,9 @@ BEGIN
         [OrderType] NVARCHAR(100) NULL,
         [LocalPdfPath] NVARCHAR(MAX) NULL,
         [ExternalUrl] NVARCHAR(MAX) NULL,
-        [CreatedDate] DATETIME NULL DEFAULT (getdate())
+        [OrderPdfUrl] NVARCHAR(500) NULL,
+        [CreatedDate] DATETIME NULL DEFAULT (getdate()),
+        [FetchedDate] DATETIME NULL DEFAULT (getdate())
     );
 END;
 GO
@@ -436,6 +438,14 @@ BEGIN
         [CourtNo] NVARCHAR(50) NULL,
         [JudgeDesignation] NVARCHAR(255) NULL,
         [LastSyncedAt] DATETIME NULL,
+        [LastHearingDate] DATE NULL,
+        [AddedBy] NVARCHAR(150) NULL,
+        [CauseListNo] NVARCHAR(100) NULL,
+        [CauseListItemNo] NVARCHAR(100) NULL,
+        [Remarks] NVARCHAR(MAX) NULL,
+        [RemarkUpdatedDate] DATETIME NULL,
+        [RemarkUpdatedBy] NVARCHAR(150) NULL,
+        [RawJson] NVARCHAR(MAX) NULL,
         [CreatedDate] DATETIME NULL DEFAULT (getdate())
     );
 END;
@@ -1310,7 +1320,8 @@ BEGIN
         [EstName] NVARCHAR(250) NULL,
         [ECourtsStage] NVARCHAR(150) NULL,
         [ECourtsCourtNo] NVARCHAR(50) NULL,
-        [ECourtsJudge] NVARCHAR(250) NULL
+        [ECourtsJudge] NVARCHAR(250) NULL,
+        [TransferRemarks] NVARCHAR(500) NULL
     );
 END;
 GO
@@ -1803,51 +1814,36 @@ IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.
 BEGIN
     CREATE TABLE [dbo].[MVC_CASE_PAYMENTS] (
         [PaymentID] INT IDENTITY(1,1) NOT NULL,
-        [PaymentID] INT IDENTITY(1,1) NOT NULL,
-        [CaseID] INT NOT NULL,
         [CaseID] INT NOT NULL,
         [Amount] DECIMAL(18, 2) NOT NULL,
-        [Amount] DECIMAL(18, 2) NOT NULL,
-        [ChequeNumber] NVARCHAR(100) NULL,
         [ChequeNumber] NVARCHAR(100) NULL,
         [ChequeDate] DATE NULL,
-        [ChequeDate] DATE NULL,
         [Remarks] NVARCHAR(500) NULL,
-        [PaymentType] NVARCHAR(50) NULL,
-        [Remarks] NVARCHAR(500) NULL,
-        [CreatedDate] DATETIME NULL DEFAULT (getdate()),
         [PaymentType] NVARCHAR(50) NULL,
         [CreatedDate] DATETIME NOT NULL DEFAULT (getdate()),
-        [CreatedBy] NVARCHAR(100) NULL,
         [CreatedBy] NVARCHAR(100) NULL
     );
 END;
 GO
 
 -- -----------------------------------------------------------------------------
--- Table: [MVC_CASE_PAYMENTS]
+-- Table: [ORGANIZATION_SETTINGS]
 -- -----------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'MVC_CASE_PAYMENTS' AND s.name = 'dbo')
+IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'ORGANIZATION_SETTINGS' AND s.name = 'dbo')
 BEGIN
-    CREATE TABLE [dbo].[MVC_CASE_PAYMENTS] (
-        [PaymentID] INT IDENTITY(1,1) NOT NULL,
-        [PaymentID] INT IDENTITY(1,1) NOT NULL,
-        [CaseID] INT NOT NULL,
-        [CaseID] INT NOT NULL,
-        [Amount] DECIMAL(18, 2) NOT NULL,
-        [Amount] DECIMAL(18, 2) NOT NULL,
-        [ChequeNumber] NVARCHAR(100) NULL,
-        [ChequeNumber] NVARCHAR(100) NULL,
-        [ChequeDate] DATE NULL,
-        [ChequeDate] DATE NULL,
-        [Remarks] NVARCHAR(500) NULL,
-        [PaymentType] NVARCHAR(50) NULL,
-        [Remarks] NVARCHAR(500) NULL,
-        [CreatedDate] DATETIME NULL DEFAULT (getdate()),
-        [PaymentType] NVARCHAR(50) NULL,
-        [CreatedDate] DATETIME NOT NULL DEFAULT (getdate()),
-        [CreatedBy] NVARCHAR(100) NULL,
-        [CreatedBy] NVARCHAR(100) NULL
+    CREATE TABLE [dbo].[ORGANIZATION_SETTINGS] (
+        [Id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        [OrganizationNameEnglish] NVARCHAR(250) NOT NULL,
+        [OrganizationNameKannada] NVARCHAR(250) NOT NULL,
+        [OrganizationShortName] NVARCHAR(50) NOT NULL,
+        [LogoPath] NVARCHAR(500) NOT NULL DEFAULT '/images/logo.jpg',
+        [FaviconPath] NVARCHAR(500) NULL DEFAULT '/favicon.ico',
+        [Address] NVARCHAR(500) NULL,
+        [ContactEmail] NVARCHAR(150) NULL,
+        [ContactPhone] NVARCHAR(50) NULL,
+        [UpdatedAt] DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        [UpdatedBy] NVARCHAR(100) NULL,
+        [RowVersion] ROWVERSION NOT NULL
     );
 END;
 GO
@@ -1961,7 +1957,8 @@ BEGIN
         [EstName] NVARCHAR(250) NULL,
         [ECourtsStage] NVARCHAR(150) NULL,
         [ECourtsCourtNo] NVARCHAR(50) NULL,
-        [ECourtsJudge] NVARCHAR(250) NULL
+        [ECourtsJudge] NVARCHAR(250) NULL,
+        [TransferRemarks] NVARCHAR(500) NULL
     );
 END;
 GO
@@ -2730,6 +2727,75 @@ BEGIN
 END;
 GO
 
+-- -----------------------------------------------------------------------------
+-- Table: [CASE_ACTIVITY_LOGS]
+-- -----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'CASE_ACTIVITY_LOGS' AND s.name = 'dbo')
+BEGIN
+    CREATE TABLE [dbo].[CASE_ACTIVITY_LOGS] (
+        [LogID] BIGINT IDENTITY(1,1) NOT NULL,
+        [Timestamp] DATETIME NOT NULL CONSTRAINT [DF_CASE_ACTIVITY_LOGS_Timestamp] DEFAULT (GETDATE()),
+        [UserID] INT NULL,
+        [Username] NVARCHAR(100) NOT NULL,
+        [UserFullName] NVARCHAR(150) NULL,
+        [UserRole] NVARCHAR(50) NULL,
+        [DivisionID] INT NULL,
+        [DivisionName] NVARCHAR(100) NULL,
+        [IpAddress] NVARCHAR(50) NULL,
+        [Module] NVARCHAR(30) NOT NULL,
+        [CaseID] INT NULL,
+        [CaseNumber] NVARCHAR(100) NOT NULL,
+        [VehicleNo] NVARCHAR(50) NULL,
+        [CourtName] NVARCHAR(150) NULL,
+        [ActionType] NVARCHAR(30) NOT NULL,
+        [ActionSummary] NVARCHAR(500) NOT NULL,
+        [ChangedFieldsSummary] NVARCHAR(MAX) NULL,
+        [OldValuesJson] NVARCHAR(MAX) NULL,
+        [NewValuesJson] NVARCHAR(MAX) NULL,
+        [MacAddress] NVARCHAR(50) NULL,
+        CONSTRAINT [PK_CASE_ACTIVITY_LOGS] PRIMARY KEY CLUSTERED ([LogID])
+    );
+END;
+GO
+
+-- -----------------------------------------------------------------------------
+-- Table: [DOCUMENT_CHUNKS]
+-- -----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'DOCUMENT_CHUNKS' AND s.name = 'dbo')
+BEGIN
+    CREATE TABLE [dbo].[DOCUMENT_CHUNKS] (
+        [ChunkID] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        [CaseType] NVARCHAR(50) NOT NULL,
+        [CaseID] INT NOT NULL,
+        [DocumentName] NVARCHAR(255) NOT NULL,
+        [DocumentHash] NVARCHAR(64) NOT NULL,
+        [PageNumber] INT NOT NULL CONSTRAINT [DF_DOCUMENT_CHUNKS_PageNumber] DEFAULT ((1)),
+        [ChunkIndex] INT NOT NULL CONSTRAINT [DF_DOCUMENT_CHUNKS_ChunkIndex] DEFAULT ((1)),
+        [Section] NVARCHAR(100) NULL,
+        [ChunkText] NVARCHAR(MAX) NOT NULL,
+        [TokenCount] INT NOT NULL CONSTRAINT [DF_DOCUMENT_CHUNKS_TokenCount] DEFAULT ((0)),
+        [CreatedAt] DATETIME NOT NULL CONSTRAINT [DF_DOCUMENT_CHUNKS_CreatedAt] DEFAULT (GETDATE())
+    );
+END;
+GO
+
+-- -----------------------------------------------------------------------------
+-- Table: [AI_MESSAGE_FEEDBACK]
+-- -----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE t.name = 'AI_MESSAGE_FEEDBACK' AND s.name = 'dbo')
+BEGIN
+    CREATE TABLE [dbo].[AI_MESSAGE_FEEDBACK] (
+        [FeedbackID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        [MessageID] INT NOT NULL,
+        [UserID] INT NOT NULL,
+        [Rating] INT NOT NULL,
+        [Category] NVARCHAR(50) NULL,
+        [UserComment] NVARCHAR(MAX) NULL,
+        [CreatedAt] DATETIME NOT NULL CONSTRAINT [DF_AI_FEEDBACK_CreatedAt] DEFAULT (GETDATE())
+    );
+END;
+GO
+
 -- =============================================================================
 -- PRIMARY KEY CONSTRAINTS
 -- =============================================================================
@@ -2848,11 +2914,6 @@ BEGIN
     ALTER TABLE [dbo].[MVC_CASE_PAYMENTS] ADD CONSTRAINT [PK__MVC_CASE__9B556A580321EA49] PRIMARY KEY CLUSTERED ([PaymentID]);
 END;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = 'PK__MVC_CASE__9B556A580321EA49')
-BEGIN
-    ALTER TABLE [dbo].[MVC_CASE_PAYMENTS] ADD CONSTRAINT [PK__MVC_CASE__9B556A580321EA49] PRIMARY KEY CLUSTERED ([PaymentID]);
-END;
-GO
 IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = 'PK__MVC_CASE__178BDCD00B6C5EDB')
 BEGIN
     ALTER TABLE [dbo].[MVC_CASE_PETITIONERS] ADD CONSTRAINT [PK__MVC_CASE__178BDCD00B6C5EDB] PRIMARY KEY CLUSTERED ([PetitionerID]);
@@ -2905,6 +2966,32 @@ END;
 GO
 
 -- =============================================================================
+-- Missing Primary Keys & Candidate Key required by Foreign Key Constraints
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.DIVISION_MASTER') AND is_unique = 1 AND name = 'UQ_DIVISION_MASTER_DivisionCode')
+    ALTER TABLE [dbo].[DIVISION_MASTER] ADD CONSTRAINT [UQ_DIVISION_MASTER_DivisionCode] UNIQUE ([DivisionCode]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.DAILY_CAUSELISTS') AND type = 'PK')
+    ALTER TABLE [dbo].[DAILY_CAUSELISTS] ADD CONSTRAINT [PK_DAILY_CAUSELISTS] PRIMARY KEY CLUSTERED ([ListID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.LABOUR_ARISING_APPLICATIONS') AND type = 'PK')
+    ALTER TABLE [dbo].[LABOUR_ARISING_APPLICATIONS] ADD CONSTRAINT [PK_LABOUR_ARISING_APPLICATIONS] PRIMARY KEY CLUSTERED ([ArisingID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.LABOUR_CASES') AND type = 'PK')
+    ALTER TABLE [dbo].[LABOUR_CASES] ADD CONSTRAINT [PK_LABOUR_CASES] PRIMARY KEY CLUSTERED ([CaseID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.LABOUR_EP_DETAILS') AND type = 'PK')
+    ALTER TABLE [dbo].[LABOUR_EP_DETAILS] ADD CONSTRAINT [PK_LABOUR_EP_DETAILS] PRIMARY KEY CLUSTERED ([EPID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.MVC_EP_DETAILS') AND type = 'PK')
+    ALTER TABLE [dbo].[MVC_EP_DETAILS] ADD CONSTRAINT [PK_MVC_EP_DETAILS] PRIMARY KEY CLUSTERED ([EPID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.MVC_REMIND_BACK_CASES') AND type = 'PK')
+    ALTER TABLE [dbo].[MVC_REMIND_BACK_CASES] ADD CONSTRAINT [PK_MVC_REMIND_BACK_CASES] PRIMARY KEY CLUSTERED ([RemindBackID]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.OTHER_CASES') AND type = 'PK')
+    ALTER TABLE [dbo].[OTHER_CASES] ADD CONSTRAINT [PK_OTHER_CASES] PRIMARY KEY CLUSTERED ([CaseID]);
+GO
+
 -- FOREIGN KEY CONSTRAINTS
 -- =============================================================================
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_GRA_INTEREST_PAYMENTS_CaseID')
@@ -3352,7 +3439,10 @@ CREATE PROCEDURE dbo.sp_DequeueNapixSyncJob
         END;
 GO
 
-CREATE PROCEDURE sp_SaveAppealFull
+IF OBJECT_ID('dbo.sp_SaveAppealFull', 'P') IS NOT NULL DROP PROCEDURE [dbo].[sp_SaveAppealFull];
+GO
+
+CREATE PROCEDURE [dbo].[sp_SaveAppealFull]
     @CaseID INT,
     
     -- Section 1: Feasibility
@@ -3607,152 +3697,6 @@ BEGIN
 END
 GO
 
-CREATE PROCEDURE [dbo].[sp_SaveAppealFull]
-    @CaseID INT,
-    @FeasibilityReceived BIT,
-    @FeasibilityReceiptDate DATE = NULL,
-    @InitialAction NVARCHAR(100) = NULL,
-    @ApprovalOutwardNo NVARCHAR(50) = NULL,
-    @ApprovalDate DATE = NULL,
-    @InitialActionRemarks NVARCHAR(MAX) = NULL,
-    @InitialActionPath1 NVARCHAR(MAX) = NULL,
-    @InitialActionPath2 NVARCHAR(MAX) = NULL,
-    @CorpMFANumber NVARCHAR(50) = NULL,
-    @CorpMFAYear INT = NULL,
-    @HighCourtBench NVARCHAR(100) = NULL,
-    @OtherHighCourtBench NVARCHAR(100) = NULL,
-    @IsPendingForFiling BIT = NULL,
-    @CorpMFAEntrustmentNo NVARCHAR(50) = NULL,
-    @CorpMFAEntrustmentDate DATE = NULL,
-    @CorpMFAAdvocate NVARCHAR(200) = NULL,
-    @StayGranted BIT,
-    @StayComplianceOutwardNo NVARCHAR(50) = NULL,
-    @StayComplianceDate DATE = NULL,
-    @StayOrderPath1 NVARCHAR(MAX) = NULL,
-    @StayOrderPath2 NVARCHAR(MAX) = NULL,
-    @ComplianceLetterPath NVARCHAR(MAX) = NULL,
-    @CorpMFAStatus NVARCHAR(50) = NULL,
-    @RestorationFiled BIT,
-    @RestorationDate DATE = NULL,
-    @RestorationStatus NVARCHAR(100) = NULL,
-    @CorpMFAOutcome NVARCHAR(100) = NULL,
-    @CorpMFAActionTaken NVARCHAR(100) = NULL,
-    @ClosureOutwardNo NVARCHAR(50) = NULL,
-    @ClosureDate DATE = NULL,
-    @CorpSCNumber NVARCHAR(50) = NULL,
-    @CorpSCYear INT = NULL,
-    @CorpSCEntrustmentNo NVARCHAR(50) = NULL,
-    @CorpSCEntrustmentDate DATE = NULL,
-    @CorpSCAdvocate NVARCHAR(200) = NULL,
-    @CorpSCStatus NVARCHAR(50) = NULL,
-    @ClaimantDivisionID INT = NULL,
-    @ClaimantMVCNumber NVARCHAR(50) = NULL,
-    @ClaimantMVCYear INT = NULL,
-    @ClaimantMVCCurrentStatus NVARCHAR(100) = NULL,
-    @ClaimantMFANumber NVARCHAR(50) = NULL,
-    @ClaimantMFAYear INT = NULL,
-    @ClaimantMFAEntrustmentNo NVARCHAR(50) = NULL,
-    @ClaimantMFAEntrustmentDate DATE = NULL,
-    @ClaimantMFAAdvocate NVARCHAR(200) = NULL,
-    @ClaimantMFAStatus NVARCHAR(50) = NULL,
-    @ClaimantMFADecision NVARCHAR(50) = NULL,
-    @ClaimantActionTaken NVARCHAR(100) = NULL,
-    @ClaimantApprovalNo NVARCHAR(50) = NULL,
-    @ClaimantApprovalDate DATE = NULL,
-    @ClaimantMFARemarks NVARCHAR(MAX) = NULL,
-    @ClaimantSCNumber NVARCHAR(50) = NULL,
-    @ClaimantSCDiaryNumber NVARCHAR(50) = NULL,
-    @ClaimantSCYear INT = NULL,
-    @ClaimantSLPYear INT = NULL,
-    @ClaimantSCFiledBy NVARCHAR(50) = NULL,
-    @ClaimantSCEntrustmentNo NVARCHAR(50) = NULL,
-    @ClaimantSCEntrustmentDate DATE = NULL,
-    @ClaimantSCAdvocate NVARCHAR(200) = NULL,
-    @ClaimantSCStatus NVARCHAR(50) = NULL,
-    @IsClaimantSCAppeal BIT = NULL,
-    @IsClaimantSCPending BIT = NULL,
-    @ClaimantSCOutcome NVARCHAR(100) = NULL,
-    @ClaimantSCActionTaken NVARCHAR(100) = NULL,
-    @ClaimantSCClosureNo NVARCHAR(50) = NULL,
-    @ClaimantSCClosureDate DATE = NULL,
-    @FinalComplianceStatus NVARCHAR(100) = NULL,
-    @AmountDeposited DECIMAL(18,2) = NULL,
-    @FinalComplianceDate DATE = NULL,
-    @FinalRemarks NVARCHAR(500) = NULL,
-    @ConnectedCasesXml XML = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-    BEGIN TRY
-        BEGIN TRANSACTION;
-        IF EXISTS (SELECT 1 FROM APPEAL_DETAILS WHERE CaseID = @CaseID)
-        BEGIN
-            UPDATE APPEAL_DETAILS SET 
-                FeasibilityReceived = @FeasibilityReceived, FeasibilityReceiptDate = @FeasibilityReceiptDate,
-                InitialAction = @InitialAction, ApprovalOutwardNo = @ApprovalOutwardNo, ApprovalDate = @ApprovalDate,
-                InitialActionRemarks = @InitialActionRemarks, InitialActionPath1 = @InitialActionPath1, InitialActionPath2 = @InitialActionPath2,
-                CorpMFANumber = @CorpMFANumber, CorpMFAYear = @CorpMFAYear, HighCourtBench = @HighCourtBench, OtherHighCourtBench = @OtherHighCourtBench,
-                IsPendingForFiling = @IsPendingForFiling, CorpMFAEntrustmentNo = @CorpMFAEntrustmentNo, CorpMFAEntrustmentDate = @CorpMFAEntrustmentDate, CorpMFAAdvocate = @CorpMFAAdvocate,
-                StayGranted = @StayGranted, StayComplianceOutwardNo = @StayComplianceOutwardNo, StayComplianceDate = @StayComplianceDate,
-                StayOrderPath1 = @StayOrderPath1, StayOrderPath2 = @StayOrderPath2, ComplianceLetterPath = @ComplianceLetterPath,
-                CorpMFAStatus = @CorpMFAStatus, RestorationFiled = @RestorationFiled, RestorationDate = @RestorationDate, RestorationStatus = @RestorationStatus,
-                CorpMFAOutcome = @CorpMFAOutcome, CorpMFAActionTaken = @CorpMFAActionTaken, ClosureOutwardNo = @ClosureOutwardNo, ClosureDate = @ClosureDate,
-                CorpSCNumber = @CorpSCNumber, CorpSCYear = @CorpSCYear, CorpSCEntrustmentNo = @CorpSCEntrustmentNo, CorpSCEntrustmentDate = @CorpSCEntrustmentDate, CorpSCAdvocate = @CorpSCAdvocate, CorpSCStatus = @CorpSCStatus,
-                ClaimantDivisionID = @ClaimantDivisionID, ClaimantMVCNumber = @ClaimantMVCNumber, ClaimantMVCYear = @ClaimantMVCYear, ClaimantMVCCurrentStatus = @ClaimantMVCCurrentStatus,
-                ClaimantMFANumber = @ClaimantMFANumber, ClaimantMFAYear = @ClaimantMFAYear, ClaimantMFAEntrustmentNo = @ClaimantMFAEntrustmentNo, ClaimantMFAEntrustmentDate = @ClaimantMFAEntrustmentDate,
-                ClaimantMFAAdvocate = @ClaimantMFAAdvocate, ClaimantMFAStatus = @ClaimantMFAStatus, ClaimantMFADecision = @ClaimantMFADecision, ClaimantActionTaken = @ClaimantActionTaken, ClaimantApprovalNo = @ClaimantApprovalNo, ClaimantApprovalDate = @ClaimantApprovalDate, ClaimantMFARemarks = @ClaimantMFARemarks,
-                ClaimantSCNumber = @ClaimantSCNumber, ClaimantSCDiaryNumber = @ClaimantSCDiaryNumber, ClaimantSCYear = @ClaimantSCYear, ClaimantSLPYear = @ClaimantSLPYear, ClaimantSCFiledBy = @ClaimantSCFiledBy, ClaimantSCEntrustmentNo = @ClaimantSCEntrustmentNo, ClaimantSCEntrustmentDate = @ClaimantSCEntrustmentDate, ClaimantSCAdvocate = @ClaimantSCAdvocate, ClaimantSCStatus = @ClaimantSCStatus,
-                IsClaimantSCAppeal = @IsClaimantSCAppeal, IsClaimantSCPending = @IsClaimantSCPending, ClaimantSCOutcome = @ClaimantSCOutcome, ClaimantSCActionTaken = @ClaimantSCActionTaken, ClaimantSCClosureNo = @ClaimantSCClosureNo, ClaimantSCClosureDate = @ClaimantSCClosureDate,
-                FinalComplianceStatus = @FinalComplianceStatus, AmountDeposited = @AmountDeposited, FinalComplianceDate = @FinalComplianceDate, FinalRemarks = @FinalRemarks, ModifiedAt = GETDATE()
-            WHERE CaseID = @CaseID;
-        END
-        ELSE
-        BEGIN
-            INSERT INTO APPEAL_DETAILS (
-                CaseID, FeasibilityReceived, FeasibilityReceiptDate, InitialAction, ApprovalOutwardNo, ApprovalDate, InitialActionRemarks, InitialActionPath1, InitialActionPath2,
-                CorpMFANumber, CorpMFAYear, HighCourtBench, OtherHighCourtBench, IsPendingForFiling, CorpMFAEntrustmentNo, CorpMFAEntrustmentDate, CorpMFAAdvocate,
-                StayGranted, StayComplianceOutwardNo, StayComplianceDate, StayOrderPath1, StayOrderPath2, ComplianceLetterPath,
-                CorpMFAStatus, RestorationFiled, RestorationDate, RestorationStatus,
-                CorpMFAOutcome, CorpMFAActionTaken, ClosureOutwardNo, ClosureDate,
-                CorpSCNumber, CorpSCYear, CorpSCEntrustmentNo, CorpSCEntrustmentDate, CorpSCAdvocate, CorpSCStatus,
-                ClaimantDivisionID, ClaimantMVCNumber, ClaimantMVCYear, ClaimantMVCCurrentStatus,
-                ClaimantMFANumber, ClaimantMFAYear, ClaimantMFAEntrustmentNo, ClaimantMFAEntrustmentDate,
-                ClaimantMFAAdvocate, ClaimantMFAStatus, ClaimantMFADecision, ClaimantActionTaken, ClaimantApprovalNo, ClaimantApprovalDate, ClaimantMFARemarks,
-                ClaimantSCNumber, ClaimantSCDiaryNumber, ClaimantSCYear, ClaimantSLPYear, ClaimantSCFiledBy, ClaimantSCEntrustmentNo, ClaimantSCEntrustmentDate, ClaimantSCAdvocate, ClaimantSCStatus,
-                IsClaimantSCAppeal, IsClaimantSCPending, ClaimantSCOutcome, ClaimantSCActionTaken, ClaimantSCClosureNo, ClaimantSCClosureDate,
-                FinalComplianceStatus, AmountDeposited, FinalComplianceDate, FinalRemarks, CreatedAt
-            )
-            VALUES (
-                @CaseID, @FeasibilityReceived, @FeasibilityReceiptDate, @InitialAction, @ApprovalOutwardNo, @ApprovalDate, @InitialActionRemarks, @InitialActionPath1, @InitialActionPath2,
-                @CorpMFANumber, @CorpMFAYear, @HighCourtBench, @OtherHighCourtBench, @IsPendingForFiling, @CorpMFAEntrustmentNo, @CorpMFAEntrustmentDate, @CorpMFAAdvocate,
-                @StayGranted, @StayComplianceOutwardNo, @StayComplianceDate, @StayOrderPath1, @StayOrderPath2, @ComplianceLetterPath,
-                @CorpMFAStatus, @RestorationFiled, @RestorationDate, @RestorationStatus,
-                @CorpMFAOutcome, @CorpMFAActionTaken, @ClosureOutwardNo, @ClosureDate,
-                @CorpSCNumber, @CorpSCYear, @CorpSCEntrustmentNo, @CorpSCEntrustmentDate, @CorpSCAdvocate, @CorpSCStatus,
-                @ClaimantDivisionID, @ClaimantMVCNumber, @ClaimantMVCYear, @ClaimantMVCCurrentStatus,
-                @ClaimantMFANumber, @ClaimantMFAYear, @ClaimantMFAEntrustmentNo, @ClaimantMFAEntrustmentDate,
-                @ClaimantMFAAdvocate, @ClaimantMFAStatus, @ClaimantMFADecision, @ClaimantActionTaken, @ClaimantApprovalNo, @ClaimantApprovalDate, @ClaimantMFARemarks,
-                @ClaimantSCNumber, @ClaimantSCDiaryNumber, @ClaimantSCYear, @ClaimantSLPYear, @ClaimantSCFiledBy, @ClaimantSCEntrustmentNo, @ClaimantSCEntrustmentDate, @ClaimantSCAdvocate, @ClaimantSCStatus,
-                @IsClaimantSCAppeal, @IsClaimantSCPending, @ClaimantSCOutcome, @ClaimantSCActionTaken, @ClaimantSCClosureNo, @ClaimantSCClosureDate,
-                @FinalComplianceStatus, @AmountDeposited, @FinalComplianceDate, @FinalRemarks, GETDATE()
-            );
-        END
-        DELETE FROM APPEAL_CONNECTED WHERE CaseID = @CaseID;
-        IF @ConnectedCasesXml IS NOT NULL
-        BEGIN
-            INSERT INTO APPEAL_CONNECTED (CaseID, FiledBy, ConnectedMVCNo, MFA_Number, Status)
-            SELECT @CaseID, T.c.value('@FiledBy', 'NVARCHAR(50)'), T.c.value('@ConnectedMVCNo', 'NVARCHAR(50)'), T.c.value('@MFA_Number', 'NVARCHAR(50)'), T.c.value('@Status', 'NVARCHAR(100)')
-            FROM @ConnectedCasesXml.nodes('/ConnectedCases/Case') AS T(c);
-        END
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW;
-    END CATCH
-END
-GO
-
 -- =============================================================================
 -- 🌿 SEED DATA: CORE SYSTEM & DIVISION MASTERS
 -- =============================================================================
@@ -3776,27 +3720,27 @@ GO
 -- Seed Data: [DIVISION_MASTER]
 SET IDENTITY_INSERT [dbo].[DIVISION_MASTER] ON;
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 1)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (1, N'BGK', N'Bagalkot', N'à²¬à²¾à²—à²²à²•à³‹à²Ÿà³†', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (1, N'BGK', N'Bagalkot', N'ಬಾಗಲಕೋಟೆ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 2)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (2, N'BGM', N'Belagavi', N'à²¬à³†à²³à²—à²¾à²µà²¿', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (2, N'BGM', N'Belagavi', N'ಬೆಳಗಾವಿ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 4)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (4, N'CKD', N'Chikkodi', N'à²šà²¿à²•à³à²•à³‹à²¡à²¿', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (4, N'CKD', N'Chikkodi', N'ಚಿಕ್ಕೋಡಿ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 5)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (5, N'COH', N'Central Office', N'à²•à³‡à²‚à²¦à³à²° à²•à²›à³‡à²°à²¿', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (5, N'COH', N'Central Office', N'ಕೇಂದ್ರ ಕಛೇರಿ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 6)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (6, N'DWR', N'Dharwad Rural', N'à²§à²¾à²°à²µà²¾à²¡ (à²—à³à²°à²¾)', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (6, N'DWR', N'Dharwad Rural', N'ಧಾರವಾಡ (ಗ್ರಾ)', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 7)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (7, N'GDG', N'Gadag', N'à²—à²¦à²—', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (7, N'GDG', N'Gadag', N'ಗದಗ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 8)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (8, N'HBL', N'Hubballi Rural', N'à²¹à³à²¬à³à²¬à²³à³à²³à²¿ (à²—à³à²°à²¾)', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (8, N'HBL', N'Hubballi Rural', N'ಹುಬ್ಬಳ್ಳಿ (ಗ್ರಾ)', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 9)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (9, N'HDC', N'Hubballi Dharwad City', N'à²¹à³-à²§à²¾ à²¨à²—à²° à²¸à²¾à²°à²¿à²—à³†', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (9, N'HDC', N'Hubballi Dharwad City', N'ಹು-ಧಾ ನಗರ ಸಾರಿಗೆ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 10)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (10, N'HVR', N'Haveri', N'à²¹à²¾à²µà³‡à²°à²¿', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (10, N'HVR', N'Haveri', N'ಹಾವೇರಿ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 11)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (11, N'NKD', N'Uttara Kannada', N'à²‰à²¤à³à²¤à²° à²•à²¨à³à²¨à²¡', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (11, N'NKD', N'Uttara Kannada', N'ಉತ್ತರ ಕನ್ನಡ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 12)
-    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (12, N'RWH', N'Regional Workshop', N'à²ªà³à²°à²¾à²¦à³‡à²¶à²¿à²• à²•à²¾à²°à³à²¯à²¾à²—à²¾à²°', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
+    INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (12, N'RWH', N'Regional Workshop', N'ಪ್ರಾದೇಶಿಕ ಕಾರ್ಯಾಗಾರ', NULL, 1, N'SYSTEM', '2026-01-08 16:54:20.157', NULL, NULL);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[DIVISION_MASTER] WHERE [DivisionID] = 13)
     INSERT INTO [dbo].[DIVISION_MASTER] ([DivisionID], [DivisionCode], [DivisionNameEnglish], [DivisionNameKannada], [Location], [IsActive], [CreatedBy], [CreatedDate], [ModifiedBy], [ModifiedDate]) VALUES (13, N'CO', N'Central Office(Lower Courts)', N'ಕೇಂದ್ರ ಕಚೇರಿ ವಿಭಾಗ', N'', 1, N'Admin', '2026-08-06 11:42:27.840', NULL, NULL);
 SET IDENTITY_INSERT [dbo].[DIVISION_MASTER] OFF;

@@ -161,19 +161,15 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("MasterDataAccess", policy =>
         policy.RequireAssertion(context =>
-            context.User.IsInRole("Admin") ||
-            context.User.HasClaim(c => c.Type == "DivisionID" && (c.Value == "5" || c.Value == "0"))));
+            !context.User.HasClaim("IsReadOnly", "true") &&
+            !context.User.IsInRole("DC") &&
+            !context.User.IsInRole("Division Controller") &&
+            (context.User.IsInRole("Admin") ||
+             context.User.HasClaim(c => c.Type == "DivisionID" && (c.Value == "5" || c.Value == "0" || c.Value == "13")))));
 
     options.AddPolicy("CentralOfficeAccess", policy =>
         policy.RequireAssertion(context =>
-            context.User.IsInRole("Admin") ||
-            context.User.IsInRole("CO") ||
-            context.User.IsInRole("CLO") ||
-            context.User.IsInRole("MD") ||
-            context.User.IsInRole("LO") ||
-            context.User.IsInRole("Dy CLO") ||
-            context.User.IsInRole("DyCLO") ||
-            context.User.HasClaim(c => c.Type == "DivisionID" && (c.Value == "5" || c.Value == "0"))));
+            context.User.IsCentralOffice()));
 
     options.AddPolicy("CLOAccess", policy =>
         policy.RequireAssertion(context =>

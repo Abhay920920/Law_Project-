@@ -45,7 +45,8 @@ namespace MVCCaseManagement.Common
                 var filterFullName = user.FindFirst("FullName")?.Value ?? "";
                 var filterUsername = user.Identity?.Name ?? "";
 
-                bool isDC = user.IsInRole("Division Controller") || 
+                bool isDC = user.HasClaim("IsReadOnly", "true") ||
+                            user.IsInRole("Division Controller") || 
                             user.IsInRole("DC") ||
                             string.Equals(filterRole, "Division Controller", StringComparison.OrdinalIgnoreCase) ||
                             string.Equals(filterRole, "DC", StringComparison.OrdinalIgnoreCase) ||
@@ -95,7 +96,13 @@ namespace MVCCaseManagement.Common
                     actionName.StartsWith("Manage", StringComparison.OrdinalIgnoreCase) ||
                     actionName.StartsWith("Transfer", StringComparison.OrdinalIgnoreCase) ||
                     actionName.StartsWith("StayCompliance", StringComparison.OrdinalIgnoreCase) ||
-                    actionName.Equals("RemindBackEntry", StringComparison.OrdinalIgnoreCase))
+                    actionName.StartsWith("Delete", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.StartsWith("Update", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.StartsWith("User", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.Equals("SLPRegistration", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.Equals("OrganizationSettings", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.Equals("RemindBackEntry", StringComparison.OrdinalIgnoreCase) ||
+                    actionName.Equals("OtherCourtsCaseEdit", StringComparison.OrdinalIgnoreCase))
                 {
                     context.Result = new ForbidResult();
                 }

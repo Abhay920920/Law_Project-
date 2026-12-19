@@ -117,19 +117,21 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold h6">Action Taken</label>
-                                <select class="form-select form-select-lg border-2 border-warning" asp-for="InitialAction">
+                                <select class="form-select form-select-lg border-2 border-warning" asp-for="ActionTaken_MD">
                                     <option value="">Select Action...</option>
                                     <option value="Approved">Approved</option>
                                     <option value="Rejected">Rejected</option>
+                                    <option value="Appeal">Appeal</option>
+                                    <option value="Close">Close</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold h6">Approval Date</label>
-                                <input asp-for="ApprovalDate" type="date" class="form-control form-control-lg border-2 border-warning" />
+                                <input asp-for="ApprovalDate_MD" type="date" class="form-control form-control-lg border-2 border-warning" />
                             </div>
                             <div class="col-md-12">
                                 <label class="form-label fw-bold h6">MD Opinion / Remarks</label>
-                                <textarea class="form-control border-2 border-warning" asp-for="FinalRemarks" rows="5" placeholder="Enter your detailed opinion/instructions here..."></textarea>
+                                <textarea class="form-control border-2 border-warning" asp-for="Opinion_MD" rows="5" placeholder="Enter your detailed opinion/instructions here..."></textarea>
                             </div>
                         </div>
                     </div>
@@ -566,7 +568,7 @@
                             <div class="col-md-6" id="actionTakenSection" style="display:none;">
                                 <label class="form-label">Initial Action</label>
                                 <select class="form-select" asp-for="CorpMFAActionTaken" id="corpMFAActionTaken">
-                                    <option>Select...</option>
+                                    <option value="">Select...</option>
                                     <option>Pending for Decision</option>
                                     <option>Pending before Competent Authority</option>
                                     <option>Appeal</option>
@@ -728,7 +730,7 @@
                                         <div class="col-md-6">
                                             <label class="form-label">Action Taken</label>
                                              <select class="form-select" asp-for="ClaimantSCActionTaken" id="claimantSCActionTaken">
-                                                <option>Select...</option>
+                                                <option value="">Select...</option>
                                                <option>Pending for Decision</option>
                                                 <option>Pending before Competent Authority</option>
                                                  <option>Appeal</option>

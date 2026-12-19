@@ -28,7 +28,7 @@
             </div>
             
             <div class="col-md-4 text-end">
-                @if (User.FindFirst("DivisionID")?.Value == "5" || User.FindFirst("DivisionID")?.Value == "0")
+                @if (User.IsCentralOffice())
                 {
                     <a href="/Judgement/Create" class="btn btn-judgement shadow-sm fw-bold px-4">
                         <i class="bi bi-plus-circle me-2"></i>Upload Record
@@ -84,6 +84,7 @@
                                     </td>
                                     <td>
                                         <div class="fw-medium text-dark small">@item.UploadedBy</div>
+                                        <div class="smaller text-muted">@(item.UploadedDate.ToString("dd-MMM-yyyy"))</div>
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="d-flex justify-content-end gap-2">
@@ -94,7 +95,7 @@
                                                 </a>
                                             }
 
-                                            @if (User.FindFirst("DivisionID")?.Value == "5" || User.FindFirst("DivisionID")?.Value == "0")
+                                            @if (User.IsCentralOffice())
                                             {
                                                 <a href="/Judgement/Edit/@item.JudgementID" class="btn-action btn-edit" title="Edit Record & Uploaded File">
                                                     <i class="bi bi-pencil-fill"></i>

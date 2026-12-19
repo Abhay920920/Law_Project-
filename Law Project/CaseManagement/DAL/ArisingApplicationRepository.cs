@@ -282,7 +282,7 @@ namespace MVCCaseManagement.DAL
                         CO_WA_OutcomeOutwardDate = ISNULL(@CO_WA_OutcomeOutwardDate, CO_WA_OutcomeOutwardDate),
                         CO_WA_ActionTaken = ISNULL(NULLIF(@CO_WA_ActionTaken, ''), CO_WA_ActionTaken),
                         CO_Disposal_Nature = ISNULL(NULLIF(@CO_Disposal_Nature, ''), CO_Disposal_Nature),
-                        CO_Disposal_CommSentToDivision = ISNULL(NULLIF(@CO_Disposal_CommSentToDivision, ''), CO_Disposal_CommSentToDivision),
+                        CO_Disposal_CommSentToDivision = ISNULL(@CO_Disposal_CommSentToDivision, CO_Disposal_CommSentToDivision),
                         CO_Disposal_OutwardNo = ISNULL(NULLIF(@CO_Disposal_OutwardNo, ''), CO_Disposal_OutwardNo),
                         CO_Disposal_Date = ISNULL(@CO_Disposal_Date, CO_Disposal_Date),
                         CO_Disposal_Decision = ISNULL(NULLIF(@CO_Disposal_Decision, ''), CO_Disposal_Decision),
@@ -484,7 +484,7 @@ namespace MVCCaseManagement.DAL
             }
             else
             {
-                dateFilter = "CAST(a.NextHearingDate AS DATE) = @HearingDate";
+                dateFilter = "a.NextHearingDate >= @HearingDate AND a.NextHearingDate < DATEADD(DAY, 1, @HearingDate)";
                 paramsList.Add(new SqlParameter("@HearingDate", date.Date));
             }
 
@@ -1000,11 +1000,23 @@ namespace MVCCaseManagement.DAL
 
         public bool DeleteArisingApplication(int arisingId)
         {
-            string delPayQuery = "DELETE FROM LABOUR_ARISING_PAYMENTS WHERE ArisingID = @Id";
-            _db.ExecuteNonQuery(delPayQuery, new[] { new SqlParameter("@Id", arisingId) });
-
-            string query = "DELETE FROM LABOUR_ARISING_APPLICATIONS WHERE ArisingID = @Id";
-            return _db.ExecuteNonQuery(query, new[] { new SqlParameter("@Id", arisingId) }) > 0;
+            using var connection = _db.GetConnection();
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            try
+            {
+                var idParam = new[] { new SqlParameter("@Id", arisingId) };
+                _db.ExecuteNonQuery("DELETE FROM LABOUR_ARISING_ENCLOSED_DOCS WHERE ArisingID = @Id", idParam, connection, transaction);
+                _db.ExecuteNonQuery("DELETE FROM LABOUR_ARISING_PAYMENTS WHERE ArisingID = @Id", new[] { new SqlParameter("@Id", arisingId) }, connection, transaction);
+                bool deleted = _db.ExecuteNonQuery("DELETE FROM LABOUR_ARISING_APPLICATIONS WHERE ArisingID = @Id", new[] { new SqlParameter("@Id", arisingId) }, connection, transaction) > 0;
+                transaction.Commit();
+                return deleted;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
 
         public bool UpdateArisingRoleAction(int arisingId, string role, string actionTaken, DateTime? approvalDate, string opinion, int? modifiedBy)

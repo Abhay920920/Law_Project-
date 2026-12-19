@@ -290,6 +290,7 @@ namespace MVCCaseManagement.Services.AI
                     }
                 }
 
+                if (PageCache.Count >= 200) PageCache.Clear();
                 PageCache[cacheKey] = (DateTime.UtcNow, pages);
             }, cancellationToken);
 
@@ -313,7 +314,7 @@ namespace MVCCaseManagement.Services.AI
                 await conn.OpenAsync(cancellationToken);
 
                 string sql = @"
-                    SELECT ChunkID, DocumentName, CaseType, CaseId, PageNumber, SectionHeader, ChunkText
+                    SELECT ChunkID, DocumentName, CaseType, CaseId, PageNumber, [Section], ChunkText
                     FROM DOCUMENT_CHUNKS
                     WHERE (@CaseType IS NULL OR CaseType = @CaseType)
                       AND (@CaseId IS NULL OR CaseId = @CaseId)
@@ -334,7 +335,7 @@ namespace MVCCaseManagement.Services.AI
                         CaseType = rdr["CaseType"] != DBNull.Value ? rdr["CaseType"]?.ToString() : null,
                         CaseId = rdr["CaseId"] != DBNull.Value ? Convert.ToInt32(rdr["CaseId"]) : null,
                         PageNumber = Convert.ToInt32(rdr["PageNumber"]),
-                        Section = rdr["SectionHeader"]?.ToString() ?? "Exhibit",
+                        Section = rdr["Section"]?.ToString() ?? "Exhibit",
                         Text = rdr["ChunkText"]?.ToString() ?? ""
                     });
                 }
@@ -371,7 +372,7 @@ namespace MVCCaseManagement.Services.AI
                     string insertSql = @"
                         IF NOT EXISTS (SELECT 1 FROM DOCUMENT_CHUNKS WHERE DocumentHash = @Hash AND ChunkIndex = @Idx)
                         BEGIN
-                            INSERT INTO DOCUMENT_CHUNKS (DocumentName, DocumentHash, CaseType, CaseId, ChunkIndex, PageNumber, SectionHeader, ChunkText, TokenCount, CreatedAt)
+                            INSERT INTO DOCUMENT_CHUNKS (DocumentName, DocumentHash, CaseType, CaseId, ChunkIndex, PageNumber, [Section], ChunkText, TokenCount, CreatedAt)
                             VALUES (@DocName, @Hash, @CaseType, @CaseId, @Idx, @PageNum, @Section, @Text, @TokenCount, GETDATE());
                         END";
 

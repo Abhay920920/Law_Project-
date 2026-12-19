@@ -134,10 +134,17 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveLiveHearingDate(int caseId, string? cnrNumber, string? hearingDate, string? stage, string? courtHall)
         {
             if (caseId <= 0)
                 return Json(new { success = false, message = "Invalid Case ID" });
+
+            var targetCase = _labourRepo.GetCaseById(caseId) ?? _labourRepo.GetServiceMatterById(caseId);
+            if (targetCase == null)
+                return Json(new { success = false, message = "Case not found." });
+            if (!User.CanAccessDivision(targetCase.DivisionID))
+                return StatusCode(403, new { success = false, message = "Access Denied." });
 
             DateTime? parsedDate = null;
             if (!string.IsNullOrWhiteSpace(hearingDate) && 
@@ -659,7 +666,11 @@ namespace MVCCaseManagement.Controllers
         {
             int userId = HttpContext.Session.GetInt32(SessionKeys.UserID) ?? 0;
             
-            // DivisionID is now selected from dropdown in view, no longer auto-assigned from session
+            // DivisionID is selected from dropdown for CO/Admin; locked server-side for division users
+            if (!User.IsCentralOffice())
+            {
+                model.DivisionID = User.GetDivisionId();
+            }
             model.CreatedBy = userId;
 
             // Handle File Upload
@@ -2259,6 +2270,7 @@ namespace MVCCaseManagement.Controllers
                 existing.CO_ClosedDocumentPath = SaveFile(model.ClosedDocumentFile, "Labour/Closed");
             }
             existing.CO_StayComplianceRemark = model.CO_StayComplianceRemark;
+            existing.CO_StayComplianceDate = model.CO_StayComplianceDate;
             existing.ModifiedBy = HttpContext.Session.GetInt32(SessionKeys.UserID);
 
             _labourRepo.UpdateCase(existing);
@@ -2293,158 +2305,19 @@ namespace MVCCaseManagement.Controllers
                 var dbCase = _labourRepo.GetCaseById(model.CaseID);
                 if (dbCase == null) return NotFound();
 
-                // Merge ACTION fields from model -> dbCase
+                // Merge ACTION fields from model -> dbCase (only overwrite fields actually posted by the active role/tab view)
                 dbCase.ModifiedBy = userId;
-                
-                // 1. Feasibility
-                dbCase.CO_FeasibilityReceived = model.CO_FeasibilityReceived;
-                dbCase.CO_FeasibilityDate = model.CO_FeasibilityDate;
-                dbCase.CO_ActionTaken = model.CO_ActionTaken;
-                dbCase.CO_ApprovalOutwardNo = model.CO_ApprovalOutwardNo;
-                dbCase.CO_ApprovalDate = model.CO_ApprovalDate;
-                // CO_ClosedDocumentPath is handled in file upload section below
+                MergePostedFields(model, dbCase,
+                    nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CaseType),
+                    nameof(LabourCase.CaseNumber), nameof(LabourCase.CaseYear), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
 
-                // 2. WP (Corp)
-                dbCase.CO_WP_CNRNumber = model.CO_WP_CNRNumber;
-                dbCase.CO_WP_CaseStatus_Option = model.CO_WP_CaseStatus_Option;
-                dbCase.CO_WP_CaseNumber = model.CO_WP_CaseNumber;
-                dbCase.CO_WP_Year = model.CO_WP_Year;
-                dbCase.CO_WP_HighCourtBench = model.CO_WP_HighCourtBench;
-                dbCase.CO_WP_EntrustmentNo = model.CO_WP_EntrustmentNo;
-                dbCase.CO_WP_EntrustmentDate = model.CO_WP_EntrustmentDate;
-                dbCase.CO_WP_AdvocateName = model.CO_WP_AdvocateName;
-                dbCase.CO_WP_StayGranted = model.CO_WP_StayGranted;
-                dbCase.CO_WP_StayApprovalNo = model.CO_WP_StayApprovalNo;
-                dbCase.CO_WP_StayNature = model.CO_WP_StayNature;
-                dbCase.CO_WP_StayDate = model.CO_WP_StayDate;
-                dbCase.CO_WP_StayRemark = model.CO_WP_StayRemark;
-                dbCase.CO_WP_Status = model.CO_WP_Status;
-                dbCase.CO_WP_ActionTaken = model.CO_WP_ActionTaken;
-                dbCase.CO_WP_Outcome = model.CO_WP_Outcome;
-                dbCase.CO_WP_OutcomeRemark = model.CO_WP_OutcomeRemark;
-                dbCase.CO_WP_OutcomeOutwardNo = model.CO_WP_OutcomeOutwardNo;
-                dbCase.CO_WP_OutcomeOutwardDate = model.CO_WP_OutcomeOutwardDate;
-
-                // 2a. WA (Writ Appeal)
-                dbCase.CO_WA_CNRNumber = model.CO_WA_CNRNumber;
-                dbCase.CO_WA_CaseStatus_Option = model.CO_WA_CaseStatus_Option;
-                dbCase.CO_WA_CaseNumber = model.CO_WA_CaseNumber;
-                dbCase.CO_WA_Year = model.CO_WA_Year;
-                dbCase.CO_WA_HighCourtBench = model.CO_WA_HighCourtBench;
-                dbCase.CO_WA_EntrustmentNo = model.CO_WA_EntrustmentNo;
-                dbCase.CO_WA_EntrustmentDate = model.CO_WA_EntrustmentDate;
-                dbCase.CO_WA_AdvocateName = model.CO_WA_AdvocateName;
-                dbCase.CO_WA_StayGranted = model.CO_WA_StayGranted;
-                dbCase.CO_WA_StayApprovalNo = model.CO_WA_StayApprovalNo;
-                dbCase.CO_WA_StayNature = model.CO_WA_StayNature;
-                dbCase.CO_WA_StayDate = model.CO_WA_StayDate;
-                dbCase.CO_WA_StayRemark = model.CO_WA_StayRemark;
-                dbCase.CO_WA_Status = model.CO_WA_Status;
-                dbCase.CO_WA_ActionTaken = model.CO_WA_ActionTaken;
-                dbCase.CO_WA_Outcome = model.CO_WA_Outcome;
-                dbCase.CO_WA_OutcomeRemark = model.CO_WA_OutcomeRemark;
-                dbCase.CO_WA_OutcomeOutwardNo = model.CO_WA_OutcomeOutwardNo;
-                dbCase.CO_WA_OutcomeOutwardDate = model.CO_WA_OutcomeOutwardDate;
-
-                // 3. Reinstatement
-                dbCase.CO_IsWorkmanReinstated = model.CO_IsWorkmanReinstated;
-                dbCase.CO_ReinstatedSubjectToWP = model.CO_ReinstatedSubjectToWP;
-                dbCase.CO_Reinstatement_StayGranted = model.CO_Reinstatement_StayGranted;
-                dbCase.CO_Reinstatement_StayApprovalNo = model.CO_Reinstatement_StayApprovalNo;
-                dbCase.CO_Reinstatement_StayNature = model.CO_Reinstatement_StayNature;
-                dbCase.CO_Reinstatement_StayDate = model.CO_Reinstatement_StayDate;
-                dbCase.CO_Reinstatement_StayRemark = model.CO_Reinstatement_StayRemark;
-                dbCase.CO_ReinstatementApprovalIssued = model.CO_ReinstatementApprovalIssued;
-                dbCase.CO_ReinstatementApprovalDate = model.CO_ReinstatementApprovalDate;
-                dbCase.CO_Reinstatement_ApprovalNo = model.CO_Reinstatement_ApprovalNo;
-
-                // 5. Connected Cases
-                dbCase.ConnectedCases = model.ConnectedCases; // Action controls this
-                dbCase.CO_OverallCaseStatus = model.CO_OverallCaseStatus;
-
-                // 6. Disposal Outcome (CO)
-                dbCase.DisposalResult = model.DisposalResult;
-                dbCase.CO_Disposal_Nature = model.CO_Disposal_Nature;
-                dbCase.CO_Disposal_CommSentToDivision = model.CO_Disposal_CommSentToDivision;
-                dbCase.CO_Disposal_OutwardNo = model.CO_Disposal_OutwardNo;
-                dbCase.CO_Disposal_Date = model.CO_Disposal_Date;
-                dbCase.CO_Disposal_Decision = model.CO_Disposal_Decision;
-                dbCase.CO_Disposal_ApprovalOutwardNo = model.CO_Disposal_ApprovalOutwardNo;
-                dbCase.CO_Disposal_ApprovalDate = model.CO_Disposal_ApprovalDate;
-
-                // 7. Further Appeal
-                dbCase.CO_FurtherAppeal_Status_Option = model.CO_FurtherAppeal_Status_Option;
-                dbCase.CO_FurtherAppeal_CaseNumber = model.CO_FurtherAppeal_CaseNumber;
-                dbCase.CO_FurtherAppeal_Year = model.CO_FurtherAppeal_Year;
-                dbCase.CO_FurtherAppeal_EntrustmentNo = model.CO_FurtherAppeal_EntrustmentNo;
-                dbCase.CO_FurtherAppeal_EntrustmentDate = model.CO_FurtherAppeal_EntrustmentDate;
-                dbCase.CO_FurtherAppeal_AdvocateName = model.CO_FurtherAppeal_AdvocateName;
-                dbCase.CO_FurtherAppeal_CaseStatus = model.CO_FurtherAppeal_CaseStatus;
-                dbCase.CO_FurtherAppeal_DisposalOutwardNo = model.CO_FurtherAppeal_DisposalOutwardNo;
-                dbCase.CO_FurtherAppeal_DisposalDate = model.CO_FurtherAppeal_DisposalDate;
-
-                // 8. Claimant Appeal
-                dbCase.CO_Claimant_CNRNumber = model.CO_Claimant_CNRNumber;
-                dbCase.CO_Claimant_DivisionName = model.CO_Claimant_DivisionName;
-                dbCase.CO_Claimant_ArisingOutOf = model.CO_Claimant_ArisingOutOf;
-                dbCase.CO_Claimant_Court = model.CO_Claimant_Court;
-                dbCase.CO_Claimant_CaseNumber = model.CO_Claimant_CaseNumber;
-                dbCase.CO_Claimant_CaseYear = model.CO_Claimant_CaseYear;
-                dbCase.CO_Claimant_HighCourtBench = model.CO_Claimant_HighCourtBench;
-                dbCase.CO_Claimant_OriginalCaseStatus = model.CO_Claimant_OriginalCaseStatus;
-                dbCase.CO_Claimant_IsConnected = model.CO_Claimant_IsConnected;
-                dbCase.ClaimantConnectedCases = model.ClaimantConnectedCases;
-                dbCase.CO_Claimant_EntrustmentNo = model.CO_Claimant_EntrustmentNo;
-                dbCase.CO_Claimant_EntrustmentDate = model.CO_Claimant_EntrustmentDate;
-                dbCase.CO_Claimant_AdvocateName = model.CO_Claimant_AdvocateName;
-                dbCase.CO_Claimant_CaseStatus = model.CO_Claimant_CaseStatus;
-
-                // 9. Service Matters
-                dbCase.CO_Service_Division = model.CO_Service_Division;
-                dbCase.CO_Service_WPNumber = model.CO_Service_WPNumber;
-                dbCase.CO_Service_WPYear = model.CO_Service_WPYear;
-                dbCase.CO_Service_PetitionerName = model.CO_Service_PetitionerName;
-                dbCase.CO_Service_CaseNature = model.CO_Service_CaseNature;
-                dbCase.CO_Service_Prayer = model.CO_Service_Prayer;
-                dbCase.CO_Service_IsEmployee = model.CO_Service_IsEmployee;
-                dbCase.CO_Service_StayGranted = model.CO_Service_StayGranted;
-                dbCase.CO_Service_StayVacateFiled = model.CO_Service_StayVacateFiled;
-                dbCase.CO_Service_StayCompliance = model.CO_Service_StayCompliance;
-                dbCase.CO_Service_ApprovalOutwardNo = model.CO_Service_ApprovalOutwardNo;
-                dbCase.CO_Service_ApprovalDate = model.CO_Service_ApprovalDate;
-                dbCase.CO_Service_Status = model.CO_Service_Status;
-                dbCase.CO_Service_DisposalDate = model.CO_Service_DisposalDate;
-                dbCase.CO_Service_ActionTaken = model.CO_Service_ActionTaken;
-                dbCase.CO_Service_ApprovalSentDetails = model.CO_Service_ApprovalSentDetails;
-                dbCase.CO_Service_OutwardNo = model.CO_Service_OutwardNo;
-                dbCase.CO_Service_OutwardDate = model.CO_Service_OutwardDate;
-                dbCase.CO_Service_AppealFiledBefore = model.CO_Service_AppealFiledBefore;
-                dbCase.CO_Service_AppealType = model.CO_Service_AppealType;
-                dbCase.CO_Service_AppealEntrustmentDate = model.CO_Service_AppealEntrustmentDate;
-                dbCase.CO_Service_AppealAdvocate = model.CO_Service_AppealAdvocate;
-                dbCase.CO_Service_AppealStatus = model.CO_Service_AppealStatus;
-                dbCase.CO_Service_EntrustmentNo = model.CO_Service_EntrustmentNo;
-                dbCase.CO_Service_EntrustmentDate = model.CO_Service_EntrustmentDate;
-
-                // 10. SLP (Supreme Court)
-                dbCase.IsClaimantSCPending = model.IsClaimantSCPending;
-                dbCase.ClaimantSCDiaryNumber = model.ClaimantSCDiaryNumber;
-                dbCase.ClaimantSCYear = model.ClaimantSCYear;
-                dbCase.ClaimantSCNumber = model.ClaimantSCNumber;
-                dbCase.ClaimantSLPYear = model.ClaimantSLPYear;
-                dbCase.ClaimantSCFiledBy = model.ClaimantSCFiledBy;
-                dbCase.ClaimantSCEntrustmentNo = model.ClaimantSCEntrustmentNo;
-                dbCase.ClaimantSCEntrustmentDate = model.ClaimantSCEntrustmentDate;
-                dbCase.ClaimantSCAdvocate = model.ClaimantSCAdvocate;
-                dbCase.ClaimantSCStatus = model.ClaimantSCStatus;
-                dbCase.ClaimantSCOutcome = model.ClaimantSCOutcome;
-                dbCase.ClaimantSCActionTaken = model.ClaimantSCActionTaken;
-                dbCase.ClaimantSCClosureNo = model.ClaimantSCClosureNo;
-                dbCase.ClaimantSCClosureDate = model.ClaimantSCClosureDate;
-
-                dbCase.CO_StayComplianceRemark = model.CO_StayComplianceRemark;
-                dbCase.CO_StayComplianceDate = model.CO_StayComplianceDate;
-                dbCase.Opinion_CLO = model.Opinion_CLO;
+                // Preserve child collections when the posting role/view (e.g. MD panel) does not render them
+                bool hasWpTab = !User.IsInRole("MD") && Request.Form.ContainsKey(nameof(LabourCase.CO_WP_CaseNumber));
+                bool hasClaimantTab = !User.IsInRole("MD") && Request.Form.ContainsKey(nameof(LabourCase.CO_Claimant_CaseNumber));
+                dbCase.ConnectedCases = hasWpTab ? model.ConnectedCases : null;
+                dbCase.ClaimantConnectedCases = hasClaimantTab ? model.ClaimantConnectedCases : null;
+                dbCase.HistoryList = null;
+                dbCase.EnclosedDocuments = null;
 
                 // Handle File Upload - Update path in dbCase if file provided
                 if (model.HistorySheetFile != null)
@@ -2548,7 +2421,8 @@ namespace MVCCaseManagement.Controllers
                   // Fetch existing to preserve Action fields / Connected cases
                   var dbCase = _labourRepo.GetCaseById(model.CaseID);
                   if (dbCase == null) return NotFound();
-                  var oldCase = dbCase;
+                  var oldCase = System.Text.Json.JsonSerializer.Deserialize<LabourCase>(
+                      System.Text.Json.JsonSerializer.Serialize(dbCase)) ?? dbCase;
 
                   // IDOR check: Division users can only edit their own division's cases
                   if (!isCO && dbCase.DivisionID != userDiv)
@@ -2583,6 +2457,7 @@ namespace MVCCaseManagement.Controllers
                  dbCase.NatureOfCase = model.NatureOfCase;
                  dbCase.WorkingStatus = model.WorkingStatus;
                  dbCase.LegalRepresentativeName = model.LegalRepresentativeName;
+                 dbCase.LRRelationship = model.LRRelationship;
                  dbCase.NatureOfMisconduct = model.NatureOfMisconduct;
                  dbCase.PetitionerName = model.PetitionerName;
                  dbCase.Designation = model.Designation;
@@ -3017,6 +2892,7 @@ namespace MVCCaseManagement.Controllers
 
             var caseModel = _labourRepo.GetCaseByNumber(mvcNo, year);
             if (caseModel == null) return Json(new { success = false, message = "Labour Case not found" });
+            if (!User.CanAccessDivision(caseModel.DivisionID)) return StatusCode(403, new { success = false, message = "Access Denied." });
 
             return Json(new {
                 success = true,
@@ -3042,6 +2918,19 @@ namespace MVCCaseManagement.Controllers
                 return RedirectToAction("Transfer");
             }
 
+            var existingCase = _labourRepo.GetCaseById(model.CaseID);
+            if (existingCase == null)
+            {
+                TempData["ErrorMessage"] = "Labour Case not found.";
+                return RedirectToAction("Transfer");
+            }
+            if (!User.CanAccessDivision(existingCase.DivisionID))
+            {
+                TempData["ErrorMessage"] = "Access Denied: You cannot transfer another division's case.";
+                return RedirectToAction("Transfer");
+            }
+            model.FromDivisionID = existingCase.DivisionID;
+
             if (model.FromDivisionID == model.ToDivisionID)
             {
                 TempData["ErrorMessage"] = "Cannot transfer to the same division.";
@@ -3065,11 +2954,15 @@ namespace MVCCaseManagement.Controllers
             }
         }
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Route("Labour/DismissTransferNotification")]
         public IActionResult DismissTransferNotification(int caseId)
         {
             try
             {
+                var target = _labourRepo.GetCaseById(caseId);
+                if (target == null || !User.CanAccessDivision(target.DivisionID))
+                    return StatusCode(403, new { success = false, message = "Access Denied." });
                 _labourRepo.MarkTransferAsViewed(caseId);
                 return Json(new { success = true });
             }
@@ -3080,11 +2973,15 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Route("Labour/DismissReinstatementNotification")]
         public IActionResult DismissReinstatementNotification(int caseId)
         {
             try
             {
+                var target = _labourRepo.GetCaseById(caseId);
+                if (target == null || !User.CanAccessDivision(target.DivisionID))
+                    return StatusCode(403, new { success = false, message = "Access Denied." });
                 _labourRepo.MarkReinstatementAsViewed(caseId);
                 return Json(new { success = true });
             }
@@ -3304,8 +3201,13 @@ namespace MVCCaseManagement.Controllers
 
                 if (model.CaseID > 0)
                 {
-                    _labourRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", model.CaseID, $"SLP {model.ClaimantSCNumber ?? model.CaseNumber}", null, "Supreme Court", null, model, $"Updated Claimant SLP #{model.ClaimantSCNumber ?? model.CaseNumber}");
+                    var existing = _labourRepo.GetCaseById(model.CaseID);
+                    if (existing == null) return NotFound();
+                    MergePostedFields(model, existing, nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
+                    if (!string.IsNullOrEmpty(model.JudgmentCopyPath)) existing.JudgmentCopyPath = model.JudgmentCopyPath;
+                    ClearUnpostedCollectionsForSafeUpdate(existing);
+                    _labourRepo.UpdateCase(existing);
+                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", existing.CaseID, $"SLP {existing.ClaimantSCNumber ?? existing.CaseNumber}", null, "Supreme Court", null, existing, $"Updated Claimant SLP #{existing.ClaimantSCNumber ?? existing.CaseNumber}");
                     TempData["SuccessMessage"] = "SLP Details Updated Successfully";
                 }
                 else
@@ -3372,8 +3274,16 @@ namespace MVCCaseManagement.Controllers
 
                 if (model.CaseID > 0)
                 {
-                    _labourRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", model.CaseID, $"Claimant {model.CaseNumber}/{model.CaseYear}", null, model.CourtName, null, model, $"Updated Claimant Petition #{model.CaseNumber}/{model.CaseYear}");
+                    var existing = _labourRepo.GetCaseById(model.CaseID);
+                    if (existing == null) return NotFound();
+                    MergePostedFields(model, existing, nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
+                    if (!string.IsNullOrEmpty(model.CaseNumber)) existing.CaseNumber = model.CaseNumber;
+                    if (model.CaseYear.HasValue && model.CaseYear > 0) existing.CaseYear = model.CaseYear;
+                    if (!string.IsNullOrEmpty(model.CO_Claimant_PetitionCopyPath)) existing.CO_Claimant_PetitionCopyPath = model.CO_Claimant_PetitionCopyPath;
+                    if (!string.IsNullOrEmpty(model.JudgmentCopyPath)) existing.JudgmentCopyPath = model.JudgmentCopyPath;
+                    ClearUnpostedCollectionsForSafeUpdate(existing);
+                    _labourRepo.UpdateCase(existing);
+                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", existing.CaseID, $"Claimant {existing.CaseNumber}/{existing.CaseYear}", null, existing.CourtName, null, existing, $"Updated Claimant Petition #{existing.CaseNumber}/{existing.CaseYear}");
                     TempData["SuccessMessage"] = "Claimant Petition Updated Successfully";
                 }
                 else
@@ -3464,8 +3374,17 @@ namespace MVCCaseManagement.Controllers
 
                 if (model.CaseID > 0)
                 {
-                    _labourRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", model.CaseID, $"CCC {model.CaseNumber}/{model.CaseYear}", null, "High Court", null, model, $"Updated Contempt of Court (CCC) Case #{model.CaseNumber}/{model.CaseYear}");
+                    var existing = _labourRepo.GetCaseById(model.CaseID);
+                    if (existing == null) return NotFound();
+                    MergePostedFields(model, existing, nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
+                    existing.CaseType = "CCC Cases";
+                    if (!string.IsNullOrEmpty(model.CaseNumber)) existing.CaseNumber = model.CaseNumber;
+                    if (model.CaseYear.HasValue && model.CaseYear > 0) existing.CaseYear = model.CaseYear;
+                    if (!string.IsNullOrEmpty(model.CO_Claimant_PetitionCopyPath)) existing.CO_Claimant_PetitionCopyPath = model.CO_Claimant_PetitionCopyPath;
+                    if (!string.IsNullOrEmpty(model.JudgmentCopyPath)) existing.JudgmentCopyPath = model.JudgmentCopyPath;
+                    ClearUnpostedCollectionsForSafeUpdate(existing);
+                    _labourRepo.UpdateCase(existing);
+                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", existing.CaseID, $"CCC {existing.CaseNumber}/{existing.CaseYear}", null, "High Court", null, existing, $"Updated Contempt of Court (CCC) Case #{existing.CaseNumber}/{existing.CaseYear}");
                     TempData["SuccessMessage"] = "CCC Case Updated Successfully";
                 }
                 else
@@ -3552,8 +3471,17 @@ namespace MVCCaseManagement.Controllers
 
                 if (model.CaseID > 0)
                 {
-                    _labourRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", model.CaseID, $"RP {model.CaseNumber}/{model.CaseYear}", null, "High Court", null, model, $"Updated Review Petition #{model.CaseNumber}/{model.CaseYear}");
+                    var existing = _labourRepo.GetCaseById(model.CaseID);
+                    if (existing == null) return NotFound();
+                    MergePostedFields(model, existing, nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
+                    existing.CaseType = "Review Petition";
+                    if (!string.IsNullOrEmpty(model.CaseNumber)) existing.CaseNumber = model.CaseNumber;
+                    if (model.CaseYear.HasValue && model.CaseYear > 0) existing.CaseYear = model.CaseYear;
+                    if (!string.IsNullOrEmpty(model.CO_Claimant_PetitionCopyPath)) existing.CO_Claimant_PetitionCopyPath = model.CO_Claimant_PetitionCopyPath;
+                    if (!string.IsNullOrEmpty(model.JudgmentCopyPath)) existing.JudgmentCopyPath = model.JudgmentCopyPath;
+                    ClearUnpostedCollectionsForSafeUpdate(existing);
+                    _labourRepo.UpdateCase(existing);
+                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", existing.CaseID, $"RP {existing.CaseNumber}/{existing.CaseYear}", null, "High Court", null, existing, $"Updated Review Petition #{existing.CaseNumber}/{existing.CaseYear}");
                     TempData["SuccessMessage"] = "Review Petition Updated Successfully";
                 }
                 else
@@ -3621,8 +3549,13 @@ namespace MVCCaseManagement.Controllers
 
                 if (model.CaseID > 0)
                 {
-                    _labourRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", model.CaseID, $"WA {model.CaseNumber}/{model.CaseYear}", null, "High Court", null, model, $"Updated Claimant Writ Appeal #{model.CaseNumber}/{model.CaseYear}");
+                    var existing = _labourRepo.GetCaseById(model.CaseID);
+                    if (existing == null) return NotFound();
+                    MergePostedFields(model, existing, nameof(LabourCase.CaseID), nameof(LabourCase.DivisionID), nameof(LabourCase.CreatedBy), nameof(LabourCase.CreatedDate));
+                    if (!string.IsNullOrEmpty(model.CO_Claimant_PetitionCopyPath)) existing.CO_Claimant_PetitionCopyPath = model.CO_Claimant_PetitionCopyPath;
+                    ClearUnpostedCollectionsForSafeUpdate(existing);
+                    _labourRepo.UpdateCase(existing);
+                    _ = _activityLogger.LogCaseUpdatedAsync("LABOUR", existing.CaseID, $"WA {existing.CaseNumber}/{existing.CaseYear}", null, "High Court", null, existing, $"Updated Claimant Writ Appeal #{existing.CaseNumber}/{existing.CaseYear}");
                     TempData["SuccessMessage"] = "Claimant Writ Appeal Updated Successfully";
                 }
                 else
@@ -3640,6 +3573,39 @@ namespace MVCCaseManagement.Controllers
                 PopulateDropdowns();
                 return View(model);
             }
+        }
+
+        private void MergePostedFields(LabourCase source, LabourCase target, params string[] excludedProperties)
+        {
+            var excluded = new HashSet<string>(excludedProperties, StringComparer.OrdinalIgnoreCase);
+            foreach (var prop in typeof(LabourCase).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            {
+                if (!prop.CanRead || !prop.CanWrite || excluded.Contains(prop.Name)) continue;
+                var pt = prop.PropertyType;
+                if (typeof(IFormFile).IsAssignableFrom(pt) ||
+                    (pt.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(pt) && pt != typeof(string)))
+                    continue;
+                if (prop.Name.EndsWith("Path", StringComparison.OrdinalIgnoreCase) ||
+                    prop.Name.EndsWith("Path2", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (Request.Form.ContainsKey(prop.Name))
+                {
+                    prop.SetValue(target, prop.GetValue(source));
+                }
+            }
+        }
+
+        private void ClearUnpostedCollectionsForSafeUpdate(LabourCase existing)
+        {
+            if (!Request.Form.Keys.Any(k => k.StartsWith("EnclosedDocuments[", StringComparison.OrdinalIgnoreCase)))
+                existing.EnclosedDocuments = null;
+            if (!Request.Form.Keys.Any(k => k.StartsWith("ConnectedCases[", StringComparison.OrdinalIgnoreCase)))
+                existing.ConnectedCases = null;
+            if (!Request.Form.Keys.Any(k => k.StartsWith("ClaimantConnectedCases[", StringComparison.OrdinalIgnoreCase)))
+                existing.ClaimantConnectedCases = null;
+            if (!Request.Form.Keys.Any(k => k.StartsWith("HistoryList[", StringComparison.OrdinalIgnoreCase)))
+                existing.HistoryList = null;
         }
         private bool CanAccessLabourCase(int caseId, out LabourCase? labourCase)
         {

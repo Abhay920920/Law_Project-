@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using MVCCaseManagement.Common;
 using MVCCaseManagement.DAL;
+using MVCCaseManagement.Utils;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 
@@ -20,17 +21,18 @@ namespace MVCCaseManagement.Controllers
         public IActionResult Index()
         {
             var role = User.FindFirstValue(ClaimTypes.Role);
-            var divIdString = User.FindFirstValue("DivisionID");
-            int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
+            bool isCentralOffice = User.IsCentralOffice();
+            int divisionId = isCentralOffice ? 0 : User.GetDivisionId();
 
             ViewBag.Username = User.Identity?.Name;
             ViewBag.FullName = User.FindFirstValue("FullName");
             ViewBag.RoleName = role;
             ViewBag.DivisionName = User.FindFirstValue("DivisionName");
+            ViewBag.IsCentralOffice = isCentralOffice;
 
-            var stats = (role == "Admin" || divisionId == 5) 
-                ? _caseRepo.GetDashboardStats(0) 
-                : _caseRepo.GetDashboardStats(divisionId);
+            var stats = isCentralOffice
+                ? _caseRepo.GetDashboardStats(0)
+                : (divisionId > 0 ? _caseRepo.GetDashboardStats(divisionId) : new MVCCaseManagement.Models.DashboardStatsViewModel());
 
             ViewBag.TotalCases = stats.TotalCases;
             ViewBag.PendingCases = stats.PendingCases;
@@ -66,12 +68,12 @@ namespace MVCCaseManagement.Controllers
             // Show today's cases by default
             DateTime today = DateTime.Today;
             ViewBag.SelectedDate = today.ToString("yyyy-MM-dd");
-            ViewBag.RecentCases = (role == "Admin" || divisionId == 5)
+            ViewBag.RecentCases = isCentralOffice
                 ? _caseRepo.GetCasesByHearingDate(today, 0)
-                : _caseRepo.GetCasesByHearingDate(today, divisionId);
+                : (divisionId > 0 ? _caseRepo.GetCasesByHearingDate(today, divisionId) : new List<MVCCaseManagement.Models.RecentCaseViewModel>());
 
             // Notifications logic
-            if (divisionId != 0 && divisionId != 5)
+            if (!isCentralOffice && divisionId > 0)
             {
                 ViewBag.IncomingTransfers = _labourRepo.GetRecentTransfers(divisionId);
             }
@@ -93,13 +95,12 @@ namespace MVCCaseManagement.Controllers
                 endDateParsed = endDateVal;
             }
 
-            var role = User.FindFirstValue(ClaimTypes.Role);
-            var divIdString = User.FindFirstValue("DivisionID");
-            int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
+            bool isCentralOffice = User.IsCentralOffice();
+            int divisionId = isCentralOffice ? 0 : User.GetDivisionId();
 
-            var cases = (role == "Admin" || divisionId == 5)
+            var cases = isCentralOffice
                 ? _caseRepo.GetCasesByHearingDate(hearingDate, 0, endDateParsed)
-                : _caseRepo.GetCasesByHearingDate(hearingDate, divisionId, endDateParsed);
+                : (divisionId > 0 ? _caseRepo.GetCasesByHearingDate(hearingDate, divisionId, endDateParsed) : new List<MVCCaseManagement.Models.RecentCaseViewModel>());
 
             return PartialView("_DashboardRecentCases", cases);
         }

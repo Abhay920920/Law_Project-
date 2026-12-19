@@ -230,7 +230,7 @@
                 <tr>
                     <td class="text-center fw-bold">4</td>
                     <td class="fw-semibold">Whether FIR is registered against the ST driver; furnish crime number</td>
-                    <td>@(Model.AdverseAward?.IsFIRFiled == true ? "Yes, FIR Registered against ST Driver" : "No FIR registered against ST Driver")</td>
+                    <td>@(Model.AdverseAward?.IsFIRFiled == true ? "Yes, FIR Registered against ST Driver" : Model.AdverseAward?.IsFIRFiled == false ? "No FIR registered against ST Driver" : "Not Recorded")</td>
                 </tr>
                 <tr>
                     <td class="text-center fw-bold">5</td>
@@ -1769,12 +1769,20 @@
                 const data = await res.json();
                 if (data.success && data.data) {
                     const s = data.data;
+                    const alertClass = data.is_cached_fallback ? 'alert-warning' : 'alert-success';
+                    const titleHtml = data.is_cached_fallback
+                        ? `<div class="fw-bold text-dark"><i class="bi bi-database-check me-1"></i>Stored Case Record Displayed</div>`
+                        : `<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Verified on eCourts!</div>`;
+                    const warnHtml = data.is_cached_fallback && data.gateway_warning
+                        ? `<div class="text-danger mt-1">${data.gateway_warning}</div>`
+                        : '';
                     resultBox.html(`
-                        <div class="alert alert-success py-2 px-3 small mb-0 rounded-3 shadow-sm">
-                            <div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Verified on eCourts!</div>
+                        <div class="alert ${alertClass} py-2 px-3 small mb-0 rounded-3 shadow-sm">
+                            ${titleHtml}
                             <div><strong>Court:</strong> ${s.establishment_name || s.court_no_judge || 'eCourts'}</div>
                             <div><strong>Case:</strong> ${s.case_type || ''} ${s.case_number || ''} | <strong>Stage:</strong> ${s.stage || 'N/A'}</div>
                             ${s.next_hearing_date ? `<div><strong>Next Date:</strong> ${s.next_hearing_date}</div>` : ''}
+                            ${warnHtml}
                         </div>
                     `).slideDown();
                 } else {
@@ -1928,75 +1936,19 @@
                 const bsCollapse = bootstrap.Collapse.getOrCreateInstance(caseCollapseEl, { toggle: false });
                 bsCollapse.show();
             }
-            // 1. Immediately fetch live CNR details to dynamically update top card, hearing history, and orders
+            // Fetch live CNR details once (already persists synced eCourts fields via SyncLiveCaseDataAsync);
+            // fall back to queue engine only if fetchLiveCnrDetails is not loaded.
             if (typeof fetchLiveCnrDetails === 'function') {
                 fetchLiveCnrDetails(cnr, @Model.CaseID);
+            } else {
+                queueManualSync(cnr, @Model.CaseID, 'MVC');
             }
-            // 2. Also register priority sync in background engine
-            queueManualSync(cnr, @Model.CaseID, 'MVC');
         }
 
         function queueManualSync(cnr, caseId, module) {
-            const msgElem = document.getElementById('live-sync-msg');
-            if (msgElem) {
-                msgElem.innerHTML = '<span class="text-primary"><span class="spinner-border spinner-border-sm me-1"></span> Queuing sync with priority...</span>';
+            if (typeof window.ecQueueManualSync === 'function') {
+                window.ecQueueManualSync({ cnr: cnr, caseId: caseId, module: module || 'MVC' });
             }
-
-            const formData = new FormData();
-            formData.append('caseId', caseId);
-            formData.append('cnrNumber', cnr);
-            formData.append('module', module || 'MVC');
-
-            fetch('/ECourts/QueueCaseSync', {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (!data.success) {
-                    if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i> ' + (data.message || 'Failed to queue sync') + '</span>';
-                    return;
-                }
-
-                if (msgElem) {
-                    msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> Sync queued (' + data.status + '). Processing in background...</span>';
-                }
-
-                let attempts = 0;
-                const pollInterval = setInterval(() => {
-                    attempts++;
-                    if (attempts > 30) {
-                        clearInterval(pollInterval);
-                        if (msgElem) msgElem.innerHTML = '<span class="text-warning"><i class="bi bi-clock-history me-1"></i> Sync is taking longer than expected. Refresh page later.</span>';
-                        return;
-                    }
-
-                    fetch('/ECourts/GetQueueStatus?queueId=' + (data.queueId || 0) + '&caseId=' + caseId + '&module=' + (module || 'MVC'))
-                    .then(r => r.json())
-                    .then(statusData => {
-                        if (statusData.status === 'Success') {
-                            clearInterval(pollInterval);
-                            if (msgElem) {
-                                msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Synced with e-Courts Gateway!</span>';
-                            }
-                            if (typeof fetchLiveCnrDetails === 'function') {
-                                fetchLiveCnrDetails(cnr, caseId);
-                            }
-                        } else if (statusData.status === 'Failed') {
-                            clearInterval(pollInterval);
-                            if (msgElem) {
-                                msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> Sync Failed: ' + (statusData.error || 'e-Courts error') + '</span>';
-                            }
-                        } else if (msgElem) {
-                            msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> ' + statusData.status + '... (Attempt ' + attempts + ')</span>';
-                        }
-                    })
-                    .catch(() => {});
-                }, 2000);
-            })
-            .catch(err => {
-                if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i> Error connecting to sync queue</span>';
-            });
         }
 
         function ensureMfaSectionOpen(appealId) {

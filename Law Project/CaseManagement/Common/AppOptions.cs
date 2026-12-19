@@ -15,6 +15,12 @@ namespace MVCCaseManagement.Common
         public string GatewayUrl { get; set; } = "https://delhigw.napix.gov.in/nic/ecourts";
         public string OAuthTokenUrl { get; set; } = "https://delhigw.napix.gov.in/nic/ecourts/oauth2/token";
         public int HourlyQuota { get; set; } = 1000;
+
+        // Optional District-tier credential overrides (used only for dc-* endpoints if provisioned separately by NIC)
+        public string DistrictDeptId { get; set; } = string.Empty;
+        public string DistrictAuthKey { get; set; } = string.Empty;
+        public string DistrictHmacKey { get; set; } = string.Empty;
+        public string DistrictIV { get; set; } = string.Empty;
     }
 
     public class ECourtsOptions
@@ -23,6 +29,8 @@ namespace MVCCaseManagement.Common
 
         public bool EnableBackgroundSync { get; set; } = false;
         public int SyncThrottleSeconds { get; set; } = 3;
+        public bool AllowCrossModuleCredentialFallback { get; set; } = false;
+        public bool StrictResponseHmacVerification { get; set; } = false;
 
         /// <summary>NAPIX App credentials for MVC / MACT claims module.</summary>
         public ECourtsModuleOptions MVC { get; set; } = new ECourtsModuleOptions();
@@ -44,6 +52,12 @@ namespace MVCCaseManagement.Common
         public string GatewayUrl { get; set; } = "https://delhigw.napix.gov.in/nic/ecourts";
         public string OAuthTokenUrl { get; set; } = "https://delhigw.napix.gov.in/nic/ecourts/oauth2/token";
         public int HourlyQuota { get; set; } = 1000;
+
+        // Optional District-tier credential overrides (used only for dc-* endpoints if provisioned separately by NIC)
+        public string DistrictDeptId { get; set; } = string.Empty;
+        public string DistrictAuthKey { get; set; } = string.Empty;
+        public string DistrictHmacKey { get; set; } = string.Empty;
+        public string DistrictIV { get; set; } = string.Empty;
         
         /// <summary>
         /// Whitelisted domains for e-Courts PDF retrieval to prevent SSRF attacks.

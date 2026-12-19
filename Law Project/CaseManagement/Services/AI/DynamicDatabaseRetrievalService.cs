@@ -198,6 +198,9 @@ namespace MVCCaseManagement.Services.AI
             };
         }
 
+        private static bool IsCentralDivision(LegalQueryPlan plan, int userDivisionId)
+            => plan.IsCentralOffice || userDivisionId == 0 || userDivisionId == 5 || userDivisionId == 13;
+
         private async Task<DynamicQueryResult> ExecuteFinancialBalanceQueryAsync(
             LegalQueryPlan plan,
             int userDivisionId,
@@ -212,6 +215,7 @@ namespace MVCCaseManagement.Services.AI
             // If a specific case is targeted
             if (!string.IsNullOrWhiteSpace(plan.CaseNumber) && plan.CaseYear.HasValue)
             {
+                bool isCentral = IsCentralDivision(plan, userDivisionId);
                 string sql = @"
                     SELECT TOP 1
                         c.CaseID, c.MVCNo, c.MVCYear,
@@ -227,11 +231,14 @@ namespace MVCCaseManagement.Services.AI
                     LEFT JOIN MVC_CASE_ADVERSE_DETAILS adv ON c.CaseID = adv.CaseID
                     LEFT JOIN (SELECT CaseID, MIN(PetitionerName) AS PetitionerName FROM MVC_CASE_PETITIONERS GROUP BY CaseID) p ON c.CaseID = p.CaseID
                     WHERE c.MVCNo = @MVCNo AND c.MVCYear = @MVCYear
+                      AND (@UserIsCO = 1 OR c.DivisionID = @UserDivisionID)
                     ORDER BY c.CaseID DESC;";
 
                 using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@MVCNo", plan.CaseNumber);
                 cmd.Parameters.AddWithValue("@MVCYear", plan.CaseYear.Value);
+                cmd.Parameters.AddWithValue("@UserIsCO", isCentral ? 1 : 0);
+                cmd.Parameters.AddWithValue("@UserDivisionID", userDivisionId);
 
                 using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
                 if (await reader.ReadAsync(cancellationToken))
@@ -459,12 +466,14 @@ namespace MVCCaseManagement.Services.AI
             await conn.OpenAsync(cancellationToken);
 
             // 1. Fetch Case Registration Details
+            bool isCentral = IsCentralDivision(plan, userDivisionId);
             string caseSql = @"
                 SELECT TOP 1 c.CaseID, c.MVCNo, c.MVCYear,
                        COALESCE(c.ClaimPetitionDate, c.CreatedAt, c.EntrustmentDate, c.AccidentDate) AS RegDate,
                        c.CurrentStage, c.NextHearingDate, c.CNRNumber
                 FROM MVC_CASES c
                 WHERE c.MVCNo = @No AND c.MVCYear = @Year
+                  AND (@UserIsCO = 1 OR c.DivisionID = @UserDivisionID)
                 ORDER BY c.CaseID DESC;";
 
             int caseId = 0;
@@ -475,6 +484,8 @@ namespace MVCCaseManagement.Services.AI
             {
                 cmd.Parameters.AddWithValue("@No", plan.CaseNumber);
                 cmd.Parameters.AddWithValue("@Year", plan.CaseYear.Value);
+                cmd.Parameters.AddWithValue("@UserIsCO", isCentral ? 1 : 0);
+                cmd.Parameters.AddWithValue("@UserDivisionID", userDivisionId);
                 using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
                 if (await reader.ReadAsync(cancellationToken))
                 {
@@ -578,6 +589,7 @@ namespace MVCCaseManagement.Services.AI
             using var conn = _db.GetConnection();
             await conn.OpenAsync(cancellationToken);
 
+            bool isCentral = IsCentralDivision(plan, userDivisionId);
             string caseSql = @"
                 SELECT TOP 1 
                     c.CaseID, c.MVCNo, c.MVCYear,
@@ -587,11 +599,14 @@ namespace MVCCaseManagement.Services.AI
                     COALESCE(c.DelayRemark, 'No departmental delay remarks recorded') AS DelayRemarks
                 FROM MVC_CASES c
                 WHERE c.MVCNo = @No AND c.MVCYear = @Year
+                  AND (@UserIsCO = 1 OR c.DivisionID = @UserDivisionID)
                 ORDER BY c.CaseID DESC;";
 
             using var cmd = new SqlCommand(caseSql, conn);
             cmd.Parameters.AddWithValue("@No", plan.CaseNumber ?? "0");
             cmd.Parameters.AddWithValue("@Year", plan.CaseYear ?? 2024);
+            cmd.Parameters.AddWithValue("@UserIsCO", isCentral ? 1 : 0);
+            cmd.Parameters.AddWithValue("@UserDivisionID", userDivisionId);
 
             using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
@@ -635,11 +650,13 @@ namespace MVCCaseManagement.Services.AI
             using var conn = _db.GetConnection();
             await conn.OpenAsync(cancellationToken);
 
+            bool isCentral = IsCentralDivision(plan, userDivisionId);
+
             // If two specific cases are requested for comparison, query them directly from the database
             if (!string.IsNullOrWhiteSpace(plan.CaseNumber) && !string.IsNullOrWhiteSpace(plan.SecondaryCaseNumber))
             {
-                var c1 = await FetchCaseRecordForComparisonAsync(conn, plan.CaseType ?? "MVC", plan.CaseNumber, plan.CaseYear, cancellationToken);
-                var c2 = await FetchCaseRecordForComparisonAsync(conn, plan.SecondaryCaseType ?? "MVC", plan.SecondaryCaseNumber, plan.SecondaryCaseYear, cancellationToken);
+                var c1 = await FetchCaseRecordForComparisonAsync(conn, plan.CaseType ?? "MVC", plan.CaseNumber, plan.CaseYear, isCentral, userDivisionId, cancellationToken);
+                var c2 = await FetchCaseRecordForComparisonAsync(conn, plan.SecondaryCaseType ?? "MVC", plan.SecondaryCaseNumber, plan.SecondaryCaseYear, isCentral, userDivisionId, cancellationToken);
 
                 string c1_name = $"{plan.CaseType ?? "MVC"} {plan.CaseNumber}/{(plan.CaseYear.HasValue ? plan.CaseYear.Value.ToString() : "")}".Trim();
                 string c2_name = $"{plan.SecondaryCaseType ?? "MVC"} {plan.SecondaryCaseNumber}/{(plan.SecondaryCaseYear.HasValue ? plan.SecondaryCaseYear.Value.ToString() : "")}".Trim();
@@ -720,15 +737,20 @@ namespace MVCCaseManagement.Services.AI
                 FROM MVC_CASES c
                 LEFT JOIN MVC_CASE_ADVERSE_DETAILS adv ON c.CaseID = adv.CaseID
                 WHERE (c.DisposalStatus IS NULL OR c.DisposalStatus <> 'Deleted')
+                  AND (@UserIsCO = 1 OR c.DivisionID = @UserDivisionID)
                 UNION ALL
                 SELECT 'LABOUR' AS Module, COUNT(*) AS CaseCount, 0 AS AvgClaim, 0 AS AvgAward
                 FROM LABOUR_CASES
+                WHERE (@UserIsCO = 1 OR DivisionID = @UserDivisionID)
                 UNION ALL
                 SELECT 'GRATUITY' AS Module, COUNT(*) AS CaseCount, AVG(ISNULL(OrderedAmount_CA, 0)) AS AvgClaim, AVG(ISNULL(ActualPaidAmount, 0)) AS AvgAward
-                FROM GRA_CASES;";
+                FROM GRA_CASES
+                WHERE (@UserIsCO = 1 OR DivisionCode = @UserDivisionID);";
 
             var records = new List<Dictionary<string, object>>();
             using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@UserIsCO", isCentral ? 1 : 0);
+            cmd.Parameters.AddWithValue("@UserDivisionID", userDivisionId);
             using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             sb.AppendLine("## ⚖️ Cross-Category Litigation Comparison");
@@ -772,6 +794,8 @@ namespace MVCCaseManagement.Services.AI
             string caseType,
             string caseNo,
             int? caseYear,
+            bool isCentral,
+            int userDivisionId,
             CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(caseNo)) return null;
@@ -784,11 +808,14 @@ namespace MVCCaseManagement.Services.AI
                 FROM MVC_CASES c
                 LEFT JOIN MVC_CASE_ADVERSE_DETAILS adv ON c.CaseID = adv.CaseID
                 WHERE c.MVCNo = @No " + (caseYear.HasValue ? "AND c.MVCYear = @Year " : "") + @"
+                  AND (@UserIsCO = 1 OR c.DivisionID = @UserDivisionID)
                 ORDER BY c.CaseID DESC;";
 
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@No", caseNo);
             if (caseYear.HasValue) cmd.Parameters.AddWithValue("@Year", caseYear.Value);
+            cmd.Parameters.AddWithValue("@UserIsCO", isCentral ? 1 : 0);
+            cmd.Parameters.AddWithValue("@UserDivisionID", userDivisionId);
 
             int caseId = 0;
             var dict = new Dictionary<string, string>();

@@ -84,27 +84,27 @@ namespace MVCCaseManagement.Controllers
                     {
                         conn.Open();
                         string sql = @"
-                            SELECT TOP 1 DivisionID, IsShared FROM (
+                            SELECT DISTINCT TOP 2 DivisionID, IsShared FROM (
                                 -- 1. MVC Case Adverse Details
                                 SELECT a.CaseID, ISNULL(m.DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM MVC_CASE_ADVERSE_DETAILS a
                                 INNER JOIN MVC_CASES m ON a.CaseID = m.CaseID
-                                WHERE a.GovIDProofUploadPath LIKE '%' + @fileName + '%'
-                                   OR a.TR18UploadPath LIKE '%' + @fileName + '%'
-                                   OR a.PunishmentOrderUploadPath LIKE '%' + @fileName + '%'
-                                   OR a.SecurityUploadPath LIKE '%' + @fileName + '%'
-                                   OR a.AdverseJudgmentUploadPath LIKE '%' + @fileName + '%'
-                                   OR a.DelayApplicationPath LIKE '%' + @fileName + '%'
-                                   OR a.DelayCondonedOrderPath LIKE '%' + @fileName + '%'
-                                   OR a.AgeProofUploadPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(a.GovIDProofUploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.GovIDProofUploadPath = @fileName
+                                   OR REPLACE(a.TR18UploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.TR18UploadPath = @fileName
+                                   OR REPLACE(a.PunishmentOrderUploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.PunishmentOrderUploadPath = @fileName
+                                   OR REPLACE(a.SecurityUploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.SecurityUploadPath = @fileName
+                                   OR REPLACE(a.AdverseJudgmentUploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.AdverseJudgmentUploadPath = @fileName
+                                   OR REPLACE(a.DelayApplicationPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.DelayApplicationPath = @fileName
+                                   OR REPLACE(a.DelayCondonedOrderPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.DelayCondonedOrderPath = @fileName
+                                   OR REPLACE(a.AgeProofUploadPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR a.AgeProofUploadPath = @fileName
 
                                 UNION ALL
 
                                 -- 2. MVC Direct Cases
                                 SELECT CaseID, ISNULL(DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM MVC_CASES
-                                WHERE InterimOrderFilePath LIKE '%' + @fileName + '%'
-                                   OR FavorJudgmentPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(InterimOrderFilePath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR InterimOrderFilePath = @fileName
+                                   OR REPLACE(FavorJudgmentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR FavorJudgmentPath = @fileName
 
                                 UNION ALL
 
@@ -112,37 +112,37 @@ namespace MVCCaseManagement.Controllers
                                 SELECT ap.CaseID, ISNULL(m.DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM APPEAL_DETAILS ap
                                 INNER JOIN MVC_CASES m ON ap.CaseID = m.CaseID
-                                WHERE ap.ApprovalCopyPath LIKE '%' + @fileName + '%'
-                                   OR ap.InitialActionPath1 LIKE '%' + @fileName + '%'
-                                   OR ap.InitialActionPath2 LIKE '%' + @fileName + '%'
-                                   OR ap.StayOrderPath1 LIKE '%' + @fileName + '%'
-                                   OR ap.StayOrderPath2 LIKE '%' + @fileName + '%'
-                                   OR ap.MFAJudgmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR ap.ComplianceLetterPath LIKE '%' + @fileName + '%'
-                                   OR ap.CorpMFAActionTakenPath LIKE '%' + @fileName + '%'
-                                   OR ap.ClaimantSCJudgmentPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(ap.ApprovalCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.ApprovalCopyPath = @fileName
+                                   OR REPLACE(ap.InitialActionPath1, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.InitialActionPath1 = @fileName
+                                   OR REPLACE(ap.InitialActionPath2, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.InitialActionPath2 = @fileName
+                                   OR REPLACE(ap.StayOrderPath1, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.StayOrderPath1 = @fileName
+                                   OR REPLACE(ap.StayOrderPath2, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.StayOrderPath2 = @fileName
+                                   OR REPLACE(ap.MFAJudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.MFAJudgmentCopyPath = @fileName
+                                   OR REPLACE(ap.ComplianceLetterPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.ComplianceLetterPath = @fileName
+                                   OR REPLACE(ap.CorpMFAActionTakenPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.CorpMFAActionTakenPath = @fileName
+                                   OR REPLACE(ap.ClaimantSCJudgmentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ap.ClaimantSCJudgmentPath = @fileName
 
                                 UNION ALL
 
                                 -- 4. Labour Court Cases
                                 SELECT CaseID, ISNULL(DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM LABOUR_CASES
-                                WHERE Against_PunishmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR ClaimPetitionPath LIKE '%' + @fileName + '%'
-                                   OR JudgmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR JudgmentCopyPath2 LIKE '%' + @fileName + '%'
-                                   OR LokAdalatDocumentPath LIKE '%' + @fileName + '%'
-                                   OR CO_WP_JudgmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR CO_WA_StayOrderPath LIKE '%' + @fileName + '%'
-                                   OR CO_WP_StayOrderPath LIKE '%' + @fileName + '%'
-                                   OR CO_StayComplianceFilePath LIKE '%' + @fileName + '%'
-                                   OR CO_ClosedDocumentPath LIKE '%' + @fileName + '%'
-                                   OR DE_HistorySheetPath LIKE '%' + @fileName + '%'
-                                   OR CO_Claimant_PetitionCopyPath LIKE '%' + @fileName + '%'
-                                   OR CO_Service_PetitionCopyPath LIKE '%' + @fileName + '%'
-                                   OR CO_Service_ApprovalCopyPath LIKE '%' + @fileName + '%'
-                                   OR CO_Reinstatement_StayOrderPath LIKE '%' + @fileName + '%'
-                                   OR CO_Reinstatement_ApprovalCopyPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(Against_PunishmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR Against_PunishmentCopyPath = @fileName
+                                   OR REPLACE(ClaimPetitionPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ClaimPetitionPath = @fileName
+                                   OR REPLACE(JudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR JudgmentCopyPath = @fileName
+                                   OR REPLACE(JudgmentCopyPath2, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR JudgmentCopyPath2 = @fileName
+                                   OR REPLACE(LokAdalatDocumentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR LokAdalatDocumentPath = @fileName
+                                   OR REPLACE(CO_WP_JudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_WP_JudgmentCopyPath = @fileName
+                                   OR REPLACE(CO_WA_StayOrderPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_WA_StayOrderPath = @fileName
+                                   OR REPLACE(CO_WP_StayOrderPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_WP_StayOrderPath = @fileName
+                                   OR REPLACE(CO_StayComplianceFilePath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_StayComplianceFilePath = @fileName
+                                   OR REPLACE(CO_ClosedDocumentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_ClosedDocumentPath = @fileName
+                                   OR REPLACE(DE_HistorySheetPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR DE_HistorySheetPath = @fileName
+                                   OR REPLACE(CO_Claimant_PetitionCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_Claimant_PetitionCopyPath = @fileName
+                                   OR REPLACE(CO_Service_PetitionCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_Service_PetitionCopyPath = @fileName
+                                   OR REPLACE(CO_Service_ApprovalCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_Service_ApprovalCopyPath = @fileName
+                                   OR REPLACE(CO_Reinstatement_StayOrderPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_Reinstatement_StayOrderPath = @fileName
+                                   OR REPLACE(CO_Reinstatement_ApprovalCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_Reinstatement_ApprovalCopyPath = @fileName
 
                                 UNION ALL
 
@@ -150,53 +150,53 @@ namespace MVCCaseManagement.Controllers
                                 SELECT r.CaseID, ISNULL(lc.DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM LABOUR_REINSTATED_DOCUMENTS r
                                 INNER JOIN LABOUR_CASES lc ON r.CaseID = lc.CaseID
-                                WHERE r.DocumentPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(r.DocumentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR r.DocumentPath = @fileName
 
                                 UNION ALL
 
                                 -- 5. Labour Arising Applications (Section 33-C(2))
                                 SELECT ArisingID AS CaseID, ISNULL(DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM LABOUR_ARISING_APPLICATIONS
-                                WHERE JudgmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR LokAdalatDocumentPath LIKE '%' + @fileName + '%'
-                                   OR CO_WP_JudgmentCopyPath LIKE '%' + @fileName + '%'
-                                   OR ClaimPetitionPath LIKE '%' + @fileName + '%'
-                                   OR DE_HistorySheetPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(JudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR JudgmentCopyPath = @fileName
+                                   OR REPLACE(LokAdalatDocumentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR LokAdalatDocumentPath = @fileName
+                                   OR REPLACE(CO_WP_JudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR CO_WP_JudgmentCopyPath = @fileName
+                                   OR REPLACE(ClaimPetitionPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR ClaimPetitionPath = @fileName
+                                   OR REPLACE(DE_HistorySheetPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR DE_HistorySheetPath = @fileName
 
                                 UNION ALL
 
                                 -- 6. Gratuity Claims (CA / AA)
                                 SELECT CaseID, ISNULL(DivisionCode, 0) AS DivisionID, 0 AS IsShared
                                 FROM GRA_CASES
-                                WHERE AdverseJudgmentPath LIKE '%' + @fileName + '%'
-                                   OR AppealJudgmentPath LIKE '%' + @fileName + '%'
-                                   OR InitialActionPath1 LIKE '%' + @fileName + '%'
-                                   OR InitialActionPath2 LIKE '%' + @fileName + '%'
-                                   OR StayOrderPath1 LIKE '%' + @fileName + '%'
-                                   OR StayOrderPath2 LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(AdverseJudgmentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR AdverseJudgmentPath = @fileName
+                                   OR REPLACE(AppealJudgmentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR AppealJudgmentPath = @fileName
+                                   OR REPLACE(InitialActionPath1, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR InitialActionPath1 = @fileName
+                                   OR REPLACE(InitialActionPath2, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR InitialActionPath2 = @fileName
+                                   OR REPLACE(StayOrderPath1, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR StayOrderPath1 = @fileName
+                                   OR REPLACE(StayOrderPath2, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR StayOrderPath2 = @fileName
 
                                 UNION ALL
 
                                 -- 7. Other Courts
                                 SELECT CaseID, ISNULL(DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM OTHER_CASES
-                                WHERE InterimOrderFilePath LIKE '%' + @fileName + '%'
-                                   OR FinalJudgmentFilePath LIKE '%' + @fileName + '%'
-                                   OR AppealJudgmentCopyPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(InterimOrderFilePath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR InterimOrderFilePath = @fileName
+                                   OR REPLACE(FinalJudgmentFilePath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR FinalJudgmentFilePath = @fileName
+                                   OR REPLACE(AppealJudgmentCopyPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR AppealJudgmentCopyPath = @fileName
 
                                 UNION ALL
 
                                 -- 8. Organization Judgments / Circulars (Shared Corp-Wide)
                                 SELECT JudgementID AS CaseID, 0 AS DivisionID, 1 AS IsShared
                                 FROM JUDGEMENT_REPO
-                                WHERE FilePath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(FilePath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR FilePath = @fileName
 
                                 UNION ALL
 
                                 -- 9. e-Courts Orders (Shared Corp-Wide)
                                 SELECT OrderID AS CaseID, 0 AS DivisionID, 1 AS IsShared
                                 FROM CASE_ORDERS
-                                WHERE LocalPdfPath LIKE '%' + @fileName + '%'
+                                WHERE REPLACE(LocalPdfPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR LocalPdfPath = @fileName
 
                                 UNION ALL
 
@@ -204,19 +204,40 @@ namespace MVCCaseManagement.Controllers
                                 SELECT md.CaseID, ISNULL(m.DivisionID, 0) AS DivisionID, 0 AS IsShared
                                 FROM MVC_CASE_DOCUMENTS md
                                 INNER JOIN MVC_CASES m ON md.CaseID = m.CaseID
-                                WHERE md.DocumentPath LIKE '%' + @fileName + '%'
-                            ) AS AllAttachments";
+                                WHERE REPLACE(md.DocumentPath, '\', '/') LIKE '%/' + @likeFileName ESCAPE '\' OR md.DocumentPath = @fileName
+                            ) AS AllAttachments
+                            ORDER BY IsShared ASC";
+
+                        string escapedLikeFileName = fileName
+                            .Replace("\\", "\\\\")
+                            .Replace("%", "\\%")
+                            .Replace("_", "\\_")
+                            .Replace("[", "\\[");
 
                         using (var cmd = new SqlCommand(sql, conn))
                         {
                             cmd.Parameters.Add(new SqlParameter("@fileName", System.Data.SqlDbType.NVarChar, 255) { Value = fileName });
+                            cmd.Parameters.Add(new SqlParameter("@likeFileName", System.Data.SqlDbType.NVarChar, 510) { Value = escapedLikeFileName });
                             using (var r = cmd.ExecuteReader())
                             {
-                                if (r.Read())
+                                bool first = true;
+                                while (r.Read())
                                 {
-                                    // Column 0: CaseID, Column 1: DivisionID, Column 2: IsShared
-                                    attachedCaseDivId = r.IsDBNull(1) ? 0 : Convert.ToInt32(r.GetValue(1));
-                                    isSharedDoc = !r.IsDBNull(2) && Convert.ToInt32(r.GetValue(2)) == 1;
+                                    int rowDivId = r.IsDBNull(0) ? 0 : Convert.ToInt32(r.GetValue(0));
+                                    bool rowShared = !r.IsDBNull(1) && Convert.ToInt32(r.GetValue(1)) == 1;
+                                    if (first)
+                                    {
+                                        attachedCaseDivId = rowDivId;
+                                        isSharedDoc = rowShared;
+                                        first = false;
+                                    }
+                                    else if (!rowShared && !isSharedDoc && rowDivId != attachedCaseDivId)
+                                    {
+                                        // Ambiguous ownership across multiple private divisions: fail closed
+                                        attachedCaseDivId = -1;
+                                        isSharedDoc = false;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -234,23 +255,24 @@ namespace MVCCaseManagement.Controllers
                 // Corporation-wide shared documents (precedent circulars, e-Courts cause lists) are accessible by all authenticated users
                 if (isSharedDoc
                     || decodedPath.StartsWith("judgments/", StringComparison.OrdinalIgnoreCase)
-                    || decodedPath.StartsWith("judgements/", StringComparison.OrdinalIgnoreCase)
-                    || decodedPath.StartsWith("cases/", StringComparison.OrdinalIgnoreCase))
+                    || decodedPath.StartsWith("judgements/", StringComparison.OrdinalIgnoreCase))
                 {
                     // Allowed
                 }
-                else if (attachedCaseDivId > 0 && attachedCaseDivId != userDivId)
+                else if (attachedCaseDivId <= 0 || !User.CanAccessDivision(attachedCaseDivId))
                 {
-                    _logger.LogWarning("Cross-tenant download forbidden: User Division {UserDiv} tried accessing document {FileName} (Resolved Division: {CaseDiv})", userDivId, fileName, attachedCaseDivId);
+                    _logger.LogWarning("Cross-tenant or unverified download forbidden: User Division {UserDiv} tried accessing document {FileName} (Resolved Division: {CaseDiv})", userDivId, fileName, attachedCaseDivId);
                     return Forbid();
                 }
             }
+
+            string safeHeaderFileName = fileName.Replace("\"", "").Replace("\r", "").Replace("\n", "");
 
             // 2. Locate and stream physical file: Check persistent storage vault first via IFileStorageService
             string? vaultPhysicalPath = _fileStorageService.LocatePhysicalFile(decodedPath);
             if (!string.IsNullOrEmpty(vaultPhysicalPath) && System.IO.File.Exists(vaultPhysicalPath))
             {
-                Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+                Response.Headers.Append("Content-Disposition", $"inline; filename=\"{safeHeaderFileName}\"");
                 return PhysicalFile(vaultPhysicalPath, GetContentType(vaultPhysicalPath));
             }
 
@@ -263,29 +285,32 @@ namespace MVCCaseManagement.Controllers
                 Path.Combine(_environment.WebRootPath, "uploads", fileName)
             };
 
+            string contentPrefix = canonicalContentUploads.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string webPrefix = canonicalWebUploads.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
             foreach (var candidate in candidatePaths)
             {
                 string fullCandidate = Path.GetFullPath(candidate);
-                if (fullCandidate.StartsWith(canonicalContentUploads, StringComparison.OrdinalIgnoreCase) ||
-                    fullCandidate.StartsWith(canonicalWebUploads, StringComparison.OrdinalIgnoreCase))
+                if (fullCandidate.StartsWith(contentPrefix, StringComparison.OrdinalIgnoreCase) ||
+                    fullCandidate.StartsWith(webPrefix, StringComparison.OrdinalIgnoreCase))
                 {
                     if (System.IO.File.Exists(fullCandidate))
                     {
-                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{safeHeaderFileName}\"");
                         return PhysicalFile(fullCandidate, GetContentType(fullCandidate));
                     }
                 }
             }
 
-            // Deep search inside uploads root directory only for full filenames (minimum 6 characters)
-            if (fileName.Length >= 6)
+            // Deep search inside uploads root directory only for full filenames (minimum 6 characters, no glob wildcards)
+            if (fileName.Length >= 6 && !fileName.Contains('*') && !fileName.Contains('?'))
             {
                 if (Directory.Exists(canonicalContentUploads))
                 {
                     var matchingFiles = Directory.GetFiles(canonicalContentUploads, fileName, SearchOption.AllDirectories);
                     if (matchingFiles.Length > 0 && System.IO.File.Exists(matchingFiles[0]))
                     {
-                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{safeHeaderFileName}\"");
                         return PhysicalFile(matchingFiles[0], GetContentType(matchingFiles[0]));
                     }
                 }
@@ -295,7 +320,7 @@ namespace MVCCaseManagement.Controllers
                     var matchingFiles = Directory.GetFiles(canonicalWebUploads, fileName, SearchOption.AllDirectories);
                     if (matchingFiles.Length > 0 && System.IO.File.Exists(matchingFiles[0]))
                     {
-                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+                        Response.Headers.Append("Content-Disposition", $"inline; filename=\"{safeHeaderFileName}\"");
                         return PhysicalFile(matchingFiles[0], GetContentType(matchingFiles[0]));
                     }
                 }

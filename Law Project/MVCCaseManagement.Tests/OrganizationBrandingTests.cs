@@ -169,6 +169,81 @@ namespace MVCCaseManagement.Tests
         }
 
         [Fact]
+        public async Task MasterController_UpdateOrganizationSettings_IgnoresTamperedHiddenLogoPath()
+        {
+            var mockMasterRepo = new Mock<IMasterRepository>();
+            var mockUserRepo = new Mock<IUserRepository>();
+            var mockActivityLogger = new Mock<ICaseActivityLogger>();
+            var mockOrgService = new Mock<IOrganizationSettingsService>();
+            mockOrgService.Setup(s => s.GetSettingsAsync()).ReturnsAsync(new OrganizationSettings
+            {
+                Id = 1,
+                LogoPath = "/images/branding/safe_logo.png",
+                FaviconPath = "/images/branding/safe_favicon.ico"
+            });
+
+            var mockEnv = new Mock<IWebHostEnvironment>();
+            mockEnv.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
+
+            var controller = new MasterController(
+                mockMasterRepo.Object,
+                mockUserRepo.Object,
+                mockActivityLogger.Object,
+                mockOrgService.Object,
+                mockEnv.Object);
+
+            var model = new OrganizationSettings
+            {
+                Id = 999,
+                OrganizationNameEnglish = "NWKRTC",
+                OrganizationNameKannada = "ವಾಯವ್ಯ ಕರ್ನಾಟಕ ರಸ್ತೆ ಸಾರಿಗೆ ಸಂಸ್ಥೆ",
+                OrganizationShortName = "NWKRTC",
+                LogoPath = "javascript:alert(1)",
+                FaviconPath = "../../appsettings.json"
+            };
+
+            var result = await controller.UpdateOrganizationSettings(model, null, null);
+
+            Assert.IsType<RedirectToActionResult>(result);
+            Assert.Equal(1, model.Id);
+            Assert.Equal("/images/branding/safe_logo.png", model.LogoPath);
+            Assert.Equal("/images/branding/safe_favicon.ico", model.FaviconPath);
+        }
+
+        [Fact]
+        public void OrganizationSettingsService_ResolvePhysicalLogoPath_BlocksTraversal()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "OrgSecTest_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(tempDir, "images"));
+            string defaultLogo = Path.Combine(tempDir, "images", "logo.jpg");
+            File.WriteAllBytes(defaultLogo, new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 });
+
+            try
+            {
+                var mockEnv = new Mock<IWebHostEnvironment>();
+                mockEnv.Setup(e => e.WebRootPath).Returns(tempDir);
+                var memoryCache = new MemoryCache(new MemoryCacheOptions());
+                memoryCache.Set("OrgSettings_Current_Record", new OrganizationSettings
+                {
+                    LogoPath = "../../appsettings.json"
+                });
+
+                var service = new OrganizationSettingsService(
+                    CreateDummyDbHelper(),
+                    memoryCache,
+                    mockEnv.Object,
+                    new Mock<ILogger<OrganizationSettingsService>>().Object);
+
+                string resolved = service.ResolvePhysicalLogoPath();
+                Assert.Equal(Path.GetFullPath(defaultLogo), resolved);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Fact]
         public async Task MasterController_UpdateOrganizationSettings_RejectsCorruptMagicBytes()
         {
             var mockMasterRepo = new Mock<IMasterRepository>();

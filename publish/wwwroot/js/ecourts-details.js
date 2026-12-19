@@ -5,6 +5,15 @@
 /* ────────────────────────────────────────────────────
    Utilities
 ──────────────────────────────────────────────────── */
+function _ecEscapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function setElem(id, val) {
     var el = document.getElementById(id);
     if (el && val && String(val).trim().length > 0) {
@@ -350,7 +359,7 @@ function openOrderInModal(targetUrl, title, cnr, date, caseId, orderNo) {
     var spinnerElem = document.getElementById('ecourtsOrderLoadingSpinner');
     if (spinnerElem) spinnerElem.style.display = 'block';
 
-    if (titleElem) titleElem.innerHTML = '<i class="bi bi-file-earmark-pdf text-danger me-2"></i>' + (title || 'Court Order Document');
+    if (titleElem) titleElem.innerHTML = '<i class="bi bi-file-earmark-pdf text-danger me-2"></i>' + _ecEscapeHtml(title || 'Court Order Document');
 
     function setOrReplaceParam(urlStr, paramName, paramVal) {
         if (!paramVal) return urlStr;
@@ -557,11 +566,12 @@ function refreshCaseOrdersLive(cnr, caseId, btnElement) {
                 if (iaFromLive.length > 0) renderIaFilings(iaFromLive);
             } else {
                 renderOrdersAndJudgments([]);
+                if (oJson && oJson.gatewayError) console.warn('[NAPIX] LiveOrders gateway diagnostic:', oJson.gatewayError);
                 if (container) {
-                    var errMsg = (oJson && (oJson.gatewayError || oJson.message)) 
-                        ? (oJson.gatewayError || oJson.message) 
+                    var errMsg = (oJson && oJson.message)
+                        ? oJson.message
                         : 'No live court orders or judgments returned by eCourts NAPIX API for CNR ' + activeCnr + '.';
-                    container.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> ' + errMsg + '</div>';
+                    container.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> ' + _ecEscapeHtml(errMsg) + '</div>';
                 }
             }
         })
@@ -569,7 +579,7 @@ function refreshCaseOrdersLive(cnr, caseId, btnElement) {
             console.warn('[refreshCaseOrdersLive] LiveOrders error:', err);
             renderOrdersAndJudgments([]);
             if (container) {
-                container.innerHTML = '<div class="alert alert-danger small mb-0 rounded-3"><i class="bi bi-exclamation-triangle-fill me-1"></i> Unable to reach eCourts NAPIX API: ' + (err.message || err) + '</div>';
+                container.innerHTML = '<div class="alert alert-danger small mb-0 rounded-3"><i class="bi bi-exclamation-triangle-fill me-1"></i> Unable to reach eCourts NAPIX API: ' + _ecEscapeHtml(err.message || err) + '</div>';
             }
         })
         .finally(function() {
@@ -715,22 +725,26 @@ function fetchLiveCnrDetails(cnr, caseId) {
         .then(function(json) {
             if (!json.success) {
                 var userMsg = json.message || 'No live records returned by eCourts NAPIX API.';
-                if (msgElem) msgElem.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1"></i> ' + userMsg + '</span>';
+                var gwDiag = json.gateway_status || '';
+                if (gwDiag) console.warn('[NAPIX] Gateway diagnostic:', gwDiag);
+
+                var isDcGwBlocked = gwDiag.indexOf('NAPIX_DC_GATEWAY_INVALID') !== -1 || userMsg.indexOf('Error 600') !== -1;
                 renderHearingHistory([]);
                 renderOrdersAndJudgments([]);
                 renderIaFilings([]);
                 renderProcesses([]);
-                ['live-first-date', 'live-next-date', 'live-stage', 'live-case-status', 'live-filing-date', 'live-decision-date', 'live-court-judge', 'live-pet-adv', 'live-petitioner', 'live-respondent', 'live-extra-party'].forEach(function(id) {
-                    var el = document.getElementById(id);
-                    if (el) el.innerText = '—';
-                });
                 var ordersContainer = document.getElementById('live-orders-container');
                 if (ordersContainer) {
-                    ordersContainer.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> ' + userMsg + '</div>';
+                    ordersContainer.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> ' + _ecEscapeHtml(userMsg) + '</div>';
+                    if (msgElem) {
+                        msgElem.innerHTML = '<span class="text-muted"><i class="bi bi-database-check me-1"></i> Showing saved case data</span>';
+                    }
+                } else if (msgElem) {
+                    msgElem.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1"></i> ' + _ecEscapeHtml(userMsg) + '</span>';
                 }
                 var historyContainer = document.getElementById('live-history-container');
                 if (historyContainer) {
-                    historyContainer.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> No live hearing history available from eCourts NAPIX API.</div>';
+                    historyContainer.innerHTML = '<div class="alert alert-warning small mb-0 rounded-3"><i class="bi bi-info-circle me-1"></i> ' + _ecEscapeHtml(isDcGwBlocked ? 'Live hearing history is temporarily unavailable while District Court API access is restricted (Error 600).' : 'No live hearing history available from eCourts NAPIX API.') + '</div>';
                 }
                 return;
             }
@@ -762,14 +776,14 @@ function fetchLiveCnrDetails(cnr, caseId) {
                 var badgeSpan = document.getElementById('live-cnr-badge-span');
                 if (badgeSpan) {
                     badgeSpan.className = 'badge bg-success font-monospace fs-6 px-3 py-2 shadow-sm d-inline-flex align-items-center text-nowrap';
-                    badgeSpan.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + activeCnr;
+                    badgeSpan.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + _ecEscapeHtml(activeCnr);
                 } else {
                     var badgeEl = document.getElementById('details-cnr-badge');
                     if (badgeEl) {
                         var innerBadge = badgeEl.querySelector('.badge');
                         if (innerBadge) {
                             innerBadge.className = 'badge bg-success font-monospace fs-6 px-3 py-2 shadow-sm d-inline-flex align-items-center text-nowrap';
-                            innerBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + activeCnr;
+                            innerBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + _ecEscapeHtml(activeCnr);
                         }
                     }
                 }
@@ -1694,7 +1708,7 @@ function autoLinkCnrInline(caseId, module) {
     .then(function(data) {
         if (data.success && data.cnr) {
             if (statusSpan) {
-                statusSpan.innerHTML = '<span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Linked CNR: ' + data.cnr + (data.strategy ? ' (' + data.strategy + ')' : '') + '</span>';
+                statusSpan.innerHTML = '<span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Linked CNR: ' + _ecEscapeHtml(data.cnr) + (data.strategy ? ' (' + _ecEscapeHtml(data.strategy) + ')' : '') + '</span>';
             }
             if (btn) {
                 btn.className = 'btn btn-sm btn-success rounded-pill px-3';
@@ -1705,14 +1719,14 @@ function autoLinkCnrInline(caseId, module) {
             var badgeSpan = document.getElementById('live-cnr-badge-span');
             if (badgeSpan) {
                 badgeSpan.className = 'badge bg-success font-monospace fs-6 px-3 py-2 shadow-sm d-inline-flex align-items-center text-nowrap';
-                badgeSpan.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + data.cnr;
+                badgeSpan.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + _ecEscapeHtml(data.cnr);
             } else {
                 var badgeEl = document.getElementById('details-cnr-badge');
                 if (badgeEl) {
                     var innerBadge = badgeEl.querySelector('.badge');
                     if (innerBadge) {
                         innerBadge.className = 'badge bg-success font-monospace fs-6 px-3 py-2 shadow-sm d-inline-flex align-items-center text-nowrap';
-                        innerBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + data.cnr;
+                        innerBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> CNR: ' + _ecEscapeHtml(data.cnr);
                     }
                 }
             }
@@ -1721,7 +1735,7 @@ function autoLinkCnrInline(caseId, module) {
             }, 500);
         } else {
             if (statusSpan) {
-                statusSpan.innerHTML = '<span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>' + (data.message || 'CNR could not be auto-discovered') + '</span>';
+                statusSpan.innerHTML = '<span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>' + _ecEscapeHtml(data.message || 'CNR could not be auto-discovered') + '</span>';
             }
             if (btn) {
                 btn.disabled = false;
@@ -2838,6 +2852,7 @@ function triggerOrderUpload(cnr, caseId, title) {
     var form = document.getElementById('globalOrderUploadForm');
     if (!form) {
         var formHtml = '<form id="globalOrderUploadForm" action="/ECourts/UploadOrderPdf" method="post" enctype="multipart/form-data" class="d-none">' +
+                       '<input type="hidden" name="__RequestVerificationToken" id="uploadCsrfTokenField" />' +
                        '<input type="hidden" name="cnr" id="uploadCnrField" />' +
                        '<input type="hidden" name="caseId" id="uploadCaseIdField" />' +
                        '<input type="hidden" name="title" id="uploadTitleField" />' +
@@ -2846,9 +2861,78 @@ function triggerOrderUpload(cnr, caseId, title) {
         document.body.insertAdjacentHTML('beforeend', formHtml);
         form = document.getElementById('globalOrderUploadForm');
     }
+    var tokenEl = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+    var csrfInput = document.getElementById('uploadCsrfTokenField');
+    if (csrfInput && tokenEl) csrfInput.value = tokenEl.value;
     document.getElementById('uploadCnrField').value = cnr || '';
     document.getElementById('uploadCaseIdField').value = caseId || '';
     document.getElementById('uploadTitleField').value = title || 'Court Order / Judgment Document';
     document.getElementById('globalOrderPdfInput').click();
 }
+
+// Shared Queue Sync & Poller helper across MVC and Labour detail views
+window.ecQueueManualSync = function (options) {
+    var cnr = options.cnr || '';
+    var caseId = options.caseId || 0;
+    var mod = options.module || 'MVC';
+    var msgElem = document.getElementById('live-sync-msg');
+    if (msgElem) {
+        msgElem.innerHTML = '<span class="text-primary"><span class="spinner-border spinner-border-sm me-1"></span> Queuing sync with priority...</span>';
+    }
+
+    var formData = new FormData();
+    formData.append('caseId', caseId);
+    formData.append('cnrNumber', cnr);
+    formData.append('module', mod);
+    var csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+    if (csrf && csrf.value) formData.append('__RequestVerificationToken', csrf.value);
+
+    fetch('/ECourts/QueueCaseSync', { method: 'POST', body: formData })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (!data.success) {
+                if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i> ' + _ecEscapeHtml(data.message || 'Failed to queue sync') + '</span>';
+                return;
+            }
+            if (msgElem) {
+                msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> Sync queued (' + _ecEscapeHtml(data.status) + '). Processing in background...</span>';
+            }
+
+            var attempts = 0;
+            var pollInterval = setInterval(function () {
+                attempts++;
+                if (attempts > 30) {
+                    clearInterval(pollInterval);
+                    if (msgElem) msgElem.innerHTML = '<span class="text-warning"><i class="bi bi-clock-history me-1"></i> Sync is taking longer than expected. Refresh page later.</span>';
+                    return;
+                }
+
+                fetch('/ECourts/GetQueueStatus?queueId=' + (data.queueId || 0) + '&caseId=' + caseId + '&module=' + encodeURIComponent(mod))
+                    .then(function (r) { return r.json(); })
+                    .then(function (statusData) {
+                        if (statusData.status === 'Success') {
+                            clearInterval(pollInterval);
+                            if (msgElem) {
+                                msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Synced with e-Courts Gateway!</span>';
+                            }
+                            if (typeof options.onSuccess === 'function') options.onSuccess(statusData);
+                            if (typeof fetchLiveCnrDetails === 'function') fetchLiveCnrDetails(cnr, caseId);
+                        } else if (statusData.status === 'Failed' || statusData.isRetrying) {
+                            clearInterval(pollInterval);
+                            var label = statusData.isRetrying ? 'Sync Retry Scheduled' : 'Sync Failed';
+                            var errText = statusData.error || 'e-Courts gateway error';
+                            if (msgElem) {
+                                msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> ' + label + ': ' + _ecEscapeHtml(errText) + '</span>';
+                            }
+                        } else if (msgElem) {
+                            msgElem.innerHTML = '<span class="text-info"><span class="spinner-border spinner-border-sm me-1"></span> ' + _ecEscapeHtml(statusData.status || 'Queued') + '... (Attempt ' + attempts + ')</span>';
+                        }
+                    })
+                    .catch(function () { });
+            }, 2000);
+        })
+        .catch(function () {
+            if (msgElem) msgElem.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i> Error connecting to sync queue</span>';
+        });
+};
 

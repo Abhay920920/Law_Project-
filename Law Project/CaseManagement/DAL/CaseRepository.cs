@@ -34,6 +34,121 @@ namespace MVCCaseManagement.DAL
             return conn.Query<ConnectedCaseViewModel>(query, new { VehicleNo = vehicleNo, AccidentDate = accidentDate.Date });
         }
 
+        private static void BindAdverseDetailsParameters(SqlCommand advCmd, int caseId, MVCCaseViewModel model, AdverseAwardViewModel adverseAward)
+        {
+            advCmd.Parameters.AddWithValue("@CaseID", caseId);
+            advCmd.Parameters.AddWithValue("@BusInsurance", adverseAward.BusInsuranceDetails ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsBusInsured", adverseAward.IsBusInsured);
+            advCmd.Parameters.AddWithValue("@ClaimPetitionDate", adverseAward.ClaimPetitionDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AwardDate", adverseAward.AwardDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@MannerOfAccident", adverseAward.MannerOfAccident ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@MannerOfAccidentRO", adverseAward.MannerOfAccidentRO ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ObjectionFiled", adverseAward.ObjectionFiled);
+            advCmd.Parameters.AddWithValue("@ObjectionRemarks", adverseAward.ObjectionRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@RWType", adverseAward.RWType ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@TR18Remarks", adverseAward.TR18Remarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsDeceasedInTR18", adverseAward.IsDeceasedInTR18);
+            advCmd.Parameters.AddWithValue("@TR18Path", adverseAward.TR18UploadPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsAlleged", adverseAward.IsAllegedAccident);
+            advCmd.Parameters.AddWithValue("@DoubleClaimFlag", adverseAward.DoubleClaimFlag);
+            advCmd.Parameters.AddWithValue("@DoubleClaimDetails", adverseAward.DoubleClaimDetails ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@SecurityRequired", adverseAward.SecurityRequired);
+            advCmd.Parameters.AddWithValue("@SecurityPath", adverseAward.SecurityUploadPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@GovIDPath", adverseAward.GovIDProofUploadPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@DisposedOn", adverseAward.DisposedOnDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AppliedOn", adverseAward.CopyAppliedDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@CopyRemarks", adverseAward.CertifiedCopyRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IssuedOn", adverseAward.CopyIssuedDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ReceivedOn", adverseAward.CopyReceivedDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@CopyDelivered", adverseAward.CopyDeliveredDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AwardAmount", adverseAward.AwardAmount ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@InterestRate", adverseAward.InterestRate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@VictimAge", adverseAward.VictimAge ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@Occupation", adverseAward.Occupation ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@Income", adverseAward.IncomeConsidered ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IncomePeriod", adverseAward.IncomePeriod ?? "monthly");
+            advCmd.Parameters.AddWithValue("@InjuryType", adverseAward.InjuryType ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@Injury", adverseAward.InjuryDetails ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PunishmentStatus", adverseAward.DriverPunishmentStatus ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PunishmentPath", adverseAward.PunishmentOrderUploadPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PunishmentRemarks", adverseAward.PunishmentRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@DisabilityPercentage", adverseAward.DisabilityPercentage ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@InterimAmount", adverseAward.InterimCompAmount ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@InterimDeducted", adverseAward.InterimCompDeducted);
+            advCmd.Parameters.AddWithValue("@AdvOpinion", adverseAward.AdvocateOpinion ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LOOpinion", adverseAward.LOOpinion ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@DCOpinion", adverseAward.DCOpinion ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ForwardStatus", adverseAward.ForwardingStatus ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ClosureRemarks", adverseAward.ClosureRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ClosureDate", adverseAward.ClosureDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@OutwardNo", adverseAward.OutwardNumber ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@OutwardDate", adverseAward.OutwardDate ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsCorpLiable", adverseAward.IsCorpLiable);
+            advCmd.Parameters.AddWithValue("@LiabilityPercentage", adverseAward.LiabilityPercentage ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LiabilityRemarks", adverseAward.LiabilityRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AdverseJudgmentUploadPath", adverseAward.AdverseJudgmentUploadPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@FutureProspectus", adverseAward.FutureProspectus ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@TreatedDoc", adverseAward.TreatedDocFlag);
+            advCmd.Parameters.AddWithValue("@IsSTPassenger", model.IsSTPassenger);
+            advCmd.Parameters.AddWithValue("@IsMedicalExpensesPaid", model.IsMedicalExpensesPaid);
+            advCmd.Parameters.AddWithValue("@MedicalPaidAmount", model.MedicalPaidAmount ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@MedicalPaidRemarks", model.MedicalPaidRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsARFAmountPaid", model.IsARFAmountPaid);
+            advCmd.Parameters.AddWithValue("@ARFPaidAmount", model.ARFPaidAmount ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ARFPaidRemarks", model.ARFPaidRemarks ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsDelayApplicationFiled", adverseAward.IsDelayApplicationFiled);
+            advCmd.Parameters.AddWithValue("@DelayApplicationPath", adverseAward.DelayApplicationPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsDelayCondonedAdverse", (object?)adverseAward.IsDelayCondonedAdverse ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@DelayCondonedOrderPath", adverseAward.DelayCondonedOrderPath ?? (object)DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsMedicalInsuranceClaimed", adverseAward.IsMedicalInsuranceClaimed);
+            advCmd.Parameters.AddWithValue("@IsFIRFiled", (object?)adverseAward.IsFIRFiled ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsChargeSheetFiled", (object?)adverseAward.IsChargeSheetFiled ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsBusCameraInstalled", (object?)adverseAward.IsBusCameraInstalled ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsCameraFootageProduced", (object?)adverseAward.IsCameraFootageProduced ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsPhotographProduced", (object?)adverseAward.IsPhotographProduced ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PhotographNotProducedReason", (object?)adverseAward.PhotographNotProducedReason ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PoliceSketchExhibitNo", (object?)adverseAward.PoliceSketchExhibitNo ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsPoliceSketchEnclosed", (object?)adverseAward.IsPoliceSketchEnclosed ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsEvidenceBasedOnSecurityReport", (object?)adverseAward.IsEvidenceBasedOnSecurityReport ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@SecurityReportNoEvidenceReason", (object?)adverseAward.SecurityReportNoEvidenceReason ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsImpleadingAppFiled", (object?)adverseAward.IsImpleadingAppFiled ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ImpleadingAppNotFiledReason", (object?)adverseAward.ImpleadingAppNotFiledReason ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsVictimSalaried", (object?)adverseAward.IsVictimSalaried ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsIncomeCrossVerified", (object?)adverseAward.IsIncomeCrossVerified ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@DoesIncomeTallyWithDocuments", (object?)adverseAward.DoesIncomeTallyWithDocuments ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsMedicalBillsVerified", (object?)adverseAward.IsMedicalBillsVerified ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsAmountDepositedInEP", (object?)adverseAward.IsAmountDepositedInEP ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@IsEPFiled", (object?)adverseAward.IsEPFiled ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@EPDepositedAmount", (object?)adverseAward.EPDepositedAmount ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@FutureProspectsPercentage", (object?)adverseAward.FutureProspectsPercentage ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PersonalExpensesDeduction", (object?)adverseAward.PersonalExpensesDeduction ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@Multiplier", (object?)adverseAward.Multiplier ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfDependency", (object?)adverseAward.LossOfDependency ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfConsortium", (object?)adverseAward.LossOfConsortium ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfEstate", (object?)adverseAward.LossOfEstate ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@FuneralExpenses", (object?)adverseAward.FuneralExpenses ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfLoveAffection", (object?)adverseAward.LossOfLoveAffection ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@MedicalExpenseOther", (object?)adverseAward.MedicalExpenseOther ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AgeProofPath", (object?)adverseAward.AgeProofUploadPath ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@PainSufferings", (object?)adverseAward.PainSufferings ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@ConveyanceAttendant", (object?)adverseAward.ConveyanceAttendant ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfFutureIncome", (object?)adverseAward.LossOfFutureIncome ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfIncomeLaidUp", (object?)adverseAward.LossOfIncomeLaidUp ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@LossOfAmenities", (object?)adverseAward.LossOfAmenities ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@FutureMedicalExpenses", (object?)adverseAward.FutureMedicalExpenses ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@InjuryOtherExpense", (object?)adverseAward.InjuryOtherExpense ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@EPNumber", (object?)adverseAward.EPNumber ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@EPCourt", (object?)adverseAward.EPCourt ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@EPStage", (object?)adverseAward.EPStage ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@EPNextHearingDate", (object?)adverseAward.EPNextHearingDate ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@RoundOffAmount", (object?)adverseAward.RoundOffAmount ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@AsPerECourts", (object?)adverseAward.AsPerECourts ?? DBNull.Value);
+            advCmd.Parameters.AddWithValue("@CustomCompensation",
+                (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensationHeads.Count > 0)
+                    ? (object)JsonSerializer.Serialize(adverseAward.CustomCompensationHeads)
+                    : DBNull.Value);
+        }
+
         public int SaveCase(MVCCaseViewModel model)
         {
             using (var conn = new SqlConnection(_db.GetConnectionString()))
@@ -43,24 +158,25 @@ namespace MVCCaseManagement.DAL
                 {
                     try
                     {
-                        // 0. CHECK FOR DUPLICATE CASE (CNRNumber takes priority; fallback to MVCNo+MVCYear)
+                        // 0. CHECK FOR DUPLICATE CASE with UPDLOCK+HOLDLOCK to prevent TOCTOU race inserts
                         int existingCount = 0;
+                        string trimmedMvcNo = model.MVCNo?.Trim() ?? string.Empty;
                         if (!string.IsNullOrEmpty(model.CNRNumber))
                         {
-                            string cnrDupQuery = "SELECT COUNT(*) FROM MVC_CASES WHERE CNRNumber = @CNRNumber";
+                            string cnrDupQuery = "SELECT COUNT(*) FROM MVC_CASES WITH (UPDLOCK, HOLDLOCK) WHERE CNRNumber = @CNRNumber";
                             using var cnrDupCmd = new SqlCommand(cnrDupQuery, conn, trans);
-                            cnrDupCmd.Parameters.AddWithValue("@CNRNumber", model.CNRNumber);
+                            cnrDupCmd.Parameters.AddWithValue("@CNRNumber", model.CNRNumber.Trim().ToUpperInvariant());
                             existingCount = (int)cnrDupCmd.ExecuteScalar();
                             if (existingCount > 0)
                                 throw new InvalidOperationException($"Case already exists: CNR Number {model.CNRNumber} is already registered.");
                         }
-                        else
+                        else if (!string.Equals(trimmedMvcNo, "Pending", StringComparison.OrdinalIgnoreCase))
                         {
                             string duplicateCheckQuery = @"
-                                SELECT COUNT(*) FROM MVC_CASES 
+                                SELECT COUNT(*) FROM MVC_CASES WITH (UPDLOCK, HOLDLOCK)
                                 WHERE MVCNo = @MVCNo AND MVCYear = @MVCYear";
                             using var dupCmd = new SqlCommand(duplicateCheckQuery, conn, trans);
-                            dupCmd.Parameters.AddWithValue("@MVCNo", model.MVCNo?.Trim() ?? string.Empty);
+                            dupCmd.Parameters.AddWithValue("@MVCNo", trimmedMvcNo);
                             dupCmd.Parameters.AddWithValue("@MVCYear", model.MVCYear);
                             existingCount = (int)dupCmd.ExecuteScalar();
                             if (existingCount > 0)
@@ -96,7 +212,7 @@ namespace MVCCaseManagement.DAL
                         cmd.Parameters.AddWithValue("@MACTID", model.MACTID);
                         cmd.Parameters.AddWithValue("@VehicleNo", (object?)model.VehicleNo?.Trim() ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@AccidentDate", model.AccidentDate ?? (object)DBNull.Value);
-                        cmd.Parameters.AddWithValue("@CaseType", model.CaseType);
+                        cmd.Parameters.AddWithValue("@CaseType", (object?)model.CaseType ?? "Pending");
                         cmd.Parameters.AddWithValue("@StatusID", model.StatusID);
                         cmd.Parameters.AddWithValue("@ClaimType", model.ClaimType ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@ThirdPartyFlag", model.ThirdPartyFlag);
@@ -147,9 +263,10 @@ namespace MVCCaseManagement.DAL
                         // 2. Save Petitioners
                         foreach (var pet in model.Petitioners)
                         {
+                            if (string.IsNullOrWhiteSpace(pet.PetitionerName)) continue;
                             using var petCmd = new SqlCommand("INSERT INTO MVC_CASE_PETITIONERS (CaseID, PetitionerName, Relationship) VALUES (@CaseID, @PetitionerName, @Relationship)", conn, trans);
                             petCmd.Parameters.AddWithValue("@CaseID", caseId);
-                            petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName);
+                            petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName.Trim());
                             string finalRel = pet.Relationship;
                             if (finalRel == "Others" && !string.IsNullOrEmpty(pet.RelationshipOthers))
                             {
@@ -175,9 +292,13 @@ namespace MVCCaseManagement.DAL
                         // 3. Save Connected Cases (Section E)
                         foreach (var connCase in model.ConnectedCases)
                         {
+                            if (string.IsNullOrWhiteSpace(connCase.ConnectedMVCNo) || connCase.ConnectedYear <= 0) continue;
+                            if (string.Equals(connCase.Remarks, "(Linked Parent Case)", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(connCase.Remarks, "(Same Vehicle & Accident Date)", StringComparison.OrdinalIgnoreCase))
+                                continue;
                             using var connCmd = new SqlCommand("INSERT INTO MVC_CASE_CONNECTED (CaseID, ConnectedMVCNo, ConnectedYear, Remarks, MACT, IsDoubleClaim) VALUES (@CaseID, @MVCNo, @Year, @Remarks, @MACT, @IsDoubleClaim)", conn, trans);
                             connCmd.Parameters.AddWithValue("@CaseID", caseId);
-                            connCmd.Parameters.AddWithValue("@MVCNo", connCase.ConnectedMVCNo);
+                            connCmd.Parameters.AddWithValue("@MVCNo", connCase.ConnectedMVCNo.Trim());
                             connCmd.Parameters.AddWithValue("@Year", connCase.ConnectedYear);
                             connCmd.Parameters.AddWithValue("@Remarks", connCase.Remarks ?? (object)DBNull.Value);
                             connCmd.Parameters.AddWithValue("@MACT", connCase.MACT ?? (object)DBNull.Value);
@@ -253,123 +374,7 @@ namespace MVCCaseManagement.DAL
                                     @PainSufferings, @ConveyanceAttendant, @LossOfFutureIncome, @LossOfIncomeLaidUp, @LossOfAmenities, @FutureMedicalExpenses, @InjuryOtherExpense, @CustomCompensation, @EPNumber, @EPCourt, @EPStage, @EPNextHearingDate, @RoundOffAmount, @AsPerECourts)";
 
                             using var advCmd = new SqlCommand(advQuery, conn, trans);
-                            advCmd.Parameters.AddWithValue("@CaseID", caseId);
-                            advCmd.Parameters.AddWithValue("@BusInsurance", adverseAward.BusInsuranceDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsBusInsured", adverseAward.IsBusInsured);
-                            advCmd.Parameters.AddWithValue("@ClaimPetitionDate", adverseAward.ClaimPetitionDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AwardDate", adverseAward.AwardDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MannerOfAccident", adverseAward.MannerOfAccident ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MannerOfAccidentRO", adverseAward.MannerOfAccidentRO ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ObjectionFiled", adverseAward.ObjectionFiled);
-                            advCmd.Parameters.AddWithValue("@ObjectionRemarks", adverseAward.ObjectionRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@RWType", adverseAward.RWType ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@TR18Remarks", adverseAward.TR18Remarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDeceasedInTR18", adverseAward.IsDeceasedInTR18);
-                            advCmd.Parameters.AddWithValue("@TR18Path", adverseAward.TR18UploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsAlleged", adverseAward.IsAllegedAccident);
-                            advCmd.Parameters.AddWithValue("@DoubleClaimFlag", adverseAward.DoubleClaimFlag);
-                            advCmd.Parameters.AddWithValue("@DoubleClaimDetails", adverseAward.DoubleClaimDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@SecurityRequired", adverseAward.SecurityRequired);
-                            advCmd.Parameters.AddWithValue("@SecurityPath", adverseAward.SecurityUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@GovIDPath", adverseAward.GovIDProofUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DisposedOn", adverseAward.DisposedOnDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AppliedOn", adverseAward.CopyAppliedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@CopyRemarks", adverseAward.CertifiedCopyRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IssuedOn", adverseAward.CopyIssuedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ReceivedOn", adverseAward.CopyReceivedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@CopyDelivered", adverseAward.CopyDeliveredDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AwardAmount", adverseAward.AwardAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterestRate", adverseAward.InterestRate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@VictimAge", adverseAward.VictimAge ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Occupation", adverseAward.Occupation ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Income", adverseAward.IncomeConsidered ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IncomePeriod", adverseAward.IncomePeriod ?? "monthly");
-                            advCmd.Parameters.AddWithValue("@InjuryType", adverseAward.InjuryType ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Injury", adverseAward.InjuryDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentStatus", adverseAward.DriverPunishmentStatus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentPath", adverseAward.PunishmentOrderUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentRemarks", adverseAward.PunishmentRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DisabilityPercentage", adverseAward.DisabilityPercentage ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterimAmount", adverseAward.InterimCompAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterimDeducted", adverseAward.InterimCompDeducted);
-                            advCmd.Parameters.AddWithValue("@AdvOpinion", adverseAward.AdvocateOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LOOpinion", adverseAward.LOOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DCOpinion", adverseAward.DCOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ForwardStatus", adverseAward.ForwardingStatus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ClosureRemarks", adverseAward.ClosureRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ClosureDate", adverseAward.ClosureDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@OutwardNo", adverseAward.OutwardNumber ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@OutwardDate", adverseAward.OutwardDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsCorpLiable", adverseAward.IsCorpLiable);
-                            advCmd.Parameters.AddWithValue("@LiabilityPercentage", adverseAward.LiabilityPercentage ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LiabilityRemarks", adverseAward.LiabilityRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AdverseJudgmentUploadPath", adverseAward.AdverseJudgmentUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FutureProspectus", adverseAward.FutureProspectus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@TreatedDoc", adverseAward.TreatedDocFlag);
-                            advCmd.Parameters.AddWithValue("@IsSTPassenger", model.IsSTPassenger);
-                            advCmd.Parameters.AddWithValue("@IsMedicalExpensesPaid", model.IsMedicalExpensesPaid);
-                            advCmd.Parameters.AddWithValue("@MedicalPaidAmount", model.MedicalPaidAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MedicalPaidRemarks", model.MedicalPaidRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsARFAmountPaid", model.IsARFAmountPaid);
-                            advCmd.Parameters.AddWithValue("@ARFPaidAmount", model.ARFPaidAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ARFPaidRemarks", model.ARFPaidRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDelayApplicationFiled", adverseAward.IsDelayApplicationFiled);
-                            advCmd.Parameters.AddWithValue("@DelayApplicationPath", adverseAward.DelayApplicationPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDelayCondonedAdverse", (object)adverseAward.IsDelayCondonedAdverse ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DelayCondonedOrderPath", adverseAward.DelayCondonedOrderPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsMedicalInsuranceClaimed", adverseAward.IsMedicalInsuranceClaimed);
-
-
-                            advCmd.Parameters.AddWithValue("@IsFIRFiled", (object)adverseAward.IsFIRFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsChargeSheetFiled", (object)adverseAward.IsChargeSheetFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsBusCameraInstalled", (object)adverseAward.IsBusCameraInstalled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsCameraFootageProduced", (object)adverseAward.IsCameraFootageProduced ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsPhotographProduced", (object)adverseAward.IsPhotographProduced ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PhotographNotProducedReason", (object)adverseAward.PhotographNotProducedReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PoliceSketchExhibitNo", (object)adverseAward.PoliceSketchExhibitNo ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsPoliceSketchEnclosed", (object)adverseAward.IsPoliceSketchEnclosed ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsEvidenceBasedOnSecurityReport", (object)adverseAward.IsEvidenceBasedOnSecurityReport ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@SecurityReportNoEvidenceReason", (object)adverseAward.SecurityReportNoEvidenceReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsImpleadingAppFiled", (object)adverseAward.IsImpleadingAppFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ImpleadingAppNotFiledReason", (object)adverseAward.ImpleadingAppNotFiledReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsVictimSalaried", (object)adverseAward.IsVictimSalaried ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsIncomeCrossVerified", (object)adverseAward.IsIncomeCrossVerified ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DoesIncomeTallyWithDocuments", (object)adverseAward.DoesIncomeTallyWithDocuments ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsMedicalBillsVerified", (object)adverseAward.IsMedicalBillsVerified ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsAmountDepositedInEP", (object)adverseAward.IsAmountDepositedInEP ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsEPFiled", (object)adverseAward.IsEPFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@EPDepositedAmount", (object)adverseAward.EPDepositedAmount ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FutureProspectsPercentage", (object)adverseAward.FutureProspectsPercentage ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PersonalExpensesDeduction", (object)adverseAward.PersonalExpensesDeduction ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Multiplier", (object)adverseAward.Multiplier ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfDependency", (object)adverseAward.LossOfDependency ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfConsortium", (object)adverseAward.LossOfConsortium ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfEstate", (object)adverseAward.LossOfEstate ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FuneralExpenses", (object)adverseAward.FuneralExpenses ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfLoveAffection", (object)adverseAward.LossOfLoveAffection ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@MedicalExpenseOther", (object)adverseAward.MedicalExpenseOther ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@AgeProofPath", adverseAward.AgeProofUploadPath ?? (object)DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@PainSufferings", (object)adverseAward.PainSufferings ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@ConveyanceAttendant", (object)adverseAward.ConveyanceAttendant ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfFutureIncome", (object)adverseAward.LossOfFutureIncome ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfIncomeLaidUp", (object)adverseAward.LossOfIncomeLaidUp ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfAmenities", (object)adverseAward.LossOfAmenities ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@FutureMedicalExpenses", (object)adverseAward.FutureMedicalExpenses ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@InjuryOtherExpense", (object)adverseAward.InjuryOtherExpense ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@EPNumber", (object)adverseAward.EPNumber ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@EPCourt", (object)adverseAward.EPCourt ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@EPStage", (object)adverseAward.EPStage ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@EPNextHearingDate", (object)adverseAward.EPNextHearingDate ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@RoundOffAmount", (object)adverseAward.RoundOffAmount ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@AsPerECourts", (object)adverseAward.AsPerECourts ?? DBNull.Value);
-                             
-                             if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensationHeads.Count > 0)
-                                 advCmd.Parameters.AddWithValue("@CustomCompensation", JsonSerializer.Serialize(adverseAward.CustomCompensationHeads));
-                             else
-                                 advCmd.Parameters.AddWithValue("@CustomCompensation", DBNull.Value);
-
-
-
+                            BindAdverseDetailsParameters(advCmd, caseId, model, adverseAward);
                             advCmd.ExecuteNonQuery();
 
                             if (model.DisposalResult == "Against" && model.AdverseAward != null)
@@ -415,11 +420,12 @@ namespace MVCCaseManagement.DAL
                                 {
                                     foreach (var advConn in adverseAward.ConnectedCases)
                                     {
+                                        if (string.IsNullOrWhiteSpace(advConn.ConnectedMVCNo) || advConn.ConnectedYear <= 0) continue;
                                         using var acCmd = new SqlCommand(@"INSERT INTO MVC_CASE_ADVERSE_CONNECTED 
                                             (CaseID, CaseDetails, Status, CurrentStage, AwardAmount, InterestRate, VictimAge, Occupation, IncomeConsidered, InjuryDetails) 
                                             VALUES (@CaseID, @Details, @Status, @CurrentStage, @AwardAmount, @InterestRate, @VictimAge, @Occupation, @IncomeConsidered, @InjuryDetails)", conn, trans);
                                         acCmd.Parameters.AddWithValue("@CaseID", caseId);
-                                        string details = $"{advConn.ConnectedMVCNo} / {advConn.ConnectedYear}";
+                                        string details = $"{advConn.ConnectedMVCNo.Trim()} / {advConn.ConnectedYear}";
                                         if (!string.IsNullOrEmpty(advConn.MACT)) details += $" - {advConn.MACT}";
                                         acCmd.Parameters.AddWithValue("@Details", details);
                                         acCmd.Parameters.AddWithValue("@Status", advConn.Status ?? (object)DBNull.Value);
@@ -476,7 +482,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch (Exception)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -616,13 +622,16 @@ namespace MVCCaseManagement.DAL
             model.ClaimPetitionDate = row.Table.Columns.Contains("ClaimPetitionDate") && row["ClaimPetitionDate"] != DBNull.Value ? Convert.ToDateTime(row["ClaimPetitionDate"]) : null;
             model.HasInterimOrder = row.Table.Columns.Contains("HasInterimOrder") && row["HasInterimOrder"] != DBNull.Value && (bool)row["HasInterimOrder"];
             model.InterimOrderFilePath = row.Table.Columns.Contains("InterimOrderFilePath") ? row["InterimOrderFilePath"]?.ToString() : null;
+            model.FavorJudgmentPath = row.Table.Columns.Contains("FavorJudgmentPath") ? row["FavorJudgmentPath"]?.ToString() : null;
 
             model.CreatedAt = row["CreatedAt"] != DBNull.Value ? Convert.ToDateTime(row["CreatedAt"]) : DateTime.MinValue;
+            model.RowVersion = row.Table.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null;
 
             // Transfer Fields
             model.TransferredFromDivisionID = row.Table.Columns.Contains("TransferredFromDivisionID") && row["TransferredFromDivisionID"] != DBNull.Value ? (int?)Convert.ToInt32(row["TransferredFromDivisionID"]) : null;
             model.TransferredFromDivisionName = row.Table.Columns.Contains("TransferredFromDivisionName") ? row["TransferredFromDivisionName"]?.ToString() : null;
             model.TransferDate = row.Table.Columns.Contains("TransferDate") && row["TransferDate"] != DBNull.Value ? Convert.ToDateTime(row["TransferDate"]) : null;
+            model.TransferRemarks = row.Table.Columns.Contains("TransferRemarks") ? row["TransferRemarks"]?.ToString() : null;
             model.IsTransferViewed = row.Table.Columns.Contains("IsTransferViewed") && row["IsTransferViewed"] != DBNull.Value && (bool)row["IsTransferViewed"];
 
             // 2. Fetch Petitioners
@@ -909,13 +918,14 @@ namespace MVCCaseManagement.DAL
                 DataTable pwDt = _db.ExecuteQuery(pwQuery, new[] { new SqlParameter("@CaseID", caseId) });
                 foreach(DataRow pwr in pwDt.Rows)
                 {
-                     if (pwr["Type"].ToString() == "Petitioner") model.AdverseAward.PetitionerPWNames.Add(pwr["PWName"].ToString()!);
-                     else model.AdverseAward.Doctors.Add(new DoctorEvidenceViewModel { 
+                     string pwType = pwr["Type"]?.ToString() ?? "";
+                     if (pwType == "Petitioner") model.AdverseAward.PetitionerPWNames.Add(pwr["PWName"].ToString()!);
+                     else if (pwType == "Doctor") model.AdverseAward.Doctors.Add(new DoctorEvidenceViewModel { 
                          DoctorName = pwr["PWName"].ToString()!, 
                           IsTreated = pwr["IsTreated"] != DBNull.Value && Convert.ToBoolean(pwr["IsTreated"])
                       });
                       
-                      if (pwr["Type"].ToString() == "TP_Respondent")
+                      if (pwType == "TP_Respondent")
                       {
                           model.RespondentEvidence.Add(new RespondentEvidenceViewModel { 
                               Name = pwr["PWName"].ToString()!, 
@@ -945,9 +955,9 @@ namespace MVCCaseManagement.DAL
                 foreach (DataRow acr in acDt.Rows)
                 {
                     string details = acr["CaseDetails"]?.ToString() ?? "";
-                    string[] parts = details.Split(new[] { " - " }, StringSplitOptions.None);
-                    string mvcPart = parts[0];
-                    string mactPart = parts.Length > 1 ? parts[1] : "";
+                    int sepIdx = details.IndexOf(" - ", StringComparison.Ordinal);
+                    string mvcPart = sepIdx >= 0 ? details.Substring(0, sepIdx) : details;
+                    string mactPart = sepIdx >= 0 ? details.Substring(sepIdx + 3) : "";
 
                     string[] mvcParts = mvcPart.Split('/');
 
@@ -1107,6 +1117,7 @@ namespace MVCCaseManagement.DAL
                     ClaimantMFAStage = ar.Table.Columns.Contains("ClaimantMFAStage") ? ar["ClaimantMFAStage"]?.ToString() : null,
                     ClaimantMFAStatus = ar.Table.Columns.Contains("ClaimantMFAStatus") ? ar["ClaimantMFAStatus"]?.ToString() : null,
                     ClaimantMFADecision = ar.Table.Columns.Contains("ClaimantMFADecision") ? ar["ClaimantMFADecision"]?.ToString() : null,
+                    ClaimantMFARemarks = ar.Table.Columns.Contains("ClaimantMFARemarks") ? ar["ClaimantMFARemarks"]?.ToString() : null,
                     ClaimantActionTaken = ar.Table.Columns.Contains("ClaimantActionTaken") ? ar["ClaimantActionTaken"]?.ToString() : null,
                     ClaimantApprovalNo = ar.Table.Columns.Contains("ClaimantApprovalNo") ? ar["ClaimantApprovalNo"]?.ToString() : null,
                     ClaimantApprovalDate = ar.Table.Columns.Contains("ClaimantApprovalDate") && ar["ClaimantApprovalDate"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(ar["ClaimantApprovalDate"]) : null,
@@ -1188,6 +1199,7 @@ namespace MVCCaseManagement.DAL
                             model.LinkedAppeal.ClaimantMFAYear = otherRow.Table.Columns.Contains("ClaimantMFAYear") && otherRow["ClaimantMFAYear"] != DBNull.Value ? (int?)Convert.ToInt32(otherRow["ClaimantMFAYear"]) : model.LinkedAppeal.ClaimantMFAYear;
                             model.LinkedAppeal.ClaimantMFAStatus = otherRow.Table.Columns.Contains("ClaimantMFAStatus") ? otherRow["ClaimantMFAStatus"]?.ToString() : model.LinkedAppeal.ClaimantMFAStatus;
                             model.LinkedAppeal.ClaimantMFADecision = otherRow.Table.Columns.Contains("ClaimantMFADecision") ? otherRow["ClaimantMFADecision"]?.ToString() : model.LinkedAppeal.ClaimantMFADecision;
+                            model.LinkedAppeal.ClaimantMFARemarks = otherRow.Table.Columns.Contains("ClaimantMFARemarks") ? otherRow["ClaimantMFARemarks"]?.ToString() : model.LinkedAppeal.ClaimantMFARemarks;
                             model.LinkedAppeal.ClaimantActionTaken = otherRow.Table.Columns.Contains("ClaimantActionTaken") ? otherRow["ClaimantActionTaken"]?.ToString() : model.LinkedAppeal.ClaimantActionTaken;
                             model.LinkedAppeal.ClaimantApprovalNo = otherRow.Table.Columns.Contains("ClaimantApprovalNo") ? otherRow["ClaimantApprovalNo"]?.ToString() : model.LinkedAppeal.ClaimantApprovalNo;
                             model.LinkedAppeal.ClaimantApprovalDate = otherRow.Table.Columns.Contains("ClaimantApprovalDate") && otherRow["ClaimantApprovalDate"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(otherRow["ClaimantApprovalDate"]) : model.LinkedAppeal.ClaimantApprovalDate;
@@ -1253,6 +1265,76 @@ namespace MVCCaseManagement.DAL
                 {
                     try
                     {
+                        // 0. DUPLICATE CHECK (exclude current CaseID) with UPDLOCK+HOLDLOCK
+                        string trimmedMvcNo = model.MVCNo?.Trim() ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(model.CNRNumber))
+                        {
+                            string cnrDupQuery = "SELECT COUNT(*) FROM MVC_CASES WITH (UPDLOCK, HOLDLOCK) WHERE CNRNumber = @CNRNumber AND CaseID <> @CaseID";
+                            using var cnrDupCmd = new SqlCommand(cnrDupQuery, conn, trans);
+                            cnrDupCmd.Parameters.AddWithValue("@CNRNumber", model.CNRNumber.Trim().ToUpperInvariant());
+                            cnrDupCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
+                            if ((int)cnrDupCmd.ExecuteScalar() > 0)
+                                throw new InvalidOperationException($"Cannot update: CNR Number {model.CNRNumber.Trim().ToUpperInvariant()} is already registered to another case.");
+                        }
+                        else if (!string.Equals(trimmedMvcNo, "Pending", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string dupQuery = "SELECT COUNT(*) FROM MVC_CASES WITH (UPDLOCK, HOLDLOCK) WHERE MVCNo = @MVCNo AND MVCYear = @MVCYear AND CaseID <> @CaseID";
+                            using var dupCmd = new SqlCommand(dupQuery, conn, trans);
+                            dupCmd.Parameters.AddWithValue("@MVCNo", trimmedMvcNo);
+                            dupCmd.Parameters.AddWithValue("@MVCYear", model.MVCYear);
+                            dupCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
+                            if ((int)dupCmd.ExecuteScalar() > 0)
+                                throw new InvalidOperationException($"Cannot update: MVC No {trimmedMvcNo}/{model.MVCYear} is already registered to another case.");
+                        }
+
+                        bool hasRowVersionCol = false;
+                        using (var colChk = new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.MVC_CASES', 'RowVersion') IS NOT NULL THEN 1 ELSE 0 END", conn, trans))
+                        {
+                            hasRowVersionCol = Convert.ToInt32(colChk.ExecuteScalar()) == 1;
+                        }
+
+                        byte[]? originalRowVersion = null;
+                        bool useRowVersion = false;
+                        if (hasRowVersionCol)
+                        {
+                            if (string.IsNullOrWhiteSpace(model.OriginalRowVersionToken))
+                            {
+                                throw new DBConcurrencyException("Missing concurrency RowVersion token. Please reload the page and try again so newer changes are not overwritten.");
+                            }
+                            try
+                            {
+                                originalRowVersion = Convert.FromBase64String(model.OriginalRowVersionToken.Trim());
+                            }
+                            catch (FormatException)
+                            {
+                                throw new DBConcurrencyException("Malformed concurrency RowVersion token. Please reload the page and try again.");
+                            }
+                            if (originalRowVersion.Length != 8)
+                            {
+                                throw new DBConcurrencyException("Invalid concurrency RowVersion token length. Please reload the page and try again.");
+                            }
+                            useRowVersion = true;
+                        }
+
+                        DateTime? originalModDate = null;
+                        if (!useRowVersion)
+                        {
+                            if (string.Equals(model.OriginalModifiedDateToken, "NULL", StringComparison.OrdinalIgnoreCase))
+                            {
+                                originalModDate = null;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(model.OriginalModifiedDateToken) &&
+                                DateTime.TryParse(model.OriginalModifiedDateToken, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime parsedMod))
+                            {
+                                originalModDate = parsedMod;
+                            }
+                            else
+                            {
+                                throw new System.Data.DBConcurrencyException("Missing or invalid concurrency token. Please reload the page and try again so newer changes are not overwritten.");
+                            }
+                        }
+                        bool checkConcurrency = true;
+
                         string updateQuery = @"
                             UPDATE MVC_CASES SET DivisionID = @DivisionID, MVCNo = @MVCNo, MVCYear = @MVCYear, MACTID = @MACTID,
                                 VehicleNo = @VehicleNo, AccidentDate = @AccidentDate, CaseType = @CaseType, StatusID = @StatusID,
@@ -1272,9 +1354,12 @@ namespace MVCCaseManagement.DAL
                                  IsOppositeVehicleInmate = @IsOppositeVehicleInmate,
                                  ClaimRemark = @ClaimRemark, ClaimPetitionDate = @ClaimPetitionDate,
                                  HasInterimOrder = @HasInterimOrder, InterimOrderFilePath = COALESCE(@InterimOrderFilePath, InterimOrderFilePath),
-                                 CNRNumber = @CNRNumber, EstCode = @EstCode, CaseTypeCode = @CaseTypeCode,
-                                 ModifiedDate = GETDATE()
-                             WHERE CaseID = @CaseID";
+                                 CNRNumber = @CNRNumber, EstCode = COALESCE(NULLIF(@EstCode, ''), EstCode), CaseTypeCode = COALESCE(NULLIF(@CaseTypeCode, ''), CaseTypeCode),
+                                 ModifiedDate = GETDATE(), UpdatedAt = GETDATE(), ModifiedBy = @ModifiedBy
+                             WHERE CaseID = @CaseID
+                               AND (@CheckConcurrency = 0
+                                    OR ModifiedDate = @OriginalModifiedDate
+                                    OR (ModifiedDate IS NULL AND @OriginalModifiedDate IS NULL))" + (useRowVersion ? "\n                               AND RowVersion = @OriginalRowVersion" : "");
 
                         using var cmd = new SqlCommand(updateQuery, conn, trans);
                         cmd.Parameters.AddWithValue("@DivisionID", model.DivisionID);
@@ -1283,7 +1368,7 @@ namespace MVCCaseManagement.DAL
                         cmd.Parameters.AddWithValue("@MACTID", model.MACTID);
                         cmd.Parameters.AddWithValue("@VehicleNo", (object?)model.VehicleNo?.Trim() ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@AccidentDate", model.AccidentDate ?? (object)DBNull.Value);
-                        cmd.Parameters.AddWithValue("@CaseType", model.CaseType);
+                        cmd.Parameters.AddWithValue("@CaseType", (object?)model.CaseType ?? "Pending");
                         cmd.Parameters.AddWithValue("@StatusID", model.StatusID);
                         cmd.Parameters.AddWithValue("@ClaimType", model.ClaimType ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@ThirdPartyFlag", model.ThirdPartyFlag);
@@ -1329,9 +1414,25 @@ namespace MVCCaseManagement.DAL
                         cmd.Parameters.AddWithValue("@CNRNumber", (object?)model.CNRNumber?.Trim() ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@EstCode", model.EstCode ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@CaseTypeCode", model.CaseTypeCode ?? (object)DBNull.Value);
+                        cmd.Parameters.AddWithValue("@ModifiedBy", model.ModifiedBy ?? (object)DBNull.Value);
+                        cmd.Parameters.AddWithValue("@CheckConcurrency", (checkConcurrency && !useRowVersion) ? 1 : 0);
+                        cmd.Parameters.Add(new SqlParameter("@OriginalModifiedDate", SqlDbType.DateTime) { Value = (object?)originalModDate ?? DBNull.Value });
+                        if (useRowVersion)
+                        {
+                            cmd.Parameters.Add(new SqlParameter("@OriginalRowVersion", SqlDbType.Binary, 8) { Value = originalRowVersion! });
+                        }
 
                         cmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                        cmd.ExecuteNonQuery();
+                        int rowsAffected = cmd.ExecuteNonQuery();
+                        if (rowsAffected == 0)
+                        {
+                            try { trans.Rollback(); } catch { }
+                            if (checkConcurrency)
+                            {
+                                throw new DBConcurrencyException("This case was updated by another user or e-Courts sync while you were editing. Please reload the page and try again.");
+                            }
+                            return false;
+                        }
 
                         // Update Child Tables (Delete and Re-insert only when collection is submitted)
                         if (model.Petitioners != null)
@@ -1341,9 +1442,10 @@ namespace MVCCaseManagement.DAL
                             delPetCmd.ExecuteNonQuery();
                             foreach (var pet in model.Petitioners)
                             {
+                                if (string.IsNullOrWhiteSpace(pet.PetitionerName)) continue;
                                 using var petCmd = new SqlCommand("INSERT INTO MVC_CASE_PETITIONERS (CaseID, PetitionerName, Relationship) VALUES (@CaseID, @PetitionerName, @Relationship)", conn, trans);
                                 petCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                                petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName);
+                                petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName.Trim());
                                 string finalRel = pet.Relationship;
                                 if (finalRel == "Others" && !string.IsNullOrEmpty(pet.RelationshipOthers))
                                 {
@@ -1379,9 +1481,13 @@ namespace MVCCaseManagement.DAL
                             delConnCmd.ExecuteNonQuery();
                             foreach (var connCase in model.ConnectedCases)
                             {
+                                if (string.IsNullOrWhiteSpace(connCase.ConnectedMVCNo) || connCase.ConnectedYear <= 0) continue;
+                                if (string.Equals(connCase.Remarks, "(Linked Parent Case)", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(connCase.Remarks, "(Same Vehicle & Accident Date)", StringComparison.OrdinalIgnoreCase))
+                                    continue;
                                 using var connCmd = new SqlCommand("INSERT INTO MVC_CASE_CONNECTED (CaseID, ConnectedMVCNo, ConnectedYear, Remarks, MACT, IsDoubleClaim) VALUES (@CaseID, @MVCNo, @Year, @Remarks, @MACT, @IsDoubleClaim)", conn, trans);
                                 connCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                                connCmd.Parameters.AddWithValue("@MVCNo", connCase.ConnectedMVCNo);
+                                connCmd.Parameters.AddWithValue("@MVCNo", connCase.ConnectedMVCNo.Trim());
                                 connCmd.Parameters.AddWithValue("@Year", connCase.ConnectedYear);
                                 connCmd.Parameters.AddWithValue("@Remarks", connCase.Remarks ?? (object)DBNull.Value);
                                 connCmd.Parameters.AddWithValue("@MACT", connCase.MACT ?? (object)DBNull.Value);
@@ -1443,10 +1549,58 @@ namespace MVCCaseManagement.DAL
                         if (string.IsNullOrEmpty(adverseAward.DelayCondonedOrderPath)) adverseAward.DelayCondonedOrderPath = existingDelayCond;
                         if (string.IsNullOrEmpty(adverseAward.AgeProofUploadPath)) adverseAward.AgeProofUploadPath = existingAge;
 
-                        using var delAdvDetCmd = new SqlCommand("DELETE FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID", conn, trans);
-                        delAdvDetCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                        delAdvDetCmd.ExecuteNonQuery();
-                            string advQuery = @"
+                        string advQuery = @"
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
+                            BEGIN
+                                UPDATE MVC_CASE_ADVERSE_DETAILS SET
+                                    BusInsuranceDetails = @BusInsurance, IsBusInsured = @IsBusInsured, ClaimPetitionDate = @ClaimPetitionDate,
+                                    AwardDate = @AwardDate, MannerOfAccident = @MannerOfAccident, MannerOfAccidentRO = @MannerOfAccidentRO,
+                                    ObjectionFiled = @ObjectionFiled, ObjectionRemarks = @ObjectionRemarks, RWType = @RWType,
+                                    TR18Remarks = @TR18Remarks, IsDeceasedInTR18 = @IsDeceasedInTR18, TR18UploadPath = @TR18Path,
+                                    IsAllegedAccident = @IsAlleged, AdverseDoubleClaimFlag = @DoubleClaimFlag, DoubleClaimDetails = @DoubleClaimDetails,
+                                    SecurityRequired = @SecurityRequired, SecurityUploadPath = @SecurityPath, GovIDProofUploadPath = @GovIDPath,
+                                    DisposedOnDate = @DisposedOn, CopyAppliedDate = @AppliedOn, CertifiedCopyRemarks = @CopyRemarks,
+                                    CopyIssuedDate = @IssuedOn, CopyReceivedDate = @ReceivedOn, CopyDeliveredDate = @CopyDelivered,
+                                    AwardAmount = @AwardAmount, InterestRate = @InterestRate, VictimAge = @VictimAge,
+                                    Occupation = @Occupation, IncomeConsidered = @Income, IncomePeriod = @IncomePeriod,
+                                    InjuryDetails = @Injury, DriverPunishmentStatus = @PunishmentStatus, PunishmentOrderUploadPath = @PunishmentPath,
+                                    PunishmentRemarks = @PunishmentRemarks, DisabilityPercentage = @DisabilityPercentage,
+                                    InterimCompAmount = @InterimAmount, InterimCompDeducted = @InterimDeducted,
+                                    AdvocateOpinion = @AdvOpinion, LOOpinion = @LOOpinion, DCOpinion = @DCOpinion,
+                                    ForwardingStatus = @ForwardStatus, ClosureRemarks = @ClosureRemarks, ClosureDate = @ClosureDate,
+                                    OutwardNumber = @OutwardNo, OutwardDate = @OutwardDate, IsCorpLiable = @IsCorpLiable,
+                                    LiabilityPercentage = @LiabilityPercentage, LiabilityRemarks = @LiabilityRemarks,
+                                    AdverseJudgmentUploadPath = @AdverseJudgmentUploadPath, FutureProspectus = @FutureProspectus,
+                                    InjuryType = @InjuryType, TreatedDocFlag = @TreatedDoc,
+                                    IsSTPassenger = @IsSTPassenger, IsMedicalExpensesPaid = @IsMedicalExpensesPaid,
+                                    MedicalPaidAmount = @MedicalPaidAmount, MedicalPaidRemarks = @MedicalPaidRemarks,
+                                    IsARFAmountPaid = @IsARFAmountPaid, ARFPaidAmount = @ARFPaidAmount, ARFPaidRemarks = @ARFPaidRemarks,
+                                    IsDelayApplicationFiled = @IsDelayApplicationFiled, DelayApplicationPath = @DelayApplicationPath,
+                                    IsDelayCondonedAdverse = @IsDelayCondonedAdverse, DelayCondonedOrderPath = @DelayCondonedOrderPath,
+                                    IsMedicalInsuranceClaimed = @IsMedicalInsuranceClaimed,
+                                    IsFIRFiled = @IsFIRFiled, IsChargeSheetFiled = @IsChargeSheetFiled,
+                                    IsBusCameraInstalled = @IsBusCameraInstalled, IsCameraFootageProduced = @IsCameraFootageProduced,
+                                    IsPhotographProduced = @IsPhotographProduced, PhotographNotProducedReason = @PhotographNotProducedReason,
+                                    PoliceSketchExhibitNo = @PoliceSketchExhibitNo, IsPoliceSketchEnclosed = @IsPoliceSketchEnclosed,
+                                    IsEvidenceBasedOnSecurityReport = @IsEvidenceBasedOnSecurityReport, SecurityReportNoEvidenceReason = @SecurityReportNoEvidenceReason,
+                                    IsImpleadingAppFiled = @IsImpleadingAppFiled, ImpleadingAppNotFiledReason = @ImpleadingAppNotFiledReason,
+                                    IsVictimSalaried = @IsVictimSalaried, IsIncomeCrossVerified = @IsIncomeCrossVerified,
+                                    DoesIncomeTallyWithDocuments = @DoesIncomeTallyWithDocuments, IsMedicalBillsVerified = @IsMedicalBillsVerified,
+                                    IsAmountDepositedInEP = @IsAmountDepositedInEP, IsEPFiled = @IsEPFiled, EPDepositedAmount = @EPDepositedAmount,
+                                    FutureProspectsPercentage = @FutureProspectsPercentage, PersonalExpensesDeduction = @PersonalExpensesDeduction,
+                                    Multiplier = @Multiplier, LossOfDependency = @LossOfDependency, LossOfConsortium = @LossOfConsortium,
+                                    LossOfEstate = @LossOfEstate, FuneralExpenses = @FuneralExpenses, LossOfLoveAffection = @LossOfLoveAffection,
+                                    MedicalExpenseOther = @MedicalExpenseOther, AgeProofUploadPath = @AgeProofPath,
+                                    PainSufferings = @PainSufferings, ConveyanceAttendant = @ConveyanceAttendant,
+                                    LossOfFutureIncome = @LossOfFutureIncome, LossOfIncomeLaidUp = @LossOfIncomeLaidUp,
+                                    LossOfAmenities = @LossOfAmenities, FutureMedicalExpenses = @FutureMedicalExpenses,
+                                    InjuryOtherExpense = @InjuryOtherExpense, CustomCompensation = @CustomCompensation,
+                                    EPNumber = @EPNumber, EPCourt = @EPCourt, EPStage = @EPStage,
+                                    EPNextHearingDate = @EPNextHearingDate, RoundOffAmount = @RoundOffAmount, AsPerECourts = @AsPerECourts
+                                WHERE CaseID = @CaseID;
+                            END
+                            ELSE
+                            BEGIN
                                 INSERT INTO MVC_CASE_ADVERSE_DETAILS (CaseID, BusInsuranceDetails, IsBusInsured, ClaimPetitionDate, AwardDate, MannerOfAccident, MannerOfAccidentRO,
                                     ObjectionFiled, ObjectionRemarks, RWType, TR18Remarks, IsDeceasedInTR18, TR18UploadPath, IsAllegedAccident,
                                     AdverseDoubleClaimFlag, DoubleClaimDetails, SecurityRequired, SecurityUploadPath, GovIDProofUploadPath,
@@ -1476,125 +1630,11 @@ namespace MVCCaseManagement.DAL
                                     @PoliceSketchExhibitNo, @IsPoliceSketchEnclosed, @IsEvidenceBasedOnSecurityReport, @SecurityReportNoEvidenceReason,
                                     @IsImpleadingAppFiled, @ImpleadingAppNotFiledReason, @IsVictimSalaried, @IsIncomeCrossVerified, @DoesIncomeTallyWithDocuments, @IsMedicalBillsVerified,
                                     @IsAmountDepositedInEP, @IsEPFiled, @EPDepositedAmount, @FutureProspectsPercentage, @PersonalExpensesDeduction, @Multiplier,
-                                    @LossOfDependency, @LossOfConsortium, @LossOfEstate, @FuneralExpenses, @LossOfLoveAffection, @MedicalExpenseOther, @AgeProofPath, @PainSufferings, @ConveyanceAttendant, @LossOfFutureIncome, @LossOfIncomeLaidUp, @LossOfAmenities, @FutureMedicalExpenses, @InjuryOtherExpense, @CustomCompensation, @EPNumber, @EPCourt, @EPStage, @EPNextHearingDate, @RoundOffAmount, @AsPerECourts)";
+                                    @LossOfDependency, @LossOfConsortium, @LossOfEstate, @FuneralExpenses, @LossOfLoveAffection, @MedicalExpenseOther, @AgeProofPath, @PainSufferings, @ConveyanceAttendant, @LossOfFutureIncome, @LossOfIncomeLaidUp, @LossOfAmenities, @FutureMedicalExpenses, @InjuryOtherExpense, @CustomCompensation, @EPNumber, @EPCourt, @EPStage, @EPNextHearingDate, @RoundOffAmount, @AsPerECourts);
+                            END";
 
                             using var advCmd = new SqlCommand(advQuery, conn, trans);
-                            advCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                            advCmd.Parameters.AddWithValue("@BusInsurance", adverseAward.BusInsuranceDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsBusInsured", adverseAward.IsBusInsured);
-                            advCmd.Parameters.AddWithValue("@ClaimPetitionDate", adverseAward.ClaimPetitionDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AwardDate", adverseAward.AwardDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MannerOfAccident", adverseAward.MannerOfAccident ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MannerOfAccidentRO", adverseAward.MannerOfAccidentRO ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ObjectionFiled", adverseAward.ObjectionFiled);
-                            advCmd.Parameters.AddWithValue("@ObjectionRemarks", adverseAward.ObjectionRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@RWType", adverseAward.RWType ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@TR18Remarks", adverseAward.TR18Remarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDeceasedInTR18", adverseAward.IsDeceasedInTR18);
-                            advCmd.Parameters.AddWithValue("@TR18Path", adverseAward.TR18UploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsAlleged", adverseAward.IsAllegedAccident);
-                            advCmd.Parameters.AddWithValue("@DoubleClaimFlag", adverseAward.DoubleClaimFlag);
-                            advCmd.Parameters.AddWithValue("@DoubleClaimDetails", adverseAward.DoubleClaimDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@SecurityRequired", adverseAward.SecurityRequired);
-                            advCmd.Parameters.AddWithValue("@SecurityPath", adverseAward.SecurityUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@GovIDPath", adverseAward.GovIDProofUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DisposedOn", adverseAward.DisposedOnDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AppliedOn", adverseAward.CopyAppliedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@CopyRemarks", adverseAward.CertifiedCopyRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IssuedOn", adverseAward.CopyIssuedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ReceivedOn", adverseAward.CopyReceivedDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@CopyDelivered", adverseAward.CopyDeliveredDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AwardAmount", adverseAward.AwardAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterestRate", adverseAward.InterestRate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@VictimAge", adverseAward.VictimAge ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Occupation", adverseAward.Occupation ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Income", adverseAward.IncomeConsidered ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IncomePeriod", adverseAward.IncomePeriod ?? "monthly");
-                            advCmd.Parameters.AddWithValue("@InjuryType", adverseAward.InjuryType ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Injury", adverseAward.InjuryDetails ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentStatus", adverseAward.DriverPunishmentStatus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentPath", adverseAward.PunishmentOrderUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PunishmentRemarks", adverseAward.PunishmentRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DisabilityPercentage", adverseAward.DisabilityPercentage ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterimAmount", adverseAward.InterimCompAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@InterimDeducted", adverseAward.InterimCompDeducted);
-                            advCmd.Parameters.AddWithValue("@AdvOpinion", adverseAward.AdvocateOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LOOpinion", adverseAward.LOOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DCOpinion", adverseAward.DCOpinion ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ForwardStatus", adverseAward.ForwardingStatus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ClosureRemarks", adverseAward.ClosureRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ClosureDate", adverseAward.ClosureDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@OutwardNo", adverseAward.OutwardNumber ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@OutwardDate", adverseAward.OutwardDate ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsCorpLiable", adverseAward.IsCorpLiable);
-                            advCmd.Parameters.AddWithValue("@LiabilityPercentage", adverseAward.LiabilityPercentage ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LiabilityRemarks", adverseAward.LiabilityRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@AdverseJudgmentUploadPath", adverseAward.AdverseJudgmentUploadPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FutureProspectus", adverseAward.FutureProspectus ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@TreatedDoc", adverseAward.TreatedDocFlag);
-
-                            advCmd.Parameters.AddWithValue("@IsSTPassenger", model.IsSTPassenger);
-                            advCmd.Parameters.AddWithValue("@IsMedicalExpensesPaid", model.IsMedicalExpensesPaid);
-                            advCmd.Parameters.AddWithValue("@MedicalPaidAmount", model.MedicalPaidAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@MedicalPaidRemarks", model.MedicalPaidRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsARFAmountPaid", model.IsARFAmountPaid);
-                            advCmd.Parameters.AddWithValue("@ARFPaidAmount", model.ARFPaidAmount ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ARFPaidRemarks", model.ARFPaidRemarks ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDelayApplicationFiled", adverseAward.IsDelayApplicationFiled);
-                            advCmd.Parameters.AddWithValue("@DelayApplicationPath", adverseAward.DelayApplicationPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsDelayCondonedAdverse", (object)adverseAward.IsDelayCondonedAdverse ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DelayCondonedOrderPath", adverseAward.DelayCondonedOrderPath ?? (object)DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsMedicalInsuranceClaimed", adverseAward.IsMedicalInsuranceClaimed);
-
-
-                            advCmd.Parameters.AddWithValue("@IsFIRFiled", (object)adverseAward.IsFIRFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsChargeSheetFiled", (object)adverseAward.IsChargeSheetFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsBusCameraInstalled", (object)adverseAward.IsBusCameraInstalled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsCameraFootageProduced", (object)adverseAward.IsCameraFootageProduced ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsPhotographProduced", (object)adverseAward.IsPhotographProduced ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PhotographNotProducedReason", (object)adverseAward.PhotographNotProducedReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PoliceSketchExhibitNo", (object)adverseAward.PoliceSketchExhibitNo ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsPoliceSketchEnclosed", (object)adverseAward.IsPoliceSketchEnclosed ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsEvidenceBasedOnSecurityReport", (object)adverseAward.IsEvidenceBasedOnSecurityReport ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@SecurityReportNoEvidenceReason", (object)adverseAward.SecurityReportNoEvidenceReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsImpleadingAppFiled", (object)adverseAward.IsImpleadingAppFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@ImpleadingAppNotFiledReason", (object)adverseAward.ImpleadingAppNotFiledReason ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsVictimSalaried", (object)adverseAward.IsVictimSalaried ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsIncomeCrossVerified", (object)adverseAward.IsIncomeCrossVerified ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@DoesIncomeTallyWithDocuments", (object)adverseAward.DoesIncomeTallyWithDocuments ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsMedicalBillsVerified", (object)adverseAward.IsMedicalBillsVerified ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsAmountDepositedInEP", (object)adverseAward.IsAmountDepositedInEP ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@IsEPFiled", (object)adverseAward.IsEPFiled ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@EPDepositedAmount", (object)adverseAward.EPDepositedAmount ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FutureProspectsPercentage", (object)adverseAward.FutureProspectsPercentage ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@PersonalExpensesDeduction", (object)adverseAward.PersonalExpensesDeduction ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@Multiplier", (object)adverseAward.Multiplier ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfDependency", (object)adverseAward.LossOfDependency ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfConsortium", (object)adverseAward.LossOfConsortium ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfEstate", (object)adverseAward.LossOfEstate ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@FuneralExpenses", (object)adverseAward.FuneralExpenses ?? DBNull.Value);
-                            advCmd.Parameters.AddWithValue("@LossOfLoveAffection", (object)adverseAward.LossOfLoveAffection ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@MedicalExpenseOther", (object)adverseAward.MedicalExpenseOther ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@AgeProofPath", (object)adverseAward.AgeProofUploadPath ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@PainSufferings", (object)adverseAward.PainSufferings ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@ConveyanceAttendant", (object)adverseAward.ConveyanceAttendant ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfFutureIncome", (object)adverseAward.LossOfFutureIncome ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfIncomeLaidUp", (object)adverseAward.LossOfIncomeLaidUp ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@LossOfAmenities", (object)adverseAward.LossOfAmenities ?? DBNull.Value);
-                             advCmd.Parameters.AddWithValue("@FutureMedicalExpenses", (object)adverseAward.FutureMedicalExpenses ?? DBNull.Value);
-                              advCmd.Parameters.AddWithValue("@InjuryOtherExpense", (object)adverseAward.InjuryOtherExpense ?? DBNull.Value);
-                              advCmd.Parameters.AddWithValue("@EPNumber", (object)adverseAward.EPNumber ?? DBNull.Value);
-                              advCmd.Parameters.AddWithValue("@EPCourt", (object)adverseAward.EPCourt ?? DBNull.Value);
-                              advCmd.Parameters.AddWithValue("@EPStage", (object)adverseAward.EPStage ?? DBNull.Value);
-                              advCmd.Parameters.AddWithValue("@EPNextHearingDate", (object)adverseAward.EPNextHearingDate ?? DBNull.Value);
-                               advCmd.Parameters.AddWithValue("@RoundOffAmount", (object)adverseAward.RoundOffAmount ?? DBNull.Value);
-                               advCmd.Parameters.AddWithValue("@AsPerECourts", (object)adverseAward.AsPerECourts ?? DBNull.Value);
-if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensationHeads.Count > 0)
-                                 advCmd.Parameters.AddWithValue("@CustomCompensation", JsonSerializer.Serialize(adverseAward.CustomCompensationHeads));
-                             else
-                                 advCmd.Parameters.AddWithValue("@CustomCompensation", DBNull.Value);
-
-
+                            BindAdverseDetailsParameters(advCmd, model.CaseID, model, adverseAward);
                             advCmd.ExecuteNonQuery();
 
                             if (model.DisposalResult == "Against" && model.AdverseAward != null)
@@ -1647,11 +1687,12 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 {
                                     foreach (var advConn in adverseAward.ConnectedCases)
                                     {
+                                        if (string.IsNullOrWhiteSpace(advConn.ConnectedMVCNo) || advConn.ConnectedYear <= 0) continue;
                                         using var acCmd = new SqlCommand(@"INSERT INTO MVC_CASE_ADVERSE_CONNECTED 
                                             (CaseID, CaseDetails, Status, CurrentStage, AwardAmount, InterestRate, VictimAge, Occupation, IncomeConsidered, InjuryDetails) 
                                             VALUES (@CaseID, @Details, @Status, @CurrentStage, @AwardAmount, @InterestRate, @VictimAge, @Occupation, @IncomeConsidered, @InjuryDetails)", conn, trans);
                                         acCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                                        string details = $"{advConn.ConnectedMVCNo} / {advConn.ConnectedYear}";
+                                        string details = $"{advConn.ConnectedMVCNo.Trim()} / {advConn.ConnectedYear}";
                                         if (!string.IsNullOrEmpty(advConn.MACT)) details += $" - {advConn.MACT}";
                                         acCmd.Parameters.AddWithValue("@Details", details);
                                         acCmd.Parameters.AddWithValue("@Status", advConn.Status ?? (object)DBNull.Value);
@@ -1669,8 +1710,8 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 }
                             }
 
-                            // Enclosed Documents (only synchronize if collection is provided)
-                            if (model.AdverseAward?.EnclosedDocuments != null)
+                            // Enclosed Documents (only synchronize when adverse workflow is active and collection is provided)
+                            if (model.DisposalResult == "Against" && model.AdverseAward?.EnclosedDocuments != null)
                             {
                                 using var delDocsCmd = new SqlCommand("DELETE FROM MVC_CASE_ADVERSE_DOCS WHERE CaseID = @CaseID", conn, trans);
                                 delDocsCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
@@ -1689,8 +1730,10 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 }
                             }
 
-                            // Re-insert Third Party Evidence
-                            if (model.ThirdPartyFlag)
+                            // Re-insert Third Party Evidence only when actually supplied (prevents wiping TP_* rows when Edit view omits them)
+                            bool hasTpResp = model.RespondentEvidence != null && model.RespondentEvidence.Any(e => !string.IsNullOrWhiteSpace(e.Name));
+                            bool hasTpCorp = model.CorpEvidence != null && model.CorpEvidence.Any(e => !string.IsNullOrWhiteSpace(e.Name));
+                            if (model.ThirdPartyFlag && (hasTpResp || hasTpCorp))
                             {
                                 using var delTPEvCmd = new SqlCommand("DELETE FROM MVC_CASE_ADVERSE_PW WHERE CaseID = @CaseID AND Type LIKE 'TP_%'", conn, trans);
                                 delTPEvCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
@@ -1729,7 +1772,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                         trans.Commit();
                         return true;
                     }
-                    catch { trans.Rollback(); throw; }
+                    catch { try { trans.Rollback(); } catch { } throw; }
                 }
             }
         }
@@ -1869,7 +1912,9 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 if (!string.IsNullOrEmpty(status) && status != "all")
                 {
                     if (status == "Pending")
-                        query += " AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending')";
+                        query += " AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
+                    else if (status == "PendingCorp")
+                        query += " AND (c.ThirdPartyFlag = 0 OR c.ThirdPartyFlag IS NULL) AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
                     else if (status == "SentToCO" || status == "SentToCO_All")
                     {
                         query += " AND adv.ForwardingStatus = 'Sent to Central Office'";
@@ -1916,11 +1961,11 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                     else if (status == "CriticalDelays")
                         query += " AND c.NextHearingDate < CAST(GETDATE() AS DATE) AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
                     else if (status == "ComplianceDue")
-                        query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.FinalComplianceDate >= CAST(GETDATE() AS DATE) AND a.FinalComplianceDate <= DATEADD(day, 7, CAST(GETDATE() AS DATE)))";
+                        query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.FinalComplianceDate >= CAST(GETDATE() AS DATE) AND a.FinalComplianceDate <= DATEADD(day, 15, CAST(GETDATE() AS DATE)))";
                     else
                         query += " AND c.DisposalResult = @Status";
                     
-                    if (status != "Decided" && status != "Pending" && status != "SentToCO" && status != "Favor" && status != "Against" 
+                    if (status != "Decided" && status != "Pending" && status != "PendingCorp" && status != "SentToCO" && status != "Favor" && status != "Against" 
                         && status != "PendingDecision" && status != "PendingAtCA" && status != "SLPPending" && status != "MFAPending" && status != "CompliancePending" && status != "NoAction" && status != "SentToCO_All"
                         && status != "AwardsToday" && status != "CriticalDelays" && status != "ComplianceDue") 
                          paramsList.Add(new SqlParameter("@Status", status));
@@ -2083,7 +2128,9 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
             if (!string.IsNullOrEmpty(status) && status != "all")
             {
                 if (status == "Pending")
-                    query += " AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending')";
+                    query += " AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
+                else if (status == "PendingCorp")
+                    query += " AND (c.ThirdPartyFlag = 0 OR c.ThirdPartyFlag IS NULL) AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
                 else if (status == "SentToCO" || status == "SentToCO_All")
                 {
                     query += " AND adv.ForwardingStatus = 'Sent to Central Office'";
@@ -2108,7 +2155,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 else if (status == "PendingAtCA")
                     query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND (UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%COMPETENT%AUTHORITY%' OR UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%AT%CA%'))";
                 else if (status == "SLPPending")
-                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND ((a.CorpSCStatus LIKE '%Pending%' AND a.CorpSCNumber IS NOT NULL AND a.CorpSCNumber != '') OR (a.ClaimantSCStatus LIKE '%Pending%' AND a.ClaimantSCNumber IS NOT NULL AND a.ClaimantSCNumber != '')))";
+                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND ((a.CorpSCStatus LIKE '%Pending%' AND NULLIF(LTRIM(RTRIM(a.CorpSCNumber)), '') IS NOT NULL) OR (a.ClaimantSCStatus LIKE '%Pending%' AND NULLIF(LTRIM(RTRIM(a.ClaimantSCNumber)), '') IS NOT NULL)))";
                 else if (status == "MFAPending")
                 {
                     query += @" AND EXISTS (
@@ -2122,19 +2169,19 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                     )";
                 }
                 else if (status == "CompliancePending")
-                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.InitialAction IS NOT NULL AND a.InitialAction != '' AND UPPER(LTRIM(RTRIM(a.InitialAction))) NOT LIKE '%PENDING%COMPETENT%AUTHORITY%' AND UPPER(LTRIM(RTRIM(a.InitialAction))) NOT LIKE '%PENDING%DECISION%')";
+                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.InitialAction IS NOT NULL AND a.InitialAction != '' AND UPPER(LTRIM(RTRIM(a.InitialAction))) NOT LIKE '%PENDING%COMPETENT%AUTHORITY%' AND UPPER(LTRIM(RTRIM(a.InitialAction))) NOT LIKE '%PENDING%DECISION%' AND (a.FinalComplianceStatus IS NULL OR a.FinalComplianceStatus != 'Complied'))";
                 else if (status == "NoAction")
-                    query += " AND adv.ForwardingStatus IS NOT NULL AND adv.ForwardingStatus = 'Sent to Central Office' AND NOT EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND (a.InitialAction IS NOT NULL AND a.InitialAction != ''))";
+                    query += " AND adv.ForwardingStatus IS NOT NULL AND adv.ForwardingStatus = 'Sent to Central Office' AND NOT EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND (NULLIF(LTRIM(RTRIM(a.InitialAction)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.CorpMFANumber)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.ClaimantMFANumber)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.CrossMFANumber)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.CorpSCNumber)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.ClaimantSCNumber)), '') IS NOT NULL OR a.IsPendingForFiling = 1 OR a.StayGranted = 1 OR a.IsClaimantSCPending = 1))";
                 else if (status == "AwardsToday")
                     query += " AND CAST(adv.AwardDate AS DATE) = CAST(GETDATE() AS DATE)";
                 else if (status == "CriticalDelays")
                     query += " AND c.NextHearingDate < CAST(GETDATE() AS DATE) AND (c.DisposalResult IS NULL OR c.DisposalResult = 'Pending' OR c.DisposalResult = '')";
                 else if (status == "ComplianceDue")
-                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.FinalComplianceDate >= CAST(GETDATE() AS DATE) AND a.FinalComplianceDate <= DATEADD(day, 7, CAST(GETDATE() AS DATE)))";
+                    query += " AND EXISTS (SELECT 1 FROM APPEAL_DETAILS a WHERE a.CaseID = c.CaseID AND a.FinalComplianceDate >= CAST(GETDATE() AS DATE) AND a.FinalComplianceDate <= DATEADD(day, 15, CAST(GETDATE() AS DATE)))";
                 else
                     query += " AND c.DisposalResult = @Status";
 
-                if (status != "Decided" && status != "Pending" && status != "SentToCO" && status != "Favor" && status != "Against" 
+                if (status != "Decided" && status != "Pending" && status != "PendingCorp" && status != "SentToCO" && status != "Favor" && status != "Against" 
                     && status != "PendingDecision" && status != "PendingAtCA" && status != "SLPPending" && status != "MFAPending" && status != "CompliancePending" && status != "NoAction" && status != "SentToCO_All"
                     && status != "AwardsToday" && status != "CriticalDelays" && status != "ComplianceDue") 
                      paramsList.Add(new SqlParameter("@Status", status));
@@ -2154,12 +2201,9 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 
                 // 1. Fetch Global Summary Stats (Aggregating MVC, Labour, and Gratuity)
                 string summaryQuery = @"
-
-                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                     SELECT 
-                        (SELECT COUNT(*) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE ((a.CorpMFAStatus LIKE '%Pending%' OR a.CorpMFAStatus IS NULL OR a.CorpMFAStatus = '' OR a.IsPendingForFiling = 1) AND (a.CorpMFANumber IS NOT NULL AND a.CorpMFANumber != '' OR a.IsPendingForFiling = 1 OR UPPER(LTRIM(RTRIM(a.InitialAction))) = 'APPEAL')) AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS CorpMFAPendingCount,
-                        (SELECT COUNT(*) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (a.ClaimantMFANumber IS NOT NULL AND a.ClaimantMFANumber != '') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS ClaimantMFAPendingCount,
+                        (SELECT COUNT(DISTINCT mc.CaseID) FROM MVC_CASES mc JOIN APPEAL_DETAILS a ON (a.CaseID = mc.CaseID OR (NULLIF(LTRIM(RTRIM(a.ClaimantMVCNumber)), '') IS NOT NULL AND a.ClaimantMVCNumber = mc.MVCNo AND a.ClaimantMVCYear = mc.MVCYear)) WHERE ((a.CorpMFAStatus LIKE '%Pending%' OR a.CorpMFAStatus IS NULL OR a.CorpMFAStatus = '' OR a.CorpMFAStatus NOT LIKE '%Disposed%') AND (NULLIF(LTRIM(RTRIM(a.CorpMFANumber)), '') IS NOT NULL OR a.IsPendingForFiling = 1 OR UPPER(LTRIM(RTRIM(a.InitialAction))) = 'APPEAL')) AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS CorpMFAPendingCount,
+                        (SELECT COUNT(DISTINCT mc.CaseID) FROM MVC_CASES mc JOIN APPEAL_DETAILS a ON (a.CaseID = mc.CaseID OR (NULLIF(LTRIM(RTRIM(a.ClaimantMVCNumber)), '') IS NOT NULL AND a.ClaimantMVCNumber = mc.MVCNo AND a.ClaimantMVCYear = mc.MVCYear)) WHERE (NULLIF(LTRIM(RTRIM(a.ClaimantMFANumber)), '') IS NOT NULL AND (a.ClaimantMFAStatus LIKE '%Pending%' OR a.ClaimantMFAStatus IS NULL OR a.ClaimantMFAStatus = '' OR a.ClaimantMFAStatus NOT LIKE '%Disposed%')) AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS ClaimantMFAPendingCount,
 
                         (SELECT COUNT(*) FROM MVC_CASES WHERE (@DivisionID = 0 OR @DivisionID = 5 OR DivisionID = @DivisionID)) AS TotalCases,
 
@@ -2273,9 +2317,11 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                         ) AS CriticalDelaysMissingDate,
 
                         -- 9. MISC STATS
-                        (SELECT COUNT(*) FROM MVC_CASE_ADVERSE_DETAILS ad JOIN MVC_CASES mc ON ad.CaseID = mc.CaseID 
+                        (SELECT COUNT(DISTINCT mc.CaseID) FROM MVC_CASE_ADVERSE_DETAILS ad JOIN MVC_CASES mc ON ad.CaseID = mc.CaseID 
+                         LEFT JOIN CASE_VIEW_TRACKING vt ON mc.CaseID = vt.CaseID
                          WHERE ad.ForwardingStatus = 'Sent to Central Office' 
                          AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)
+                         AND ((@DivisionID <> 0 AND @DivisionID <> 5) OR vt.ViewID IS NULL)
                          AND NOT EXISTS (
                              SELECT 1 FROM APPEAL_DETAILS a 
                              WHERE (a.CaseID = mc.CaseID OR (NULLIF(LTRIM(RTRIM(a.ClaimantMVCNumber)), '') IS NOT NULL AND a.ClaimantMVCNumber = mc.MVCNo AND a.ClaimantMVCYear = mc.MVCYear))
@@ -2294,9 +2340,9 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                         (SELECT COUNT(*) FROM LABOUR_CASES WHERE (@DivisionID = 0 OR @DivisionID = 5 OR DivisionID = @DivisionID)) AS LabourCount,
                         (SELECT COUNT(*) FROM GRA_CASES WHERE (@DivisionID = 0 OR @DivisionID = 5 OR DivisionCode = @DivisionID)) AS GratuityCount,
 
-                        (SELECT COUNT(*) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%COMPETENT%AUTHORITY%' OR UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%AT%CA%') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS PendingCACount,
+                        (SELECT COUNT(DISTINCT mc.CaseID) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%COMPETENT%AUTHORITY%' OR UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%AT%CA%') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS PendingCACount,
  
-                        (SELECT COUNT(*) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%DECISION%' OR UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%FOR%ACTION%') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS PendingDecisionCount,
+                        (SELECT COUNT(DISTINCT mc.CaseID) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%DECISION%' OR UPPER(LTRIM(RTRIM(a.InitialAction))) LIKE '%PENDING%FOR%ACTION%') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS PendingDecisionCount,
 
                         (SELECT COUNT(*) FROM APPEAL_DETAILS a JOIN MVC_CASES mc ON a.CaseID = mc.CaseID WHERE (a.InitialAction = 'Appeal' OR a.InitialAction = 'APPEAL') AND (@DivisionID = 0 OR @DivisionID = 5 OR mc.DivisionID = @DivisionID)) AS AppealCount,
 
@@ -2368,22 +2414,37 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 // 2.1 Fetch Additional Central Office Stats (SLP, MFA, No Action)
                 if (divisionId == 0 || divisionId == 5)
                 {
-                    // SLP Pending
-                    string slpQuery = "SELECT COUNT(*) FROM APPEAL_DETAILS WITH (NOLOCK) WHERE ((CorpSCStatus LIKE '%Pending%' AND CorpSCNumber IS NOT NULL AND CorpSCNumber != '') OR (ClaimantSCStatus LIKE '%Pending%' AND ClaimantSCNumber IS NOT NULL AND ClaimantSCNumber != ''))";
-                    stats.SLPPendingCount = (int)_db.ExecuteScalar(slpQuery, null)!;
+                    // SLP Pending (matches GetAllCases/GetTotalCaseCount DISTINCT CaseID semantics)
+                    string slpQuery = @"
+                        SELECT COUNT(DISTINCT mc.CaseID)
+                        FROM MVC_CASES mc
+                        JOIN APPEAL_DETAILS a ON mc.CaseID = a.CaseID
+                        WHERE ((a.CorpSCStatus LIKE '%Pending%' AND NULLIF(LTRIM(RTRIM(a.CorpSCNumber)), '') IS NOT NULL)
+                            OR (a.ClaimantSCStatus LIKE '%Pending%' AND NULLIF(LTRIM(RTRIM(a.ClaimantSCNumber)), '') IS NOT NULL))";
+                    stats.SLPPendingCount = Convert.ToInt32(_db.ExecuteScalar(slpQuery, null) ?? 0);
 
-                    // MFA Pending (Redundant as added above, but keeping for compatibility)
-                    // ... 
-                    // No Action Taken (Sent to CO but no Initial Action)
-
-                    // No Action Taken (Sent to CO but no Initial Action)
+                    // No Action Taken (matches GetAllCases/GetTotalCaseCount exact NOT EXISTS semantics)
                     string noActionQuery = @"
-                        SELECT COUNT(*) 
-                        FROM MVC_CASE_ADVERSE_DETAILS ad WITH (NOLOCK) 
-                        LEFT JOIN APPEAL_DETAILS apel WITH (NOLOCK) ON ad.CaseID = apel.CaseID 
-                        WHERE ad.ForwardingStatus = 'Sent to Central Office' 
-                        AND (apel.InitialAction IS NULL OR apel.InitialAction = '')";
-                    stats.NoActionTakenCount = (int)_db.ExecuteScalar(noActionQuery, null)!;
+                        SELECT COUNT(DISTINCT mc.CaseID)
+                        FROM MVC_CASES mc
+                        JOIN MVC_CASE_ADVERSE_DETAILS ad ON mc.CaseID = ad.CaseID
+                        WHERE ad.ForwardingStatus = 'Sent to Central Office'
+                        AND NOT EXISTS (
+                            SELECT 1 FROM APPEAL_DETAILS a
+                            WHERE a.CaseID = mc.CaseID
+                            AND (
+                                NULLIF(LTRIM(RTRIM(a.InitialAction)), '') IS NOT NULL
+                                OR NULLIF(LTRIM(RTRIM(a.CorpMFANumber)), '') IS NOT NULL
+                                OR NULLIF(LTRIM(RTRIM(a.ClaimantMFANumber)), '') IS NOT NULL
+                                OR NULLIF(LTRIM(RTRIM(a.CrossMFANumber)), '') IS NOT NULL
+                                OR NULLIF(LTRIM(RTRIM(a.CorpSCNumber)), '') IS NOT NULL
+                                OR NULLIF(LTRIM(RTRIM(a.ClaimantSCNumber)), '') IS NOT NULL
+                                OR a.IsPendingForFiling = 1
+                                OR a.StayGranted = 1
+                                OR a.IsClaimantSCPending = 1
+                            )
+                        )";
+                    stats.NoActionTakenCount = Convert.ToInt32(_db.ExecuteScalar(noActionQuery, null) ?? 0);
                 }
 
                 // 3. Fetch Recent Cases
@@ -2525,8 +2586,8 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 c.CaseID, c.MVCNo, c.MACTID, m.MACTName, c.DisposalResult, c.CreatedAt, c.NextHearingDate
                             FROM MVC_CASES c WITH (NOLOCK)
                             JOIN MACT_MASTER m ON c.MACTID = m.MACTID
-                            WHERE CAST(c.NextHearingDate AS DATE) >= CAST(@StartDate AS DATE)
-                              AND CAST(c.NextHearingDate AS DATE) <= CAST(@EndDate AS DATE)
+                            WHERE c.NextHearingDate >= CAST(@StartDate AS DATE)
+                              AND c.NextHearingDate < DATEADD(DAY, 1, CAST(@EndDate AS DATE))
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR c.DivisionID = @DivisionID)
                             ORDER BY c.NextHearingDate ASC, c.CreatedAt DESC";
                     }
@@ -2538,7 +2599,8 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                                 c.CaseID, c.MVCNo, c.MACTID, m.MACTName, c.DisposalResult, c.CreatedAt, c.NextHearingDate
                             FROM MVC_CASES c WITH (NOLOCK)
                             JOIN MACT_MASTER m ON c.MACTID = m.MACTID
-                            WHERE CAST(c.NextHearingDate AS DATE) = CAST(@StartDate AS DATE)
+                            WHERE c.NextHearingDate >= CAST(@StartDate AS DATE)
+                              AND c.NextHearingDate < DATEADD(DAY, 1, CAST(@StartDate AS DATE))
                               AND (@DivisionID = 0 OR @DivisionID = 5 OR c.DivisionID = @DivisionID)
                             ORDER BY c.CreatedAt DESC";
                     }
@@ -3075,6 +3137,22 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 {
                     try
                     {
+                        // 0. Prevent duplicate Remand Back insert under concurrent submit
+                        if (!string.IsNullOrWhiteSpace(model.MVCNo) && model.MVCYear > 0 && model.MACTID > 0 && !string.Equals(model.MVCNo.Trim(), "Pending", StringComparison.OrdinalIgnoreCase))
+                        {
+                            using var dupCmd = new SqlCommand(@"
+                                SELECT COUNT(1) FROM MVC_REMIND_BACK_CASES WITH (UPDLOCK, HOLDLOCK)
+                                WHERE LTRIM(RTRIM(MVCNo)) = @MVCNo AND MVCYear = @MVCYear AND MACTID = @MACTID AND DivisionID = @DivisionID", conn, trans);
+                            dupCmd.Parameters.AddWithValue("@MVCNo", model.MVCNo.Trim());
+                            dupCmd.Parameters.AddWithValue("@MVCYear", model.MVCYear);
+                            dupCmd.Parameters.AddWithValue("@MACTID", model.MACTID);
+                            dupCmd.Parameters.AddWithValue("@DivisionID", model.DivisionID);
+                            if (Convert.ToInt32(dupCmd.ExecuteScalar()) > 0)
+                            {
+                                throw new InvalidOperationException($"A Remand Back record for MVC No. {model.MVCNo.Trim()}/{model.MVCYear} already exists.");
+                            }
+                        }
+
                         // 1. Save Main Case to MVC_REMIND_BACK_CASES
                         string mainQuery = @"
                             INSERT INTO MVC_REMIND_BACK_CASES (DivisionID, MVCNo, MVCYear, MACTID, VehicleNo, AccidentDate, CaseType, StatusID,
@@ -3091,12 +3169,12 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                         using var cmd = new SqlCommand(mainQuery, conn, trans);
                         cmd.Parameters.AddWithValue("@DivisionID", model.DivisionID);
-                        cmd.Parameters.AddWithValue("@MVCNo", model.MVCNo);
+                        cmd.Parameters.AddWithValue("@MVCNo", (model.MVCNo ?? "").Trim());
                         cmd.Parameters.AddWithValue("@MVCYear", model.MVCYear);
                         cmd.Parameters.AddWithValue("@MACTID", model.MACTID);
-                        cmd.Parameters.AddWithValue("@VehicleNo", model.VehicleNo ?? (object)DBNull.Value);
+                        cmd.Parameters.AddWithValue("@VehicleNo", string.IsNullOrWhiteSpace(model.VehicleNo) ? DBNull.Value : model.VehicleNo.Trim());
                         cmd.Parameters.AddWithValue("@AccidentDate", model.AccidentDate ?? (object)DBNull.Value);
-                        cmd.Parameters.AddWithValue("@CaseType", model.CaseType);
+                        cmd.Parameters.AddWithValue("@CaseType", (object?)model.CaseType ?? "Pending");
                         cmd.Parameters.AddWithValue("@StatusID", model.StatusID);
                         cmd.Parameters.AddWithValue("@ClaimType", model.ClaimType ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@ThirdPartyFlag", model.ThirdPartyFlag);
@@ -3121,7 +3199,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                         cmd.Parameters.AddWithValue("@ObjectionOutwardNo", model.ObjectionOutwardNo ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@ClosureDate", model.ClosureDate ?? (object)DBNull.Value);
                         cmd.Parameters.AddWithValue("@OriginalCaseID", model.OriginalCaseID ?? (object)DBNull.Value);
-                        cmd.Parameters.AddWithValue("@CNRNumber", (object?)model.CNRNumber ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@CNRNumber", string.IsNullOrWhiteSpace(model.CNRNumber) ? DBNull.Value : model.CNRNumber.Trim().ToUpperInvariant());
                         cmd.Parameters.AddWithValue("@EstCode", (object?)model.EstCode ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@CaseTypeCode", (object?)model.CaseTypeCode ?? DBNull.Value);
 
@@ -3130,9 +3208,10 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                         // 2. Save Petitioners
                         foreach (var pet in model.Petitioners)
                         {
+                            if (string.IsNullOrWhiteSpace(pet?.PetitionerName)) continue;
                             using var petCmd = new SqlCommand("INSERT INTO MVC_REMIND_BACK_PETITIONERS (RemindBackID, PetitionerName, Relationship) VALUES (@RemindBackID, @PetitionerName, @Relationship)", conn, trans);
                             petCmd.Parameters.AddWithValue("@RemindBackID", rbId);
-                            petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName);
+                            petCmd.Parameters.AddWithValue("@PetitionerName", pet.PetitionerName.Trim());
                             petCmd.Parameters.AddWithValue("@Relationship", pet.Relationship ?? (object)DBNull.Value);
                             petCmd.ExecuteNonQuery();
                         }
@@ -3389,7 +3468,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                     }
                     catch (Exception)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -3409,7 +3488,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                             TransferDate = GETDATE(),
                             TransferRemarks = @Remarks,
                             IsTransferViewed = 0
-                        WHERE CaseID = @CaseID";
+                        WHERE CaseID = @CaseID AND DivisionID <> @ToDivisionID";
                     
                     using (var cmd = new SqlCommand(query, conn))
                     {
@@ -4259,7 +4338,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 using var conn = _db.GetConnection();
                 conn.Open();
                 string sql = @"
-                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, OrderPdfUrl
+                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, COALESCE(OrderPdfUrl, ExternalUrl) AS OrderPdfUrl
                     FROM CASE_ORDERS
                     WHERE UPPER(REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '')) IN (" +
                     string.Join(",", cleanCnrs.Select((_, i) => $"@cnr{i}")) + @")
@@ -4313,7 +4392,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                 {
                     case "AdverseJudgment":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET AdverseJudgmentUploadPath = COALESCE(@NewPath, AdverseJudgmentUploadPath),
@@ -4335,7 +4414,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "TR18Report":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET TR18UploadPath = COALESCE(@NewPath, TR18UploadPath),
@@ -4357,7 +4436,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "PunishmentOrder":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET PunishmentOrderUploadPath = COALESCE(@NewPath, PunishmentOrderUploadPath),
@@ -4379,7 +4458,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "DelayApplication":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET DelayApplicationPath = COALESCE(@NewPath, DelayApplicationPath)
@@ -4399,7 +4478,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "DelayCondonedOrder":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET DelayCondonedOrderPath = COALESCE(@NewPath, DelayCondonedOrderPath)
@@ -4419,7 +4498,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "SecurityReport":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET SecurityUploadPath = COALESCE(@NewPath, SecurityUploadPath)
@@ -4439,7 +4518,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "GovIDProof":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET GovIDProofUploadPath = COALESCE(@NewPath, GovIDProofUploadPath)
@@ -4459,7 +4538,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
 
                     case "AgeProof":
                         using (var cmd = new SqlCommand(@"
-                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WHERE CaseID = @CaseID)
+                            IF EXISTS (SELECT 1 FROM MVC_CASE_ADVERSE_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                             BEGIN
                                 UPDATE MVC_CASE_ADVERSE_DETAILS 
                                 SET AgeProofUploadPath = COALESCE(@NewPath, AgeProofUploadPath)
@@ -4525,13 +4604,17 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                             _ => "ApprovalCopyPath"
                         };
                         using (var cmd = new SqlCommand($@"
-                            UPDATE MVC_CASE_APPEALS 
+                            UPDATE APPEAL_DETAILS 
                             SET {col} = COALESCE(@NewPath, {col})
                             WHERE CaseID = @CaseID", conn, trans))
                         {
                             cmd.Parameters.Add(new SqlParameter("@CaseID", caseId));
                             cmd.Parameters.Add(new SqlParameter("@NewPath", (object?)newPath ?? DBNull.Value));
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0)
+                            {
+                                try { trans.Rollback(); } catch { }
+                                return false;
+                            }
                         }
                         break;
 
@@ -4550,7 +4633,11 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                             cmd.Parameters.Add(new SqlParameter("@DocumentName", (object?)newTitle ?? DBNull.Value));
                             cmd.Parameters.Add(new SqlParameter("@Remarks", (object?)newRemarks ?? DBNull.Value));
                             cmd.Parameters.Add(new SqlParameter("@NewPath", (object?)newPath ?? DBNull.Value));
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0)
+                            {
+                                try { trans.Rollback(); } catch { }
+                                return false;
+                            }
                         }
                         break;
 
@@ -4566,7 +4653,11 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
                             cmd.Parameters.Add(new SqlParameter("@Cnr", cleanCnr));
                             cmd.Parameters.Add(new SqlParameter("@NewPath", (object?)newPath ?? DBNull.Value));
                             cmd.Parameters.Add(new SqlParameter("@OrderDate", (object?)orderDate ?? DBNull.Value));
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0)
+                            {
+                                try { trans.Rollback(); } catch { }
+                                return false;
+                            }
                         }
                         break;
 
@@ -4579,7 +4670,7 @@ if (adverseAward.CustomCompensationHeads != null && adverseAward.CustomCompensat
             }
             catch (Exception ex)
             {
-                trans.Rollback();
+                try { trans.Rollback(); } catch { }
                 Console.WriteLine($"Error updating/reuploading document for CaseID {caseId}, DocKey {docKey}: {ex.Message}");
                 throw;
             }

@@ -111,7 +111,7 @@
         </a>
     </div>
 
-    <form asp-action="ManageClaimantSLP" method="post">
+    <form asp-action="ManageClaimantSLP" method="post" enctype="multipart/form-data">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="CaseID" />
         <input type="hidden" asp-for="DivisionID" />

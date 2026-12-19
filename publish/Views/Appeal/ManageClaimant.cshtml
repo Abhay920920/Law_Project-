@@ -187,7 +187,7 @@
                     <div class="col-md-6">
                         <label class="form-label fw-bold">Initial Action taken by Corporation</label>
                         <select class="form-select" asp-for="InitialAction" id="initialAction">
-                            <option>Select...</option>
+                            <option value="">Select...</option>
                             <option>Pending for Decision</option>
                             <option>Pending before Competent Authority</option>
                             <option>Appeal</option>
@@ -467,10 +467,10 @@
                     $("#claimantClosureSection").slideUp(300);
                 }
 
-                if (action === "Appeal") {
+                if (action === "Appeal" || $("#chkSCAppeal").is(":checked")) {
                     $("#divSCAppealCard").slideDown(300);
-                    // Also auto-check the active switch if not checked
-                    if (!$("#chkSCAppeal").is(":checked")) {
+                    // Also auto-check the active switch if action is explicitly Appeal
+                    if (action === "Appeal" && !$("#chkSCAppeal").is(":checked")) {
                         $("#chkSCAppeal").prop('checked', true).trigger('change');
                     }
                 } else {
@@ -598,7 +598,7 @@
                 .done(function(res) {
                     if (res && res.success && res.cnr) {
                         const foundCnr = res.cnr;
-                        $("#ClaimantMFACNRNumber").val(foundCnr);
+                        $("#directClaimantCnrInput").val(foundCnr);
                         $("#directClaimantCnrInput").val(foundCnr);
                         fetchCnrDetails(foundCnr);
                     } else {

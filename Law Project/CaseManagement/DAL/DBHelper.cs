@@ -146,18 +146,27 @@ namespace MVCCaseManagement.DAL
 
         public void EnsureColumn(string tableName, string columnName, string columnDefinition)
         {
+            if (string.IsNullOrWhiteSpace(tableName) || !System.Text.RegularExpressions.Regex.IsMatch(tableName, @"^[A-Za-z_][A-Za-z0-9_]*$"))
+                throw new ArgumentException("Invalid SQL table identifier.", nameof(tableName));
+            if (string.IsNullOrWhiteSpace(columnName) || !System.Text.RegularExpressions.Regex.IsMatch(columnName, @"^[A-Za-z_][A-Za-z0-9_]*$"))
+                throw new ArgumentException("Invalid SQL column identifier.", nameof(columnName));
+
             string query = $@"
                 IF NOT EXISTS (
                     SELECT 1 
                     FROM INFORMATION_SCHEMA.COLUMNS 
-                    WHERE TABLE_NAME = '{tableName}' 
-                    AND COLUMN_NAME = '{columnName}'
+                    WHERE TABLE_NAME = @TableName 
+                    AND COLUMN_NAME = @ColumnName
                 )
                 BEGIN
-                    ALTER TABLE {tableName} ADD {columnName} {columnDefinition};
+                    ALTER TABLE [dbo].[{tableName}] ADD [{columnName}] {columnDefinition};
                 END";
             
-            ExecuteNonQuery(query);
+            ExecuteNonQuery(query, new[]
+            {
+                new SqlParameter("@TableName", SqlDbType.NVarChar, 128) { Value = tableName },
+                new SqlParameter("@ColumnName", SqlDbType.NVarChar, 128) { Value = columnName }
+            });
         }
     }
 }

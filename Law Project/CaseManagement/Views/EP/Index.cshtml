@@ -226,8 +226,8 @@
                                     </td>
                                     <td>
                                         <div class="d-flex flex-column">
-                                            <span class="fw-bold text-dark small"><i class="bi bi-calendar-check me-1"></i>@DateTime.Now.ToString("dd-MMM-yyyy")</span>
-                                            <span class="text-muted" style="font-size: 0.7rem;">ENTRY DATE</span>
+                                            <span class="fw-bold text-dark small"><i class="bi bi-calendar-check me-1"></i>@(item.EP_EntrustmentDate.HasValue ? item.EP_EntrustmentDate.Value.ToString("dd-MMM-yyyy") : (item.DateOfCompliance.HasValue ? item.DateOfCompliance.Value.ToString("dd-MMM-yyyy") : "—"))</span>
+                                            <span class="text-muted" style="font-size: 0.7rem;">@(item.EP_EntrustmentDate.HasValue ? "ENTRUSTMENT DATE" : (item.DateOfCompliance.HasValue ? "COMPLIANCE DATE" : "DATE"))</span>
                                         </div>
                                     </td>
                                     <td class="text-end">

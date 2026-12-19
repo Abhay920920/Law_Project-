@@ -806,7 +806,16 @@
                         <small class="text-muted" id="live-sync-msg">
                             @if (Model.LastNapixSyncAt.HasValue)
                             {
-                                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@(Model.LastNapixSyncStatus ?? "Success"))</span>
+                                var syncStatus = Model.LastNapixSyncStatus ?? "Success";
+                                bool syncOk = !syncStatus.StartsWith("Failed", StringComparison.OrdinalIgnoreCase);
+                                if (syncOk)
+                                {
+                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@syncStatus)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted"><i class="bi bi-database-check me-1"></i> Showing saved case data (last checked @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt"))</span>
+                                }
                             }
                             else
                             {
@@ -1713,6 +1722,8 @@
             formData.append('caseId', caseId);
             formData.append('cnrNumber', cnr);
             formData.append('module', 'OtherCourts');
+            var csrf = document.querySelector('#globalAntiforgeryTokenContainerOther input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) formData.append('__RequestVerificationToken', csrf.value);
 
             fetch('/ECourts/QueueCaseSync', {
                 method: 'POST',
@@ -1737,9 +1748,9 @@
                             if (sData.status === 'Success') {
                                 clearInterval(timer);
                                 location.reload();
-                            } else if (sData.status === 'Failed') {
+                            } else if (sData.status === 'Failed' || sData.isRetrying) {
                                 clearInterval(timer);
-                                alert('eCourts Sync Failed: ' + (sData.error || 'eCourts returned error'));
+                                alert('eCourts Sync ' + (sData.isRetrying ? 'Retry Scheduled: ' : 'Failed: ') + (sData.error || 'eCourts returned error'));
                                 if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Fetch Live Status'; }
                             }
                         })
@@ -1765,12 +1776,23 @@
                 statusDiv.innerHTML = '<span class="text-primary small fw-bold"><span class="spinner-border spinner-border-sm me-1"></span> Searching eCourts Gateway for CNR...</span>';
             }
 
-            fetch('/ECourts/AutoDiscoverCNR?caseId=' + caseId + '&module=' + encodeURIComponent(module))
+            var postData = new URLSearchParams();
+            postData.append('caseId', caseId);
+            postData.append('module', module || 'OtherCourts');
+            var csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) postData.append('__RequestVerificationToken', csrf.value);
+
+            fetch('/ECourts/AutoLinkCnrInline', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: postData.toString()
+            })
             .then(r => r.json())
             .then(data => {
-                if (data.success && data.cnrNumber) {
+                var linkedCnr = data.cnr || data.cnrNumber;
+                if (data.success && linkedCnr) {
                     if (statusDiv) {
-                        statusDiv.innerHTML = '<span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Found &amp; Linked CNR: ' + data.cnrNumber + '!</span>';
+                        statusDiv.innerHTML = '<span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Found &amp; Linked CNR: ' + linkedCnr + '!</span>';
                     }
                     setTimeout(function() { location.reload(); }, 1000);
                 } else {

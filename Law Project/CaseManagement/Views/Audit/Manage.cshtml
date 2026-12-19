@@ -712,7 +712,7 @@
             window.printCalculation = function() {
             console.log('printCalculation called, auditSteps length:', auditSteps.length);
             const mvcNo = $('#ArisingFromMVCNo').val() || 'N/A';
-            const mact = $('#ArisingFromMACT option:selected').text() || 'N/A';
+            const mact = ($('#ArisingFromMACT option:selected').text() || $('#ArisingFromMACT').val() || 'N/A').trim();
             // For Manage view, assuming inputs exist with these IDs or Names. 
             // Based on previous edits, they do exist.
             const petitionDate = $('#PetitionDate').val() ? new Date($('#PetitionDate').val()).toLocaleDateString('en-IN') : 'N/A';

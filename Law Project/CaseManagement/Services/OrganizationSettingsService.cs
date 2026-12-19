@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
@@ -25,6 +26,7 @@ namespace MVCCaseManagement.Services
 
         private const string CacheKey = "OrgSettings_Current_Record";
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(60);
+        private static readonly SemaphoreSlim _loadLock = new(1, 1);
 
         public OrganizationSettingsService(
             DBHelper db,
@@ -46,8 +48,14 @@ namespace MVCCaseManagement.Services
                 return cached;
             }
 
+            _loadLock.Wait();
             try
             {
+                if (_cache.TryGetValue(CacheKey, out cached) && cached != null)
+                {
+                    return cached;
+                }
+
                 var settings = LoadFromDatabase();
                 _cache.Set(CacheKey, settings, new MemoryCacheEntryOptions
                 {
@@ -61,6 +69,10 @@ namespace MVCCaseManagement.Services
                 _logger.LogWarning(ex, "Failed to load OrganizationSettings from database. Returning safe fallback.");
                 return CreateDefaultFallback();
             }
+            finally
+            {
+                _loadLock.Release();
+            }
         }
 
         /// <inheritdoc />
@@ -71,8 +83,14 @@ namespace MVCCaseManagement.Services
                 return cached;
             }
 
+            await _loadLock.WaitAsync();
             try
             {
+                if (_cache.TryGetValue(CacheKey, out cached) && cached != null)
+                {
+                    return cached;
+                }
+
                 var settings = await LoadFromDatabaseAsync();
                 _cache.Set(CacheKey, settings, new MemoryCacheEntryOptions
                 {
@@ -85,6 +103,10 @@ namespace MVCCaseManagement.Services
             {
                 _logger.LogWarning(ex, "Failed to load OrganizationSettings asynchronously. Returning safe fallback.");
                 return CreateDefaultFallback();
+            }
+            finally
+            {
+                _loadLock.Release();
             }
         }
 
@@ -163,16 +185,20 @@ namespace MVCCaseManagement.Services
             var settings = GetCurrentSettings();
             string relative = settings.LogoPath ?? "/images/logo.jpg";
             string trimmed = relative.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
-            string fullPath = Path.Combine(_env.WebRootPath, trimmed);
+            string webRootFull = Path.GetFullPath(_env.WebRootPath);
+            string webRootPrefix = webRootFull.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string defaultPath = Path.GetFullPath(Path.Combine(webRootFull, "images", "logo.jpg"));
 
-            if (File.Exists(fullPath))
+            if (!trimmed.Contains("..") && !Path.IsPathRooted(trimmed))
             {
-                return fullPath;
+                string fullPath = Path.GetFullPath(Path.Combine(webRootFull, trimmed));
+                if (fullPath.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase) && File.Exists(fullPath))
+                {
+                    return fullPath;
+                }
             }
 
-            // Fallback to default asset
-            string defaultPath = Path.Combine(_env.WebRootPath, "images", "logo.jpg");
-            return File.Exists(defaultPath) ? defaultPath : fullPath;
+            return defaultPath;
         }
 
         private OrganizationSettings LoadFromDatabase()
@@ -211,9 +237,9 @@ namespace MVCCaseManagement.Services
             using var conn = _db.GetConnection();
             await conn.OpenAsync();
             using var cmd = new SqlCommand(selectSql, conn);
-            using var adapter = new SqlDataAdapter(cmd);
+            using var reader = await cmd.ExecuteReaderAsync();
             var dt = new DataTable();
-            adapter.Fill(dt);
+            dt.Load(reader);
 
             if (dt.Rows.Count > 0)
             {

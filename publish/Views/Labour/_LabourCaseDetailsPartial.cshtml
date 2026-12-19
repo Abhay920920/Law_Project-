@@ -36,11 +36,14 @@
     string? DocRow(string label, string? path, string docTitle = "View Document")
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
+        var encLabel = System.Net.WebUtility.HtmlEncode(label);
+        var encPath = System.Net.WebUtility.HtmlEncode(path);
+        var encTitle = System.Net.WebUtility.HtmlEncode(docTitle);
         return $@"<div class='lcp-row'>
-            <span class='lcp-label'>{label}</span>
+            <span class='lcp-label'>{encLabel}</span>
             <span class='lcp-value'>
-                <a href='{path}' target='_blank' class='lcp-pdf-btn'>
-                    <i class='bi bi-file-earmark-pdf-fill'></i> {docTitle}
+                <a href='{encPath}' target='_blank' class='lcp-pdf-btn'>
+                    <i class='bi bi-file-earmark-pdf-fill'></i> {encTitle}
                 </a>
             </span>
         </div>";

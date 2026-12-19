@@ -326,8 +326,12 @@ namespace MVCCaseManagement.Controllers
         public async Task<IActionResult> RegisterThirdParty(MVCCaseViewModel model)
         {
             var divIdString = User.FindFirstValue("DivisionID");
-            int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
-            if (User.IsInRole("Admin") && divisionId == 0) divisionId = model.DivisionID > 0 ? model.DivisionID : 1;
+            int divisionId = User.GetDivisionId();
+            if (!User.IsInRole("Admin") && (divisionId == 0 || divisionId == 5 || User.IsCentralOffice()))
+            {
+                return Forbid();
+            }
+            if (User.IsInRole("Admin") && (divisionId == 0 || divisionId == 5)) divisionId = model.DivisionID > 0 ? model.DivisionID : 1;
             model.DivisionID = divisionId;
             model.ThirdPartyFlag = true;
 
@@ -356,17 +360,20 @@ namespace MVCCaseManagement.Controllers
 
             if (ModelState.IsValid)
             {
+                var newUploadedFiles = new List<string>();
                 try
                 {
                     // Handle File Uploads
                     if (model.InterimOrderFile != null)
                     {
                         model.InterimOrderFilePath = await SaveFileAsync(model.InterimOrderFile, "thirdparty/interim");
+                        if (!string.IsNullOrEmpty(model.InterimOrderFilePath)) newUploadedFiles.Add(model.InterimOrderFilePath);
                     }
 
                     if ((model.DisposalResult == "Against" || model.DisposalResult == "Favor") && model.AdverseAward?.AdverseJudgmentFile != null)
                     {
                         model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
+                        if (!string.IsNullOrEmpty(model.AdverseAward.AdverseJudgmentUploadPath)) newUploadedFiles.Add(model.AdverseAward.AdverseJudgmentUploadPath);
                     }
 
                     // Clean & sanitize CNR Number
@@ -393,7 +400,8 @@ namespace MVCCaseManagement.Controllers
                         }
                     }
 
-                    // Ensure tracked case is saved for live synchronization
+                    int newCaseId = _caseRepo.SaveCase(model);
+                    newUploadedFiles.Clear(); // Committed — never delete files referenced by saved row
                     if (!string.IsNullOrEmpty(model.CNRNumber))
                     {
                         try
@@ -407,10 +415,12 @@ namespace MVCCaseManagement.Controllers
                                 RegYear = model.MVCYear
                             });
                         }
-                        catch { }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Post-commit SaveTrackedCaseAsync failed for Third Party CaseID {CaseID}", newCaseId);
+                        }
                     }
 
-                    int newCaseId = _caseRepo.SaveCase(model);
                     _ = _activityLogger.LogCaseCreatedAsync("MVC", newCaseId, $"MVC {model.MVCNo}/{model.MVCYear}", model.VehicleNo, null, model, $"Registered new Third Party Case MVC {model.MVCNo}/{model.MVCYear}");
 
                     TempData["SuccessMessage"] = $"Third Party Case MVC No. {model.MVCNo}/{model.MVCYear} has been registered successfully.";
@@ -418,7 +428,8 @@ namespace MVCCaseManagement.Controllers
                 }
                 catch (Exception ex)
                 {
-                    TempData["ErrorMessage"] = "Error registering third party case. " + ex.Message;
+                    if (IsConfirmedUncommitted(ex)) foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
+                    TempData["ErrorMessage"] = "Error registering third party case. Please verify the entered details and try again.";
                     _logger.LogError(ex, "Error in RegisterThirdParty POST for Division {DivisionID}", divisionId);
                 }
             }
@@ -482,10 +493,12 @@ namespace MVCCaseManagement.Controllers
         [HttpGet]
         public IActionResult GetCaseJson(string mvcNo, int mvcYear, int mactId)
         {
-             var divIdString = User.FindFirstValue("DivisionID");
-             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
+             bool isCentralOffice = User.IsCentralOffice();
+             int divisionId = User.GetDivisionId();
              
-             var kase = _caseRepo.GetCaseByMvcDetails(divisionId, mvcNo, mvcYear, mactId) ?? _caseRepo.GetCaseByMVCDetails(mvcNo, mvcYear, mactId);
+             var kase = isCentralOffice
+                 ? _caseRepo.GetCaseByMVCDetails(mvcNo, mvcYear, mactId)
+                 : _caseRepo.GetCaseByMvcDetails(divisionId, mvcNo, mvcYear, mactId);
              if (kase == null) return Json(new { success = false, message = "Case not found." });
              
              return Json(new { success = true, data = kase });
@@ -525,30 +538,55 @@ namespace MVCCaseManagement.Controllers
 
             if (ModelState.IsValid)
             {
+                var newUploadedFiles = new List<string>();
                 try
                 {
                     // Handle File Uploads (Only if new files are uploaded)
                     if (model.AdverseAward == null) model.AdverseAward = new AdverseAwardViewModel();
 
                     if (model.AdverseAward.SecurityDocFile != null)
+                    {
                         model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "cases");
+                        if (!string.IsNullOrEmpty(model.AdverseAward.SecurityUploadPath)) newUploadedFiles.Add(model.AdverseAward.SecurityUploadPath);
+                    }
                     if (model.AdverseAward.IAFile != null)
+                    {
                         model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "cases");
+                        if (!string.IsNullOrEmpty(model.AdverseAward.DelayApplicationPath)) newUploadedFiles.Add(model.AdverseAward.DelayApplicationPath);
+                    }
                     if (model.AdverseAward.DelayOrderFile != null)
+                    {
                         model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "cases");
+                        if (!string.IsNullOrEmpty(model.AdverseAward.DelayCondonedOrderPath)) newUploadedFiles.Add(model.AdverseAward.DelayCondonedOrderPath);
+                    }
 
                     if (model.DisposalResult == "Against")
                     {
                         if (model.AdverseAward.TR18File != null)
+                        {
                             model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "cases");
+                            if (!string.IsNullOrEmpty(model.AdverseAward.TR18UploadPath)) newUploadedFiles.Add(model.AdverseAward.TR18UploadPath);
+                        }
                         if (model.AdverseAward.PunishmentOrderFile != null)
+                        {
                             model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "cases");
+                            if (!string.IsNullOrEmpty(model.AdverseAward.PunishmentOrderUploadPath)) newUploadedFiles.Add(model.AdverseAward.PunishmentOrderUploadPath);
+                        }
                         if (model.AdverseAward.GovIDProofFile != null)
+                        {
                             model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "cases");
+                            if (!string.IsNullOrEmpty(model.AdverseAward.GovIDProofUploadPath)) newUploadedFiles.Add(model.AdverseAward.GovIDProofUploadPath);
+                        }
                         if (model.AdverseAward.AdverseJudgmentFile != null)
+                        {
                             model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
+                            if (!string.IsNullOrEmpty(model.AdverseAward.AdverseJudgmentUploadPath)) newUploadedFiles.Add(model.AdverseAward.AdverseJudgmentUploadPath);
+                        }
                         if (model.AdverseAward.AgeProofFile != null)
+                        {
                             model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "cases");
+                            if (!string.IsNullOrEmpty(model.AdverseAward.AgeProofUploadPath)) newUploadedFiles.Add(model.AdverseAward.AgeProofUploadPath);
+                        }
                     }
 
                     // Synchronize ClaimPetitionDate and IsAllegedAccident
@@ -587,7 +625,10 @@ namespace MVCCaseManagement.Controllers
                         }
                     }
 
-                    // Register into eCourts Tracked Cases table if CNR is present
+                    int newCaseId = _caseRepo.SaveCase(model);
+                    newUploadedFiles.Clear(); // Committed — never delete files referenced by saved row
+
+                    // Register into eCourts Tracked Cases table ONLY AFTER main case commits (Atomicity)
                     if (!string.IsNullOrEmpty(model.CNRNumber))
                     {
                         try
@@ -608,7 +649,6 @@ namespace MVCCaseManagement.Controllers
                         }
                     }
 
-                    int newCaseId = _caseRepo.SaveCase(model);
                     _ = _activityLogger.LogCaseCreatedAsync("MVC", newCaseId, $"MVC {model.MVCNo}/{model.MVCYear}", model.VehicleNo, null, model);
 
                     if (model.LinkedAppeal != null)
@@ -622,6 +662,7 @@ namespace MVCCaseManagement.Controllers
                 }
                 catch (Exception ex)
                 {
+                    if (IsConfirmedUncommitted(ex)) foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
                     TempData["ErrorMessage"] = "Error creating case. Please try again. " + ex.Message;
                     _logger.LogError(ex, "Error creating case for DivisionID {DivisionID}", divisionId);
                     
@@ -636,6 +677,11 @@ namespace MVCCaseManagement.Controllers
             }
 
             // Re-populate dropdowns on validation error
+            var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+            if (errors.Count > 0)
+            {
+                TempData["ErrorMessage"] = "Please fix the following errors before saving: " + string.Join(" | ", errors);
+            }
             var valDivisions = _masterRepo.GetAllDivisions();
             ViewBag.Divisions = valDivisions;
             ViewBag.UserDivisionName = valDivisions.FirstOrDefault(d => d.DivisionID == divisionId)?.DivisionNameEnglish;
@@ -648,24 +694,35 @@ namespace MVCCaseManagement.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveRemindBack(MVCCaseViewModel model)
         {
-             var divIdString = User.FindFirstValue("DivisionID");
-             int divisionId = int.TryParse(divIdString, out int id) ? id : 0;
-             if (User.IsInRole("Admin") && divisionId == 0) divisionId = model.DivisionID > 0 ? model.DivisionID : 1;
+             int divisionId = User.GetDivisionId();
+             if (!User.IsInRole("Admin") && (divisionId == 0 || divisionId == 5 || User.IsCentralOffice()))
+             {
+                 return StatusCode(403, new { success = false, message = "Access Denied: Central Office users cannot register Remand Back cases." });
+             }
+             if (User.IsInRole("Admin") && (divisionId == 0 || divisionId == 5)) divisionId = model.DivisionID > 0 ? model.DivisionID : 1;
              model.DivisionID = divisionId;
 
+             var newUploadedFiles = new List<string>();
              try
              {
                  // Handle File Uploads
                  if (model.DisposalResult == "Against")
                  {
-                     model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "remindback");
-                     model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "remindback");
-                     model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "remindback");
-                     model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "remindback");
-                     model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "remindback");
-                     model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "remindback");
-                     model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "remindback");
-                     model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "remindback");
+                     model.AdverseAward ??= new AdverseAwardViewModel();
+                     async Task<string?> TrackUpload(IFormFile? f)
+                     {
+                         var p = await SaveFileAsync(f, "remindback");
+                         if (!string.IsNullOrEmpty(p)) newUploadedFiles.Add(p);
+                         return p;
+                     }
+                     model.AdverseAward.TR18UploadPath = await TrackUpload(model.AdverseAward.TR18File);
+                     model.AdverseAward.PunishmentOrderUploadPath = await TrackUpload(model.AdverseAward.PunishmentOrderFile);
+                     model.AdverseAward.SecurityUploadPath = await TrackUpload(model.AdverseAward.SecurityDocFile);
+                     model.AdverseAward.GovIDProofUploadPath = await TrackUpload(model.AdverseAward.GovIDProofFile);
+                     model.AdverseAward.AdverseJudgmentUploadPath = await TrackUpload(model.AdverseAward.AdverseJudgmentFile);
+                     model.AdverseAward.DelayApplicationPath = await TrackUpload(model.AdverseAward.IAFile);
+                     model.AdverseAward.DelayCondonedOrderPath = await TrackUpload(model.AdverseAward.DelayOrderFile);
+                     model.AdverseAward.AgeProofUploadPath = await TrackUpload(model.AdverseAward.AgeProofFile);
                  }
 
                  // Clean & sanitize CNR Number
@@ -692,34 +749,39 @@ namespace MVCCaseManagement.Controllers
                      }
                  }
 
-                 // Ensure tracked case is saved for live synchronization
-                 if (!string.IsNullOrEmpty(model.CNRNumber))
-                 {
-                     try
-                     {
-                         await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
-                         {
-                             CNRNumber = model.CNRNumber,
-                             EstCode = model.EstCode ?? (model.CNRNumber.Length >= 5 ? model.CNRNumber.Substring(0, 5) : ""),
-                             CaseTypeCode = model.CaseTypeCode ?? "83",
-                             RegNo = model.MVCNo,
-                             RegYear = model.MVCYear
-                         });
-                     }
-                     catch { }
-                 }
-
                  int rbId = _caseRepo.SaveRemindBackCase(model);
                  if (rbId > 0)
                  {
+                     // Ensure tracked case is saved post-commit for live synchronization
+                     if (!string.IsNullOrEmpty(model.CNRNumber))
+                     {
+                         try
+                         {
+                             await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
+                             {
+                                 CNRNumber = model.CNRNumber,
+                                 EstCode = model.EstCode ?? (model.CNRNumber.Length >= 5 ? model.CNRNumber.Substring(0, 5) : ""),
+                                 CaseTypeCode = model.CaseTypeCode ?? "83",
+                                 RegNo = model.MVCNo,
+                                 RegYear = model.MVCYear
+                             });
+                         }
+                         catch (Exception ex)
+                         {
+                             _logger.LogWarning(ex, "Post-commit SaveTrackedCaseAsync failed for Remand Back ID {RBID}", rbId);
+                         }
+                     }
                      _ = _activityLogger.LogCaseCreatedAsync("MVC", rbId, $"MVC {model.MVCNo}/{model.MVCYear}", model.VehicleNo, null, model, $"Registered Remand Back Case MVC {model.MVCNo}/{model.MVCYear}");
                      return Json(new { success = true, message = "Remand Back details saved successfully to the separate Remand Back table.", id = rbId });
                  }
+                 foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
                  return Json(new { success = false, message = "Failed to save Remand Back details." });
              }
              catch (Exception ex)
              {
-                 return Json(new { success = false, message = "Error: " + ex.Message });
+                 if (IsConfirmedUncommitted(ex)) foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
+                 _logger.LogError(ex, "Error in SaveRemindBack for Division {DivisionID}", divisionId);
+                 return Json(new { success = false, message = "Error saving Remand Back details. Please verify the entered data and try again." });
              }
         }
 
@@ -789,6 +851,7 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult AddCaseNoting([FromBody] AddCaseNotingDto dto)
         {
             bool isCentralOffice = User.IsCentralOffice();
@@ -798,9 +861,15 @@ namespace MVCCaseManagement.Controllers
                 return Json(new { success = false, message = "Division logins are not authorized to use case noting features." });
             }
 
-            if (dto == null || string.IsNullOrWhiteSpace(dto.NotingText))
+            if (dto == null || dto.CaseID <= 0 || string.IsNullOrWhiteSpace(dto.NotingText))
             {
-                return Json(new { success = false, message = "Noting text cannot be empty." });
+                return Json(new { success = false, message = "Noting text and valid Case ID are required." });
+            }
+
+            var targetCase = _caseRepo.GetCaseById(dto.CaseID);
+            if (targetCase == null)
+            {
+                return Json(new { success = false, message = "Target case not found." });
             }
 
             var username = User.Identity?.Name ?? "User";
@@ -839,6 +908,7 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult DeleteCaseNoting([FromBody] DeleteCaseNotingDto dto)
         {
             bool isCentralOffice = User.IsCentralOffice();
@@ -854,7 +924,7 @@ namespace MVCCaseManagement.Controllers
             }
 
             var existing = _notingRepo.GetNotingById(dto.NotingID);
-            if (existing == null || !existing.IsActive)
+            if (existing == null || !existing.IsActive || !string.Equals(existing.CaseType, "MVC", StringComparison.OrdinalIgnoreCase))
             {
                 return Json(new { success = false, message = "Noting not found or already deleted." });
             }
@@ -862,7 +932,7 @@ namespace MVCCaseManagement.Controllers
             var currentUsername = User.Identity?.Name ?? "";
 
             bool isCreator = existing.CreatedByUsername.Equals(currentUsername, StringComparison.OrdinalIgnoreCase);
-            bool isPrivileged = User.IsInRole("MD") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("Admin");
+            bool isPrivileged = User.IsInRole("MD") || User.IsInRole("CLO") || User.IsInRole("Dy CLO") || User.IsInRole("DyCLO") || User.IsInRole("Admin");
 
             if (!isCreator && !isPrivileged)
             {
@@ -878,8 +948,10 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> UploadCaseDocumentWithRemark(int caseId, string? documentName, string? remarks, IFormFile? documentFile)
         {
+            string? filePath = null;
             try
             {
                 if (caseId <= 0)
@@ -910,15 +982,16 @@ namespace MVCCaseManagement.Controllers
                 string title = !string.IsNullOrWhiteSpace(documentName) ? documentName.Trim() : fileName;
                 string finalDocName = !string.IsNullOrWhiteSpace(remarks) ? $"{title} | Remark: {remarks.Trim()}" : title;
 
-                string? filePath = null;
+                string? uploadedPath = null;
                 if (_storageService != null)
                 {
-                    filePath = await _storageService.SaveFileAsync(documentFile, "cases/CaseDocuments");
+                    uploadedPath = await _storageService.SaveFileAsync(documentFile, "cases/CaseDocuments");
                 }
                 else
                 {
-                    filePath = SaveFile(documentFile, "cases");
+                    uploadedPath = SaveFile(documentFile, "cases");
                 }
+                filePath = uploadedPath;
 
                 if (string.IsNullOrEmpty(filePath))
                 {
@@ -946,12 +1019,14 @@ namespace MVCCaseManagement.Controllers
             }
             catch (Exception ex)
             {
+                TryDeleteUploadedFile(filePath);
                 _logger.LogError(ex, "Error uploading MVC case document for CaseID {CaseID}", caseId);
-                return Json(new { success = false, message = "Error uploading document: " + ex.Message });
+                return Json(new { success = false, message = "Error uploading document. Please try again." });
             }
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateOrReuploadCaseDocument(
             int caseId,
             string docKey,
@@ -964,6 +1039,7 @@ namespace MVCCaseManagement.Controllers
             DateTime? orderDate,
             IFormFile? documentFile)
         {
+            string? newSavedPath = null;
             try
             {
                 if (caseId <= 0 || string.IsNullOrWhiteSpace(docKey))
@@ -985,7 +1061,6 @@ namespace MVCCaseManagement.Controllers
                     return Json(new { success = false, message = "Access Denied: You cannot modify documents for another division's case." });
                 }
 
-                string? newSavedPath = null;
                 if (documentFile != null && documentFile.Length > 0)
                 {
                     string subFolder = docKey switch
@@ -1040,6 +1115,7 @@ namespace MVCCaseManagement.Controllers
 
                 if (!updated)
                 {
+                    TryDeleteUploadedFile(newSavedPath);
                     return Json(new { success = false, message = "Database update failed to commit." });
                 }
 
@@ -1060,8 +1136,9 @@ namespace MVCCaseManagement.Controllers
             }
             catch (Exception ex)
             {
+                TryDeleteUploadedFile(newSavedPath);
                 _logger.LogError(ex, "Error updating/reuploading document for CaseID {CaseID}, Key {DocKey}", caseId, docKey);
-                return Json(new { success = false, message = "Error: " + ex.Message });
+                return Json(new { success = false, message = "Error updating document. Please try again." });
             }
         }
 
@@ -1153,6 +1230,29 @@ namespace MVCCaseManagement.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(MVCCaseViewModel model)
         {
+            var existingCase = _caseRepo.GetCaseById(model.CaseID);
+            if (existingCase == null) return NotFound();
+
+            // IDOR check on POST: division users can only edit their own division's cases
+            var divIdString = User.FindFirstValue("DivisionID");
+            int userDivisionId = int.TryParse(divIdString, out int parsedId) ? parsedId : 0;
+            bool isCentralOffice = User.IsCentralOffice();
+            if (!isCentralOffice && existingCase.DivisionID != userDivisionId)
+            {
+                _logger.LogWarning("IDOR attempt on POST: User DivisionID={UserDiv} tried to update CaseID={CaseID} (DivisionID={CaseDiv})",
+                    userDivisionId, model.CaseID, existingCase.DivisionID);
+                return Forbid();
+            }
+
+            if (model.IsPendingForFiling || string.Equals(model.MVCNo?.Trim(), "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.Remove("MVCNo");
+                ModelState.Remove("MVCYear");
+                if (string.IsNullOrWhiteSpace(model.MVCNo) || model.MVCNo == "0") model.MVCNo = "Pending";
+                if (model.MVCYear == 0) model.MVCYear = existingCase.MVCYear > 0 ? existingCase.MVCYear : DateTime.Now.Year;
+            }
+
+            // Allow editing legacy / Third-Party / pending cases without a CNRNumber, while validating length if provided
             if (!string.IsNullOrWhiteSpace(model.CNRNumber))
             {
                 model.CNRNumber = model.CNRNumber.Trim().ToUpperInvariant();
@@ -1161,178 +1261,340 @@ namespace MVCCaseManagement.Controllers
                     model.EstCode = model.CNRNumber.Substring(0, 6);
                 }
             }
+            else
+            {
+                ModelState.Remove("CNRNumber");
+            }
 
-            model.MACTID = ResolveMactId(model.EstCode, model.MACTID);
+            if (existingCase.ThirdPartyFlag)
+            {
+                ModelState.Remove("PetitionFiledFor");
+            }
+
+            model.MACTID = ResolveMactId(!string.IsNullOrWhiteSpace(model.EstCode) ? model.EstCode : existingCase.EstCode, model.MACTID > 0 ? model.MACTID : existingCase.MACTID);
             ModelState.Remove("MACTID");
             ModelState.Remove("EstCode");
             ModelState.Remove("CaseTypeCode");
 
             if (ModelState.IsValid)
             {
+                var newUploadedFiles = new List<string>();
                 try
                 {
-                    var existingCase = _caseRepo.GetCaseById(model.CaseID);
-                    if (existingCase == null) return NotFound();
-
-                    // IDOR check on POST: division users can only edit their own division's cases
-                    var divIdString = User.FindFirstValue("DivisionID");
-                    int userDivisionId = int.TryParse(divIdString, out int parsedId) ? parsedId : 0;
-                    bool isCentralOffice = User.IsCentralOffice();
-                    if (!isCentralOffice && existingCase.DivisionID != userDivisionId)
+                    // Capture snapshot before mutating existingCase (eliminates redundant second DB read)
+                    MVCCaseViewModel? beforeSnapshot;
+                    try
                     {
-                        _logger.LogWarning("IDOR attempt on POST: User DivisionID={UserDiv} tried to update CaseID={CaseID} (DivisionID={CaseDiv})",
-                            userDivisionId, model.CaseID, existingCase.DivisionID);
-                        return Forbid();
+                        var beforeSnapshotJson = System.Text.Json.JsonSerializer.Serialize(existingCase);
+                        beforeSnapshot = System.Text.Json.JsonSerializer.Deserialize<MVCCaseViewModel>(beforeSnapshotJson);
+                    }
+                    catch
+                    {
+                        beforeSnapshot = existingCase;
+                    }
+                    existingCase.OriginalModifiedDateToken = model.OriginalModifiedDateToken;
+                    existingCase.OriginalRowVersionToken = model.OriginalRowVersionToken;
+
+                    // Merge only posted scalar fields onto existingCase so unrendered fields are never wiped
+                    var form = Request?.Form;
+                    var excludedRoot = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        nameof(MVCCaseViewModel.CaseID),
+                        nameof(MVCCaseViewModel.DivisionID),
+                        nameof(MVCCaseViewModel.CreatedAt),
+                        nameof(MVCCaseViewModel.ThirdPartyFlag),
+                        nameof(MVCCaseViewModel.ModifiedBy),
+                        nameof(MVCCaseViewModel.ModifiedDate),
+                        nameof(MVCCaseViewModel.OriginalModifiedDateToken),
+                        nameof(MVCCaseViewModel.RowVersion),
+                        nameof(MVCCaseViewModel.OriginalRowVersionToken),
+                        nameof(MVCCaseViewModel.InterimOrderFilePath),
+                        nameof(MVCCaseViewModel.FavorJudgmentPath),
+                        nameof(MVCCaseViewModel.EstCode),
+                        nameof(MVCCaseViewModel.CaseTypeCode),
+                        nameof(MVCCaseViewModel.MACTID),
+                        nameof(MVCCaseViewModel.DivisionName),
+                        nameof(MVCCaseViewModel.MACTName),
+                        nameof(MVCCaseViewModel.TransferredFromDivisionID),
+                        nameof(MVCCaseViewModel.TransferredFromDivisionName),
+                        nameof(MVCCaseViewModel.TransferDate),
+                        nameof(MVCCaseViewModel.TransferRemarks),
+                        nameof(MVCCaseViewModel.IsTransferViewed)
+                    };
+
+                    if (form != null)
+                    {
+                        foreach (var prop in typeof(MVCCaseViewModel).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                        {
+                            if (!prop.CanRead || !prop.CanWrite || excludedRoot.Contains(prop.Name)) continue;
+                            var pt = prop.PropertyType;
+                            if (pt == typeof(AdverseAwardViewModel) || pt == typeof(AppealViewModel) ||
+                                typeof(IFormFile).IsAssignableFrom(pt) ||
+                                (pt.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(pt) && pt != typeof(string)))
+                                continue;
+
+                            if (form.ContainsKey(prop.Name))
+                            {
+                                prop.SetValue(existingCase, prop.GetValue(model));
+                            }
+                        }
+
+                        // Preserve EstCode / CaseTypeCode if cascade dropdowns were blank on Edit
+                        if (!string.IsNullOrWhiteSpace(model.EstCode))
+                        {
+                            existingCase.EstCode = model.EstCode.Trim().ToUpperInvariant();
+                        }
+                        if (!string.IsNullOrWhiteSpace(model.CaseTypeCode))
+                        {
+                            existingCase.CaseTypeCode = model.CaseTypeCode.Trim();
+                        }
+                        existingCase.MACTID = model.MACTID > 0 ? model.MACTID : existingCase.MACTID;
+
+                        // Merge posted AdverseAward scalar fields
+                        existingCase.AdverseAward ??= new AdverseAwardViewModel();
+                        model.AdverseAward ??= new AdverseAwardViewModel();
+                        var excludedAdv = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            nameof(AdverseAwardViewModel.TR18UploadPath),
+                            nameof(AdverseAwardViewModel.PunishmentOrderUploadPath),
+                            nameof(AdverseAwardViewModel.SecurityUploadPath),
+                            nameof(AdverseAwardViewModel.GovIDProofUploadPath),
+                            nameof(AdverseAwardViewModel.AdverseJudgmentUploadPath),
+                            nameof(AdverseAwardViewModel.DelayApplicationPath),
+                            nameof(AdverseAwardViewModel.DelayCondonedOrderPath),
+                            nameof(AdverseAwardViewModel.AgeProofUploadPath)
+                        };
+                        foreach (var prop in typeof(AdverseAwardViewModel).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                        {
+                            if (!prop.CanRead || !prop.CanWrite || excludedAdv.Contains(prop.Name)) continue;
+                            var pt = prop.PropertyType;
+                            if (typeof(IFormFile).IsAssignableFrom(pt) ||
+                                (pt.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(pt) && pt != typeof(string)))
+                                continue;
+
+                            if (form.ContainsKey("AdverseAward." + prop.Name))
+                            {
+                                prop.SetValue(existingCase.AdverseAward, prop.GetValue(model.AdverseAward));
+                            }
+                        }
+
+                        // Merge child collections only when their section marker or keys are present in Request.Form
+                        if (form.ContainsKey("HasPetitionersSection") || form.Keys.Any(k => k.StartsWith("Petitioners[", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            existingCase.Petitioners = model.Petitioners ?? new List<PetitionerViewModel>();
+                        }
+                        if (form.ContainsKey("HasOppositeVehiclesSection") || form.Keys.Any(k => k.StartsWith("OppositeVehicleNumbers[", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            if (!existingCase.ThirdPartyFlag || (model.OppositeVehicleNumbers != null && model.OppositeVehicleNumbers.Any(v => !string.IsNullOrWhiteSpace(v))))
+                            {
+                                existingCase.OppositeVehicleNumbers = model.OppositeVehicleNumbers ?? new List<string>();
+                            }
+                        }
+                        if (form.ContainsKey("HasConnectedCasesSection") || form.Keys.Any(k => k.StartsWith("ConnectedCases[", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            existingCase.ConnectedCases = model.ConnectedCases ?? new List<ConnectedCaseViewModel>();
+                        }
+                        if (existingCase.ThirdPartyFlag && (form.ContainsKey("HasRespondentsSection") || form.Keys.Any(k => k.StartsWith("Respondents[", StringComparison.OrdinalIgnoreCase))))
+                        {
+                            if (model.Respondents != null && model.Respondents.Any(r => !string.IsNullOrWhiteSpace(r.RespondentName)))
+                            {
+                                existingCase.Respondents = model.Respondents;
+                            }
+                        }
+
+                        bool adversePosted = string.Equals(form["HasAdverseWorkflowSection"].ToString(), "true", StringComparison.OrdinalIgnoreCase) && existingCase.DisposalResult == "Against";
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.PetitionerPWNames[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.PetitionerPWNames = model.AdverseAward.PetitionerPWNames ?? new List<string>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.Doctors[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.Doctors = model.AdverseAward.Doctors ?? new List<DoctorEvidenceViewModel>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.RWNames[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.RWNames = model.AdverseAward.RWNames ?? new List<string>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.RWDesignations[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.RWDesignations = model.AdverseAward.RWDesignations ?? new List<string>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.ConnectedCases[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.ConnectedCases = model.AdverseAward.ConnectedCases ?? new List<AdverseConnectedCase>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.CustomCompensationHeads[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.CustomCompensationHeads = model.AdverseAward.CustomCompensationHeads ?? new List<CustomCompensationHead>();
+                        if (adversePosted || form.Keys.Any(k => k.StartsWith("AdverseAward.EnclosedDocuments[", StringComparison.OrdinalIgnoreCase)))
+                            existingCase.AdverseAward.EnclosedDocuments = model.AdverseAward.EnclosedDocuments ?? new List<EnclosedDocument>();
+
+                        // Only overwrite TP evidence if explicitly posted
+                        existingCase.RespondentEvidence = form.Keys.Any(k => k.StartsWith("RespondentEvidence[", StringComparison.OrdinalIgnoreCase))
+                            ? (model.RespondentEvidence ?? new List<RespondentEvidenceViewModel>())
+                            : new List<RespondentEvidenceViewModel>();
+                        existingCase.CorpEvidence = form.Keys.Any(k => k.StartsWith("CorpEvidence[", StringComparison.OrdinalIgnoreCase))
+                            ? (model.CorpEvidence ?? new List<RespondentEvidenceViewModel>())
+                            : new List<RespondentEvidenceViewModel>();
                     }
 
-                    // Guard against Third Party data loss
-                    if (existingCase.ThirdPartyFlag)
-                    {
-                        model.ThirdPartyFlag = true;
-                        if (model.Respondents == null || !model.Respondents.Any(r => !string.IsNullOrWhiteSpace(r.RespondentName)))
-                        {
-                            model.Respondents = existingCase.Respondents;
-                        }
-                        if (model.OppositeVehicleNumbers == null || !model.OppositeVehicleNumbers.Any(v => !string.IsNullOrWhiteSpace(v)))
-                        {
-                            model.OppositeVehicleNumbers = existingCase.OppositeVehicleNumbers;
-                        }
-                    }
+                    // Lock DivisionID and record ModifiedBy
+                    existingCase.ModifiedBy = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int currentUserId) ? currentUserId : existingCase.ModifiedBy;
 
                     // Handle Interim Order file
                     if (model.InterimOrderFile != null)
                     {
-                        model.InterimOrderFilePath = await SaveFileAsync(model.InterimOrderFile, "cases");
-                        model.HasInterimOrder = true;
+                        existingCase.InterimOrderFilePath = await SaveFileAsync(model.InterimOrderFile, "cases");
+                        if (!string.IsNullOrEmpty(existingCase.InterimOrderFilePath)) newUploadedFiles.Add(existingCase.InterimOrderFilePath);
+                        existingCase.HasInterimOrder = true;
                     }
-                    else if (existingCase != null && string.IsNullOrEmpty(model.InterimOrderFilePath))
+                    else if (!string.IsNullOrEmpty(existingCase.InterimOrderFilePath))
                     {
-                        model.InterimOrderFilePath = existingCase.InterimOrderFilePath;
-                        if (!string.IsNullOrEmpty(model.InterimOrderFilePath)) model.HasInterimOrder = true;
+                        existingCase.HasInterimOrder = true;
                     }
 
                     // Handle File Uploads (Only if new files are uploaded, else preserve existing)
-                    if (model.AdverseAward == null) model.AdverseAward = new AdverseAwardViewModel();
+                    existingCase.AdverseAward ??= new AdverseAwardViewModel();
+                    model.AdverseAward ??= new AdverseAwardViewModel();
 
                     if (model.AdverseAward.SecurityDocFile != null)
-                        model.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "cases");
-                    else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.SecurityUploadPath))
-                        model.AdverseAward.SecurityUploadPath = existingCase.AdverseAward.SecurityUploadPath;
-
+                    {
+                        existingCase.AdverseAward.SecurityUploadPath = await SaveFileAsync(model.AdverseAward.SecurityDocFile, "cases");
+                        if (!string.IsNullOrEmpty(existingCase.AdverseAward.SecurityUploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.SecurityUploadPath);
+                    }
                     if (model.AdverseAward.IAFile != null)
-                        model.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "cases");
-                    else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.DelayApplicationPath))
-                        model.AdverseAward.DelayApplicationPath = existingCase.AdverseAward.DelayApplicationPath;
-
+                    {
+                        existingCase.AdverseAward.DelayApplicationPath = await SaveFileAsync(model.AdverseAward.IAFile, "cases");
+                        if (!string.IsNullOrEmpty(existingCase.AdverseAward.DelayApplicationPath)) newUploadedFiles.Add(existingCase.AdverseAward.DelayApplicationPath);
+                    }
                     if (model.AdverseAward.DelayOrderFile != null)
-                        model.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "cases");
-                    else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.DelayCondonedOrderPath))
-                        model.AdverseAward.DelayCondonedOrderPath = existingCase.AdverseAward.DelayCondonedOrderPath;
+                    {
+                        existingCase.AdverseAward.DelayCondonedOrderPath = await SaveFileAsync(model.AdverseAward.DelayOrderFile, "cases");
+                        if (!string.IsNullOrEmpty(existingCase.AdverseAward.DelayCondonedOrderPath)) newUploadedFiles.Add(existingCase.AdverseAward.DelayCondonedOrderPath);
+                    }
 
-                    if (model.DisposalResult == "Against")
+                    if (existingCase.DisposalResult == "Against")
                     {
                         if (model.AdverseAward.TR18File != null)
-                            model.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "cases");
-                        else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.TR18UploadPath))
-                            model.AdverseAward.TR18UploadPath = existingCase.AdverseAward.TR18UploadPath;
-                        
+                        {
+                            existingCase.AdverseAward.TR18UploadPath = await SaveFileAsync(model.AdverseAward.TR18File, "cases");
+                            if (!string.IsNullOrEmpty(existingCase.AdverseAward.TR18UploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.TR18UploadPath);
+                        }
                         if (model.AdverseAward.PunishmentOrderFile != null)
-                            model.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "cases");
-                        else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.PunishmentOrderUploadPath))
-                            model.AdverseAward.PunishmentOrderUploadPath = existingCase.AdverseAward.PunishmentOrderUploadPath;
-
+                        {
+                            existingCase.AdverseAward.PunishmentOrderUploadPath = await SaveFileAsync(model.AdverseAward.PunishmentOrderFile, "cases");
+                            if (!string.IsNullOrEmpty(existingCase.AdverseAward.PunishmentOrderUploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.PunishmentOrderUploadPath);
+                        }
                         if (model.AdverseAward.GovIDProofFile != null)
-                            model.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "cases");
-                        else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.GovIDProofUploadPath))
-                            model.AdverseAward.GovIDProofUploadPath = existingCase.AdverseAward.GovIDProofUploadPath;
-
+                        {
+                            existingCase.AdverseAward.GovIDProofUploadPath = await SaveFileAsync(model.AdverseAward.GovIDProofFile, "cases");
+                            if (!string.IsNullOrEmpty(existingCase.AdverseAward.GovIDProofUploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.GovIDProofUploadPath);
+                        }
                         if (model.AdverseAward.AdverseJudgmentFile != null)
-                            model.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
-                        else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.AdverseJudgmentUploadPath))
-                            model.AdverseAward.AdverseJudgmentUploadPath = existingCase.AdverseAward.AdverseJudgmentUploadPath;
-
+                        {
+                            existingCase.AdverseAward.AdverseJudgmentUploadPath = await SaveFileAsync(model.AdverseAward.AdverseJudgmentFile, "cases");
+                            if (!string.IsNullOrEmpty(existingCase.AdverseAward.AdverseJudgmentUploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.AdverseJudgmentUploadPath);
+                        }
                         if (model.AdverseAward.AgeProofFile != null)
-                            model.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "cases");
-                        else if (existingCase?.AdverseAward != null && string.IsNullOrEmpty(model.AdverseAward.AgeProofUploadPath))
-                            model.AdverseAward.AgeProofUploadPath = existingCase.AdverseAward.AgeProofUploadPath;
+                        {
+                            existingCase.AdverseAward.AgeProofUploadPath = await SaveFileAsync(model.AdverseAward.AgeProofFile, "cases");
+                            if (!string.IsNullOrEmpty(existingCase.AdverseAward.AgeProofUploadPath)) newUploadedFiles.Add(existingCase.AdverseAward.AgeProofUploadPath);
+                        }
                     }
 
                     // Synchronize ClaimPetitionDate and IsAllegedAccident
-                    if (model.ClaimPetitionDate == null && model.AdverseAward?.ClaimPetitionDate != null)
-                        model.ClaimPetitionDate = model.AdverseAward.ClaimPetitionDate;
-                    else if (model.AdverseAward != null && model.AdverseAward.ClaimPetitionDate == null && model.ClaimPetitionDate != null)
-                        model.AdverseAward.ClaimPetitionDate = model.ClaimPetitionDate;
+                    if (existingCase.ClaimPetitionDate == null && existingCase.AdverseAward.ClaimPetitionDate != null)
+                        existingCase.ClaimPetitionDate = existingCase.AdverseAward.ClaimPetitionDate;
+                    else if (existingCase.AdverseAward.ClaimPetitionDate == null && existingCase.ClaimPetitionDate != null)
+                        existingCase.AdverseAward.ClaimPetitionDate = existingCase.ClaimPetitionDate;
 
-                    if (model.AdverseAward != null)
-                    {
-                        model.AdverseAward.IsAllegedAccident = model.IsAllegedAccident || model.AdverseAward.IsAllegedAccident;
-                        model.IsAllegedAccident = model.AdverseAward.IsAllegedAccident;
-                    }
+                    existingCase.IsAllegedAccident = existingCase.IsAllegedAccident || existingCase.AdverseAward.IsAllegedAccident;
+                    existingCase.AdverseAward.IsAllegedAccident = existingCase.IsAllegedAccident;
 
                     // Clean & sanitize CNR Number
-                    if (!string.IsNullOrWhiteSpace(model.CNRNumber))
+                    if (!string.IsNullOrWhiteSpace(existingCase.CNRNumber))
                     {
-                        model.CNRNumber = model.CNRNumber.Trim().ToUpperInvariant();
+                        existingCase.CNRNumber = existingCase.CNRNumber.Trim().ToUpperInvariant();
+                    }
 
+                    bool updated = _caseRepo.UpdateCase(existingCase);
+                    if (!updated)
+                    {
+                        foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
+                        TempData["ErrorMessage"] = "Failed to save changes to the database. Please try again.";
+                        var errDivs = _masterRepo.GetAllDivisions();
+                        ViewBag.Divisions = errDivs;
+                        ViewBag.UserDivisionName = errDivs.FirstOrDefault(d => d.DivisionID == existingCase.DivisionID)?.DivisionNameEnglish;
+                        ViewBag.MACTs = _masterRepo.GetAllMACTs();
+                        ViewBag.Advocates = _masterRepo.GetAllAdvocates();
+                        return View(existingCase);
+                    }
+                    newUploadedFiles.Clear(); // Committed — never delete files referenced by saved row
+
+                    // Register into eCourts Tracked Cases table ONLY AFTER main case update commits (Atomicity)
+                    if (!string.IsNullOrWhiteSpace(existingCase.CNRNumber))
+                    {
                         try
                         {
-                            string caseTypeCode = string.IsNullOrEmpty(model.CaseTypeCode) ? "83" : model.CaseTypeCode;
+                            string caseTypeCode = string.IsNullOrEmpty(existingCase.CaseTypeCode) ? "83" : existingCase.CaseTypeCode;
                             await _ecourtsRepo.SaveTrackedCaseAsync(new MVCCaseManagement.DAL.TrackedCaseModel
                             {
-                                CNRNumber = model.CNRNumber,
-                                EstCode = model.EstCode,
+                                CNRNumber = existingCase.CNRNumber,
+                                EstCode = existingCase.EstCode,
                                 CaseTypeCode = caseTypeCode,
-                                RegNo = model.MVCNo,
-                                RegYear = model.MVCYear
+                                RegNo = existingCase.MVCNo,
+                                RegYear = existingCase.MVCYear
                             });
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogWarning(ex, "Failed to register tracked case for CNR {CNR} in Edit", model.CNRNumber);
+                            _logger.LogWarning(ex, "Failed to register tracked case for CNR {CNR} in Edit", existingCase.CNRNumber);
                         }
                     }
 
-                    _caseRepo.UpdateCase(model);
-                    _ = _activityLogger.LogCaseUpdatedAsync("MVC", model.CaseID, $"MVC {model.MVCNo}/{model.MVCYear}", model.VehicleNo, null, existingCase, model);
+                    _ = _activityLogger.LogCaseUpdatedAsync("MVC", existingCase.CaseID, $"MVC {existingCase.MVCNo}/{existingCase.MVCYear}", existingCase.VehicleNo, null, beforeSnapshot, existingCase);
 
                     if (model.LinkedAppeal != null)
                     {
-                        model.LinkedAppeal.CaseID = model.CaseID;
+                        model.LinkedAppeal.CaseID = existingCase.CaseID;
                         _appealRepo.SaveAppeal(model.LinkedAppeal);
                     }
                     
-                    var userName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "User";
                     TempData["SuccessMessage"] = "Case details updated successfully.";
 
-                    if (model.ThirdPartyFlag)
+                    if (existingCase.ThirdPartyFlag)
                     {
                         return RedirectToAction("ThirdPartyList");
                     }
                     return RedirectToAction("Index");
                 }
+                catch (System.Data.DBConcurrencyException cex)
+                {
+                    foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
+                    TempData["ErrorMessage"] = cex.Message;
+                    _logger.LogWarning(cex, "Concurrency conflict updating case ID {CaseID}", model.CaseID);
+
+                    var divisions = _masterRepo.GetAllDivisions();
+                    ViewBag.Divisions = divisions;
+                    ViewBag.UserDivisionName = divisions.FirstOrDefault(d => d.DivisionID == existingCase.DivisionID)?.DivisionNameEnglish;
+                    ViewBag.MACTs = _masterRepo.GetAllMACTs();
+                    ViewBag.Advocates = _masterRepo.GetAllAdvocates();
+                    return View(model);
+                }
                 catch (Exception ex)
                 {
+                    if (IsConfirmedUncommitted(ex)) foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
                     TempData["ErrorMessage"] = "Error updating case. Please try again. " + ex.Message;
                     _logger.LogError(ex, "Error updating case ID {CaseID}", model.CaseID);
                     
                     // Re-populate dropdowns on error
-                    var divIdString = User.FindFirstValue("DivisionID");
-                    int userDivisionId = int.TryParse(divIdString, out int parsedId) ? parsedId : 0;
                     var divisions = _masterRepo.GetAllDivisions();
                     ViewBag.Divisions = divisions;
-                    ViewBag.UserDivisionName = divisions.FirstOrDefault(d => d.DivisionID == userDivisionId)?.DivisionNameEnglish;
+                    ViewBag.UserDivisionName = divisions.FirstOrDefault(d => d.DivisionID == existingCase.DivisionID)?.DivisionNameEnglish;
                     ViewBag.MACTs = _masterRepo.GetAllMACTs();
                     ViewBag.Advocates = _masterRepo.GetAllAdvocates();
                     return View(model);
                 }
             }
 
-            // Re-populate dropdowns on validation error
-            var valDivIdString = User.FindFirstValue("DivisionID");
-            int valUserDivisionId = int.TryParse(valDivIdString, out int valParsedId) ? valParsedId : 0;
+            // Re-populate dropdowns on validation error and surface error message explicitly
+            var editErrors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+            if (editErrors.Count > 0)
+            {
+                TempData["ErrorMessage"] = "Please fix the following errors before updating: " + string.Join(" | ", editErrors);
+            }
             var valDivisions = _masterRepo.GetAllDivisions();
             ViewBag.Divisions = valDivisions;
-            ViewBag.UserDivisionName = valDivisions.FirstOrDefault(d => d.DivisionID == valUserDivisionId)?.DivisionNameEnglish;
+            ViewBag.UserDivisionName = valDivisions.FirstOrDefault(d => d.DivisionID == existingCase.DivisionID)?.DivisionNameEnglish;
             ViewBag.MACTs = _masterRepo.GetAllMACTs();
             ViewBag.Advocates = _masterRepo.GetAllAdvocates();
             return View(model);
@@ -1362,7 +1624,9 @@ namespace MVCCaseManagement.Controllers
         [Route("/Case/SearchTransferCase")]
         public IActionResult SearchTransferCase(string mvcNo, int year, int mactId)
         {
-            var c = _caseRepo.GetCaseByMVCDetails(mvcNo, year, mactId);
+            var c = User.IsCentralOffice()
+                ? _caseRepo.GetCaseByMVCDetails(mvcNo, year, mactId)
+                : _caseRepo.GetCaseByMvcDetails(User.GetDivisionId(), mvcNo, year, mactId);
 
             if (c != null)
             {
@@ -1477,9 +1741,16 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Route("/Case/DismissTransferNotification")]
         public IActionResult DismissTransferNotification(int caseId)
         {
+            if (caseId <= 0) return Json(new { success = false, message = "Invalid case ID." });
+            var c = _caseRepo.GetCaseById(caseId);
+            if (c == null || !User.CanAccessDivision(c.DivisionID))
+            {
+                return StatusCode(403, new { success = false, message = "Access Denied." });
+            }
             _caseRepo.MarkTransferAsViewed(caseId);
             return Json(new { success = true });
         }
@@ -1497,6 +1768,41 @@ namespace MVCCaseManagement.Controllers
         {
             var advocates = _caseRepo.GetAdvocatesByDivision(divisionId);
             return Json(advocates);
+        }
+
+        private static bool IsConfirmedUncommitted(Exception ex)
+        {
+            if (ex is TimeoutException) return false;
+            if (ex is Microsoft.Data.SqlClient.SqlException sqlEx &&
+                (sqlEx.Number == -2 || sqlEx.Number == -1 || sqlEx.Number == 0 ||
+                 sqlEx.Number == 64 || sqlEx.Number == 233 || sqlEx.Number == 10053 || sqlEx.Number == 10054))
+            {
+                return false; // Ambiguous transport/timeout outcome — retain uploaded files for reconciliation
+            }
+            return true;
+        }
+
+        private void TryDeleteUploadedFile(string? relativePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativePath)) return;
+            try
+            {
+                string trimmed = relativePath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+                if (!string.IsNullOrEmpty(_environment?.WebRootPath))
+                {
+                    string webPath = Path.Combine(_environment.WebRootPath, trimmed);
+                    if (System.IO.File.Exists(webPath)) System.IO.File.Delete(webPath);
+                }
+                if (!string.IsNullOrEmpty(_environment?.ContentRootPath))
+                {
+                    string contentPath = Path.Combine(_environment.ContentRootPath, trimmed);
+                    if (System.IO.File.Exists(contentPath)) System.IO.File.Delete(contentPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not clean up orphaned uploaded file {Path}", relativePath);
+            }
         }
 
         private async Task<string?> SaveFileAsync(IFormFile? file, string folder)
@@ -1686,10 +1992,12 @@ namespace MVCCaseManagement.Controllers
             try
             {
                 int caseId = _paymentRepo.GetCaseIdByPaymentId(paymentId);
+                if (caseId <= 0 && !User.IsCentralOffice()) return NotFound();
                 if (caseId > 0)
                 {
                     var kase = _caseRepo.GetCaseById(caseId);
-                    if (kase != null && !User.CanAccessDivision(kase.DivisionID)) return Forbid();
+                    if (kase == null) return NotFound();
+                    if (!User.CanAccessDivision(kase.DivisionID)) return Forbid();
                 }
 
                 var result = _paymentRepo.DeletePayment(paymentId);

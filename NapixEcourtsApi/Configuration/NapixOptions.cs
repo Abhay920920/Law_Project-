@@ -50,59 +50,90 @@ public class NapixOptions
     /// <summary>Labour Application credentials.</summary>
     public NapixModuleCredentials? Labour { get; set; }
 
+    /// <summary>Other Courts Application credentials.</summary>
+    public NapixModuleCredentials? OtherCourts { get; set; }
+
+    /// <summary>Optional API access key required on HTTP requests to this proxy API.</summary>
+    public string? ApiAccessKey { get; set; }
+
+    /// <summary>When false (default), auth failures do not retry using other modules' app credentials.</summary>
+    public bool AllowCrossModuleCredentialFallback { get; set; } = false;
+
+    /// <summary>When true, rejects responses whose Section 13.5 response_token HMAC mismatches even if JSON is valid.</summary>
+    public bool StrictResponseHmacVerification { get; set; } = false;
+
+    /// <summary>Optional District CIS Department ID override if provisioned separately from HC.</summary>
+    public string? DistrictDeptId { get; set; }
+
+    /// <summary>Optional District CIS AES-128 Authentication Key override.</summary>
+    public string? DistrictAuthenticationKey { get; set; }
+
+    /// <summary>Optional District CIS HMAC shared key override.</summary>
+    public string? DistrictHmacSharedKey { get; set; }
+
     /// <summary>High Court Application credentials (subscribed separately from DC).</summary>
     public NapixModuleCredentials? HC { get; set; }
 
     /// <summary>
-    /// Resolves the credentials for the specified module ("Labour" or "MVC"),
-    /// falling back to root settings if module-specific credentials are not defined.
+    /// Resolves credentials for the specified module ("Labour", "OtherCourts", "HC", or "MVC").
     /// </summary>
-    public NapixModuleCredentials GetModuleCredentials(string? module)
+    public NapixModuleCredentials GetModuleCredentials(string? module) =>
+        GetModuleCredentials(module, isDistrictEndpoint: false);
+
+    /// <summary>
+    /// Resolves module credentials with optional District-endpoint overrides when calling dc-* APIs.
+    /// </summary>
+    public NapixModuleCredentials GetModuleCredentials(string? module, bool isDistrictEndpoint)
     {
-        if (string.Equals(module, "Labour", StringComparison.OrdinalIgnoreCase) && Labour != null && !string.IsNullOrWhiteSpace(Labour.ClientId))
+        NapixModuleCredentials Resolve(NapixModuleCredentials c)
         {
-            return new NapixModuleCredentials
+            string dept = !string.IsNullOrWhiteSpace(c.DeptId) ? c.DeptId : DeptId;
+            string auth = !string.IsNullOrWhiteSpace(c.AuthenticationKey) ? c.AuthenticationKey : AuthenticationKey;
+            string hmac = !string.IsNullOrWhiteSpace(c.HmacSharedKey) ? c.HmacSharedKey : HmacSharedKey;
+
+            if (isDistrictEndpoint)
             {
-                ClientId = Labour.ClientId,
-                ClientSecret = Labour.ClientSecret,
-                DeptId = !string.IsNullOrWhiteSpace(Labour.DeptId) ? Labour.DeptId : DeptId,
-                AuthenticationKey = !string.IsNullOrWhiteSpace(Labour.AuthenticationKey) ? Labour.AuthenticationKey : AuthenticationKey,
-                HcPassword = !string.IsNullOrWhiteSpace(Labour.HcPassword) ? Labour.HcPassword : (HC?.HcPassword ?? HcPassword)
+                if (!string.IsNullOrWhiteSpace(c.DistrictDeptId)) dept = c.DistrictDeptId;
+                else if (!string.IsNullOrWhiteSpace(DistrictDeptId)) dept = DistrictDeptId;
+
+                if (!string.IsNullOrWhiteSpace(c.DistrictAuthenticationKey)) auth = c.DistrictAuthenticationKey;
+                else if (!string.IsNullOrWhiteSpace(DistrictAuthenticationKey)) auth = DistrictAuthenticationKey;
+
+                if (!string.IsNullOrWhiteSpace(c.DistrictHmacSharedKey)) hmac = c.DistrictHmacSharedKey;
+                else if (!string.IsNullOrWhiteSpace(DistrictHmacSharedKey)) hmac = DistrictHmacSharedKey;
+            }
+
+            return new()
+            {
+                ClientId = c.ClientId,
+                ClientSecret = c.ClientSecret,
+                DeptId = dept,
+                AuthenticationKey = auth,
+                HmacSharedKey = hmac,
+                HcPassword = !string.IsNullOrWhiteSpace(c.HcPassword) ? c.HcPassword : (HC?.HcPassword ?? HcPassword)
             };
         }
 
-        // HC module uses same gateway credentials but needs the HcPassword in pipe params
+        if (string.Equals(module, "OtherCourts", StringComparison.OrdinalIgnoreCase) && OtherCourts != null && !string.IsNullOrWhiteSpace(OtherCourts.ClientId))
+            return Resolve(OtherCourts);
+
+        if (string.Equals(module, "Labour", StringComparison.OrdinalIgnoreCase) && Labour != null && !string.IsNullOrWhiteSpace(Labour.ClientId))
+            return Resolve(Labour);
+
         if (string.Equals(module, "HC", StringComparison.OrdinalIgnoreCase) && HC != null && !string.IsNullOrWhiteSpace(HC.ClientId))
-        {
-            return new NapixModuleCredentials
-            {
-                ClientId = HC.ClientId,
-                ClientSecret = HC.ClientSecret,
-                DeptId = !string.IsNullOrWhiteSpace(HC.DeptId) ? HC.DeptId : DeptId,
-                AuthenticationKey = !string.IsNullOrWhiteSpace(HC.AuthenticationKey) ? HC.AuthenticationKey : AuthenticationKey,
-                HcPassword = !string.IsNullOrWhiteSpace(HC.HcPassword) ? HC.HcPassword : HcPassword
-            };
-        }
+            return Resolve(HC);
 
         if (MVC != null && !string.IsNullOrWhiteSpace(MVC.ClientId))
-        {
-            return new NapixModuleCredentials
-            {
-                ClientId = MVC.ClientId,
-                ClientSecret = MVC.ClientSecret,
-                DeptId = !string.IsNullOrWhiteSpace(MVC.DeptId) ? MVC.DeptId : DeptId,
-                AuthenticationKey = !string.IsNullOrWhiteSpace(MVC.AuthenticationKey) ? MVC.AuthenticationKey : AuthenticationKey,
-                HcPassword = !string.IsNullOrWhiteSpace(MVC.HcPassword) ? MVC.HcPassword : HcPassword
-            };
-        }
+            return Resolve(MVC);
 
-        return new NapixModuleCredentials
+        return Resolve(new NapixModuleCredentials
         {
             ClientId = ClientId,
             ClientSecret = ClientSecret,
             DeptId = DeptId,
             AuthenticationKey = AuthenticationKey,
-        };
+            HmacSharedKey = HmacSharedKey
+        });
     }
 }
 
@@ -112,6 +143,10 @@ public class NapixModuleCredentials
     public string ClientSecret { get; set; } = string.Empty;
     public string DeptId { get; set; } = string.Empty;
     public string AuthenticationKey { get; set; } = string.Empty;
+    public string HmacSharedKey { get; set; } = string.Empty;
+    public string? DistrictDeptId { get; set; }
+    public string? DistrictAuthenticationKey { get; set; }
+    public string? DistrictHmacSharedKey { get; set; }
 
     /// <summary>
     /// HC-specific password included in the encrypted pipe for HC API calls.

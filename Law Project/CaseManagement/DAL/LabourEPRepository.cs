@@ -450,6 +450,7 @@ namespace MVCCaseManagement.DAL
                 AmountPaid = row["AmountPaid"] != DBNull.Value ? (decimal?)Convert.ToDecimal(row["AmountPaid"]) : null,
                 ComplianceStatus = row["ComplianceStatus"]?.ToString(),
                 DateOfCompliance = row["DateOfCompliance"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["DateOfCompliance"]) : null,
+                Remarks = row.Table.Columns.Contains("Remarks") ? row["Remarks"]?.ToString() : null,
                 AwardAmount = row.Table.Columns.Contains("AwardAmount") && row["AwardAmount"] != DBNull.Value ? (decimal?)Convert.ToDecimal(row["AwardAmount"]) : null,
                 InterestRate = row.Table.Columns.Contains("InterestRate") && row["InterestRate"] != DBNull.Value ? (decimal?)Convert.ToDecimal(row["InterestRate"]) : null,
                 LiabilityPercentage = row.Table.Columns.Contains("LiabilityPercentage") && row["LiabilityPercentage"] != DBNull.Value ? (decimal?)Convert.ToDecimal(row["LiabilityPercentage"]) : null,

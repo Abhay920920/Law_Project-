@@ -1459,6 +1459,15 @@
             toggleWpActionDetails();
             toggleWpOutcome();
 
+            // Prevent hidden duplicate Against/Favor inputs from shadowing active values on submit
+            $('#labourActionForm').on('submit', function () {
+                $('#wpOutcomeAgainst, #wpOutcomeFavor, #waOutcomeAgainst, #waOutcomeFavor').each(function () {
+                    if ($(this).css('display') === 'none') {
+                        $(this).find('input, textarea, select').prop('disabled', true);
+                    }
+                });
+            });
+
             toggleCoActionSections();
             toggleOtherTabs();
             // Init Pending Status Checkboxes based on Hidden Values

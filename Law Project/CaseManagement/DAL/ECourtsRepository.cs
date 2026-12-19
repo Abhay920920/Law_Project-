@@ -88,14 +88,56 @@ namespace MVCCaseManagement.DAL
         public async Task<TrackedCaseModel?> GetTrackedCaseByCnrAsync(string cnrNumber)
         {
             using var conn = _db.GetConnection();
-            string sql = "SELECT * FROM TRACKED_CASES WHERE CNRNumber = @cnrNumber";
+            const string sql = @"
+                IF OBJECT_ID('ECOURTS_TRACKED_CASES', 'U') IS NOT NULL
+                    SELECT TOP 1
+                        TrackedID AS TrackedCaseID,
+                        CNRNumber,
+                        ISNULL(EstCode, '') AS EstCode,
+                        ISNULL(CaseTypeCode, '') AS CaseTypeCode,
+                        ISNULL(CaseNumber, '') AS RegNo,
+                        ISNULL(CaseYear, 0) AS RegYear,
+                        Petitioner AS PetitionerName,
+                        Respondent AS RespondentName,
+                        StagePurpose AS CurrentStage,
+                        NextHearingDate,
+                        CourtNo,
+                        JudgeDesignation AS JudgeName,
+                        CASE WHEN CNRNumber LIKE 'KAHC%' OR EstCode LIKE 'KAHC%' THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS IsHighCourt,
+                        RelatedModule,
+                        ISNULL(LastSyncedAt, ISNULL(CreatedDate, GETDATE())) AS LastSyncedDate
+                    FROM ECOURTS_TRACKED_CASES
+                    WHERE CNRNumber = @cnrNumber;
+                ELSE IF OBJECT_ID('TRACKED_CASES', 'U') IS NOT NULL
+                    SELECT TOP 1 * FROM TRACKED_CASES WHERE CNRNumber = @cnrNumber;";
             return await conn.QueryFirstOrDefaultAsync<TrackedCaseModel>(sql, new { cnrNumber });
         }
 
         public async Task<IEnumerable<TrackedCaseModel>> GetAllTrackedCasesAsync()
         {
             using var conn = _db.GetConnection();
-            string sql = "SELECT * FROM TRACKED_CASES ORDER BY CreatedDate DESC";
+            const string sql = @"
+                IF OBJECT_ID('ECOURTS_TRACKED_CASES', 'U') IS NOT NULL
+                    SELECT
+                        TrackedID AS TrackedCaseID,
+                        CNRNumber,
+                        ISNULL(EstCode, '') AS EstCode,
+                        ISNULL(CaseTypeCode, '') AS CaseTypeCode,
+                        ISNULL(CaseNumber, '') AS RegNo,
+                        ISNULL(CaseYear, 0) AS RegYear,
+                        Petitioner AS PetitionerName,
+                        Respondent AS RespondentName,
+                        StagePurpose AS CurrentStage,
+                        NextHearingDate,
+                        CourtNo,
+                        JudgeDesignation AS JudgeName,
+                        CASE WHEN CNRNumber LIKE 'KAHC%' OR EstCode LIKE 'KAHC%' THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS IsHighCourt,
+                        RelatedModule,
+                        ISNULL(LastSyncedAt, ISNULL(CreatedDate, GETDATE())) AS LastSyncedDate
+                    FROM ECOURTS_TRACKED_CASES
+                    ORDER BY CreatedDate DESC;
+                ELSE IF OBJECT_ID('TRACKED_CASES', 'U') IS NOT NULL
+                    SELECT * FROM TRACKED_CASES ORDER BY CreatedDate DESC;";
             return await conn.QueryAsync<TrackedCaseModel>(sql);
         }
 
@@ -131,14 +173,21 @@ namespace MVCCaseManagement.DAL
         {
             using var conn = _db.GetConnection();
             string sqlHeader = @"
-                SELECT * FROM DAILY_CAUSELISTS 
+                IF COL_LENGTH('DAILY_CAUSELISTS', 'ListID') IS NOT NULL SELECT ListID AS CauselistID, EstCode, CourtNo, CauseListDate AS CauselistDate, ListType AS CauselistType, TotalCases, CorpCasesCount AS CorporationCasesCount FROM DAILY_CAUSELISTS WHERE EstCode = @estCode AND CourtNo = @courtNo AND CauseListDate = @date AND ListType = @type ELSE SELECT * FROM DAILY_CAUSELISTS 
                 WHERE EstCode = @estCode AND CourtNo = @courtNo 
                   AND CauselistDate = @date AND CauselistType = @type";
 
             var header = await conn.QueryFirstOrDefaultAsync<CauselistHeaderModel>(sqlHeader, new { estCode, courtNo, date, type });
             if (header != null)
             {
-                string sqlItems = "SELECT * FROM CAUSELIST_ITEMS WHERE CauselistID = @CauselistID ORDER BY SrNo ASC";
+                string sqlItems = @"
+                    IF COL_LENGTH('CAUSELIST_ITEMS', 'ListID') IS NOT NULL
+                        SELECT ItemID, ListID AS CauselistID, ItemNo AS SrNo, CNRNumber, CaseNumber,
+                               LTRIM(RTRIM(ISNULL(Petitioner, '') + CASE WHEN Respondent IS NOT NULL AND Respondent <> '' THEN ' vs ' + Respondent ELSE '' END)) AS PartyDetails,
+                               AdvocateName AS AdvocateDetails, Stage, IsCorpCase AS IsCorporationCase
+                        FROM CAUSELIST_ITEMS WHERE ListID = @CauselistID ORDER BY ItemNo ASC
+                    ELSE
+                        SELECT * FROM CAUSELIST_ITEMS WHERE CauselistID = @CauselistID ORDER BY SrNo ASC";
                 var items = await conn.QueryAsync<CauselistItemModel>(sqlItems, new { header.CauselistID });
                 header.Items = new List<CauselistItemModel>(items);
             }
@@ -329,19 +378,31 @@ namespace MVCCaseManagement.DAL
         {
             if (string.IsNullOrWhiteSpace(cnrNumber)) return;
             using var conn = _db.GetConnection();
-            string sql = @"
-                UPDATE TRACKED_CASES SET
-                    CurrentStage = COALESCE(@stage, CurrentStage),
-                    NextHearingDate = COALESCE(@nextHearingDate, NextHearingDate),
-                    LastSyncedDate = GETDATE()
-                WHERE CNRNumber = @cnrNumber";
-            await conn.ExecuteAsync(sql, new { cnrNumber, stage, nextHearingDate });
+            const string sql = @"
+                IF OBJECT_ID('ECOURTS_TRACKED_CASES', 'U') IS NOT NULL
+                    UPDATE ECOURTS_TRACKED_CASES SET
+                        StagePurpose = COALESCE(NULLIF(@stage, ''), StagePurpose),
+                        CaseStatus = COALESCE(NULLIF(@status, ''), CaseStatus),
+                        NextHearingDate = COALESCE(@nextHearingDate, NextHearingDate),
+                        LastSyncedAt = SYSUTCDATETIME()
+                    WHERE CNRNumber = @cnrNumber;
+                IF OBJECT_ID('TRACKED_CASES', 'U') IS NOT NULL
+                    UPDATE TRACKED_CASES SET
+                        CurrentStage = COALESCE(@stage, CurrentStage),
+                        NextHearingDate = COALESCE(@nextHearingDate, NextHearingDate),
+                        LastSyncedDate = GETDATE()
+                    WHERE CNRNumber = @cnrNumber;";
+            await conn.ExecuteAsync(sql, new { cnrNumber, status, stage, nextHearingDate });
         }
 
-        public async Task SyncLiveCaseDataAsync(string cnrNumber, DateTime? nextHearingDate, string? stage, string? courtHall, string? caseStatus, int? caseId = null, string? module = null, int? appealId = null, DateTime? decisionDate = null, string? estName = null)
+        public async Task SyncLiveCaseDataAsync(string cnrNumber, DateTime? nextHearingDate, string? stage, string? courtHall, string? caseStatus, int? caseId = null, string? module = null, int? appealId = null, DateTime? decisionDate = null, string? estName = null, int? divisionId = null, bool isCentralOffice = true)
         {
             if (string.IsNullOrWhiteSpace(cnrNumber)) return;
+            // Fail-closed tenancy guard: non-central callers must pass a valid DivisionID
+            if (!isCentralOffice && (!divisionId.HasValue || divisionId.Value <= 0)) return;
             string cleanCnr = cnrNumber.Trim();
+            int isCO = isCentralOffice ? 1 : 0;
+            int div = divisionId ?? 0;
             using var conn = _db.GetConnection();
 
             // 1. Update MVC_CASES
@@ -357,10 +418,13 @@ namespace MVCCaseManagement.DAL
                         CourtHall = COALESCE(NULLIF(@courtHall, ''), CourtHall),
                         EstName = COALESCE(NULLIF(@estName, ''), EstName),
                         ClosureDate = COALESCE(ClosureDate, @decisionDate),
-                        PendDispStatus = CASE WHEN @caseStatus = 'Disposed' OR @decisionDate IS NOT NULL THEN 'D' ELSE COALESCE(PendDispStatus, 'P') END
-                    WHERE (CaseID = @caseId AND @caseId IS NOT NULL AND @caseId > 0)
-                       OR (CNRNumber = @cleanCnr)";
-                await conn.ExecuteAsync(sqlMvc, new { cleanCnr, nextHearingDate, stage, caseStatus, courtHall, caseId, decisionDate, estName });
+                        PendDispStatus = CASE WHEN @caseStatus = 'Disposed' OR @decisionDate IS NOT NULL THEN 'D' ELSE COALESCE(PendDispStatus, 'P') END,
+                        LastNapixSyncAt = SYSUTCDATETIME(),
+                        LastNapixSyncStatus = 'Success',
+                        LastNapixSyncError = NULL
+                    WHERE ((CaseID = @caseId AND @caseId IS NOT NULL AND @caseId > 0) OR (CNRNumber = @cleanCnr))
+                      AND (@isCO = 1 OR DivisionID = @div)";
+                await conn.ExecuteAsync(sqlMvc, new { cleanCnr, nextHearingDate, stage, caseStatus, courtHall, caseId, decisionDate, estName, isCO, div });
             }
 
             // 2. Update APPEAL_DETAILS
@@ -382,13 +446,17 @@ namespace MVCCaseManagement.DAL
                         ECourtsCourtNo = COALESCE(NULLIF(@courtHall, ''), ECourtsCourtNo),
                         CaseStatus = COALESCE(NULLIF(@caseStatus, ''), CaseStatus),
                         DisposalDate = COALESCE(DisposalDate, @decisionDate),
-                        PendDispStatus = CASE WHEN @caseStatus = 'Disposed' OR @decisionDate IS NOT NULL THEN 'D' ELSE COALESCE(PendDispStatus, 'P') END
-                    WHERE (CaseID = @caseId AND @caseId IS NOT NULL AND @caseId > 0)
-                       OR (CNRNumber = @cleanCnr)
-                       OR (CO_WP_CNRNumber = @cleanCnr)
-                       OR (CO_WA_CNRNumber = @cleanCnr)
-                       OR (CO_Claimant_CNRNumber = @cleanCnr)";
-                await conn.ExecuteAsync(sqlLabour, new { cleanCnr, nextHearingDate, stage, caseStatus, courtHall, caseId, decisionDate, estName });
+                        PendDispStatus = CASE WHEN @caseStatus = 'Disposed' OR @decisionDate IS NOT NULL THEN 'D' ELSE COALESCE(PendDispStatus, 'P') END,
+                        LastNapixSyncAt = SYSUTCDATETIME(),
+                        LastNapixSyncStatus = 'Success',
+                        LastNapixSyncError = NULL
+                    WHERE ((CaseID = @caseId AND @caseId IS NOT NULL AND @caseId > 0)
+                           OR (CNRNumber = @cleanCnr)
+                           OR (CO_WP_CNRNumber = @cleanCnr)
+                           OR (CO_WA_CNRNumber = @cleanCnr)
+                           OR (CO_Claimant_CNRNumber = @cleanCnr))
+                      AND (@isCO = 1 OR DivisionID = @div)";
+                await conn.ExecuteAsync(sqlLabour, new { cleanCnr, nextHearingDate, stage, caseStatus, courtHall, caseId, decisionDate, estName, isCO, div });
             }
 
             // 4. Update TRACKED_CASES

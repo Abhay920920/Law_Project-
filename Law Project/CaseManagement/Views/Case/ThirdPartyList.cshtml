@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MVCCaseManagement.Models.MVCCaseViewModel>
+@model IEnumerable<MVCCaseManagement.Models.MVCCaseViewModel>
 @{
     ViewData["Title"] = "Third Party Cases";
     ViewData["HidePageHeader"] = true;
@@ -199,7 +199,7 @@
                                 </td>
                                 <td class="align-middle">
                                     <span class="badge bg-light text-dark border">
-                                        <i class="bi bi-geo-alt-fill text-primary me-1"></i>@(string.IsNullOrEmpty(item.DivisionName) ? "&mdash;" : item.DivisionName)
+                                        <i class="bi bi-geo-alt-fill text-primary me-1"></i>@(string.IsNullOrEmpty(item.DivisionName) ? "—" : item.DivisionName)
                                     </span>
                                 </td>
                                 <td class="align-middle">
@@ -235,7 +235,7 @@
                                     }
                                 </td>
                                 <td class="align-middle">
-                                    <span class="small">@(string.IsNullOrEmpty(item.AdvocateName) ? "&mdash;" : item.AdvocateName)</span>
+                                    <span class="small">@(string.IsNullOrEmpty(item.AdvocateName) ? "—" : item.AdvocateName)</span>
                                 </td>
                                 <td class="align-middle">
                                     @if (item.NextHearingDate.HasValue)
@@ -257,7 +257,7 @@
                                     <span class="tp-status-badge @statusBadge">@statusLabel</span>
                                 </td>
                                 <td class="align-middle text-muted small">
-                                    @(item.CreatedAt != DateTime.MinValue ? item.CreatedAt.ToString("dd-MM-yyyy") : "&mdash;")
+                                    @(item.CreatedAt != DateTime.MinValue ? item.CreatedAt.ToString("dd-MM-yyyy") : "—")
                                 </td>
                                 <td class="align-middle text-end">
                                     <div class="d-flex justify-content-end gap-1">

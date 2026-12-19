@@ -89,5 +89,19 @@ namespace MVCCaseManagement.Tests
             Assert.NotNull(uri2);
             Assert.Equal("delhigw.napix.gov.in", uri2!.Host);
         }
+
+        [Fact]
+        public void DBHelper_EnsureColumn_RejectsUnsafeSqlIdentifiers()
+        {
+            var myConfig = new Dictionary<string, string?>
+            {
+                {"ConnectionStrings:MVCCaseDB", "Server=(localdb)\\mssqllocaldb;Database=TestDB;Trusted_Connection=True;"}
+            };
+            var config = new ConfigurationBuilder().AddInMemoryCollection(myConfig).Build();
+            var db = new DBHelper(config);
+
+            Assert.Throws<ArgumentException>(() => db.EnsureColumn("MVC_CASES; DROP TABLE USERS--", "Col1", "INT"));
+            Assert.Throws<ArgumentException>(() => db.EnsureColumn("MVC_CASES", "Col1] INT; --", "INT"));
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,8 +51,8 @@ namespace MVCCaseManagement.Services.AI
 
             string cleanCnr = cnrNumber.Trim().ToUpperInvariant();
             summary.CNRNumber = cleanCnr;
-            bool isHighCourt = cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) || 
-                               cleanCnr.Contains("HC") ||
+            bool isHighCourt = (cleanCnr.Length >= 4 && cleanCnr.Substring(2, 2).Equals("HC", StringComparison.OrdinalIgnoreCase)) ||
+                               cleanCnr.StartsWith("HC", StringComparison.OrdinalIgnoreCase) ||
                                string.Equals(caseType, "APPEAL", StringComparison.OrdinalIgnoreCase);
 
             // 1. Check local tracked database first (instant & reliable)
@@ -95,7 +96,7 @@ namespace MVCCaseManagement.Services.AI
 
                 try
                 {
-                    string module = string.Equals(caseType, "LABOUR", StringComparison.OrdinalIgnoreCase) ? "Labour" : "MVC";
+                    string module = NapixQuotaService.NormalizeModule(caseType);
                     var cnrDetails = await _napixService.GetCnrDetailsAsync(cleanCnr, isHighCourt, module);
 
                     if (cnrDetails.HasValue && cnrDetails.Value.ValueKind == JsonValueKind.Object)
@@ -157,8 +158,8 @@ namespace MVCCaseManagement.Services.AI
                             }
                         }
 
-                        // Parse Orders & Judgments
-                        var orders = await GetOrdersAndJudgmentsAsync(cleanCnr, isHighCourt, cts.Token);
+                        // Parse Orders & Judgments directly from already-fetched CNR payload (avoids duplicate NAPIX API call)
+                        var orders = ParseOrdersFromRoot(root);
                         if (orders.Count > 0)
                         {
                             summary.Orders.AddRange(orders);
@@ -214,31 +215,7 @@ namespace MVCCaseManagement.Services.AI
                 var ordersJson = await _napixService.GetOrdersAsync(cnrNumber.Trim(), isHighCourt);
                 if (ordersJson.HasValue && ordersJson.Value.ValueKind == JsonValueKind.Object)
                 {
-                    var root = ordersJson.Value;
-                    if (root.TryGetProperty("order_details", out var oArray) && oArray.ValueKind == JsonValueKind.Array)
-                    {
-                        foreach (var o in oArray.EnumerateArray())
-                        {
-                            string orderNo = o.TryGetProperty("order_no", out var on) ? (on.GetString() ?? "") : "";
-                            string orderDateStr = o.TryGetProperty("order_date", out var od) ? (od.GetString() ?? "") : "";
-                            DateTime? orderDate = DateTime.TryParse(orderDateStr, out var parsed) ? parsed : null;
-                            string judge = o.TryGetProperty("judge_name", out var jn) ? (jn.GetString() ?? "") : "";
-                            string details = o.TryGetProperty("order_details", out var dtl) ? (dtl.GetString() ?? "") : "Court Order Record";
-                            bool isJudgment = details.Contains("judgment", StringComparison.OrdinalIgnoreCase) || 
-                                              details.Contains("disposed", StringComparison.OrdinalIgnoreCase) ||
-                                              details.Contains("award", StringComparison.OrdinalIgnoreCase);
-
-                            list.Add(new ECourtsOrderDto
-                            {
-                                OrderNumber = orderNo,
-                                OrderDate = orderDate,
-                                OrderType = isJudgment ? "Final Judgment / Award" : "Court Interim Order",
-                                Judge = judge,
-                                Details = details,
-                                IsJudgment = isJudgment
-                            });
-                        }
-                    }
+                    list.AddRange(ParseOrdersFromRoot(ordersJson.Value));
                 }
             }
             catch (Exception ex)
@@ -246,6 +223,48 @@ namespace MVCCaseManagement.Services.AI
                 _logger.LogWarning(ex, "Error parsing e-Courts orders for CNR {CNR}", cnrNumber);
             }
 
+            return list;
+        }
+
+        private static List<ECourtsOrderDto> ParseOrdersFromRoot(JsonElement root)
+        {
+            var list = new List<ECourtsOrderDto>();
+            foreach (var key in new[] { "order_details", "orders", "interimorder", "finalorder" })
+            {
+                if (!root.TryGetProperty(key, out var container)) continue;
+
+                IEnumerable<JsonElement> items = container.ValueKind switch
+                {
+                    JsonValueKind.Array => container.EnumerateArray(),
+                    JsonValueKind.Object => container.EnumerateObject().Select(p => p.Value).Where(v => v.ValueKind == JsonValueKind.Object),
+                    _ => Array.Empty<JsonElement>()
+                };
+
+                bool isFinalContainer = key.Equals("finalorder", StringComparison.OrdinalIgnoreCase);
+                foreach (var o in items)
+                {
+                    string orderNo = o.TryGetProperty("order_no", out var on) ? (on.GetString() ?? "") : "";
+                    string orderDateStr = o.TryGetProperty("order_date", out var od) ? (od.GetString() ?? "") : "";
+                    DateTime? orderDate = DateTime.TryParse(orderDateStr, out var parsed) ? parsed : null;
+                    string judge = o.TryGetProperty("judge_name", out var jn) ? (jn.GetString() ?? "") : "";
+                    string details = o.TryGetProperty("order_details", out var dtl) ? (dtl.GetString() ?? "")
+                        : (isFinalContainer ? "Final Judgment / Order" : "Court Order Record");
+                    bool isJudgment = isFinalContainer ||
+                                      details.Contains("judgment", StringComparison.OrdinalIgnoreCase) ||
+                                      details.Contains("disposed", StringComparison.OrdinalIgnoreCase) ||
+                                      details.Contains("award", StringComparison.OrdinalIgnoreCase);
+
+                    list.Add(new ECourtsOrderDto
+                    {
+                        OrderNumber = orderNo,
+                        OrderDate = orderDate,
+                        OrderType = isJudgment ? "Final Judgment / Award" : "Court Interim Order",
+                        Judge = judge,
+                        Details = details,
+                        IsJudgment = isJudgment
+                    });
+                }
+            }
             return list;
         }
     }

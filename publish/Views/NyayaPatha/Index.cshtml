@@ -914,12 +914,12 @@
                         data.forEach(function (item) {
                             $results.append(`
                                 <a href="javascript:void(0)" class="list-group-item list-group-item-action py-1.5 px-2.5 case-result-item" 
-                                   data-type="${item.caseType}" data-id="${item.caseId}">
+                                   data-type="${escapeHtmlAttr(item.caseType)}" data-id="${parseInt(item.caseId, 10) || 0}">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <strong class="text-primary small" style="font-size: 0.76rem;">${item.caseNumber}</strong>
-                                        <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.62rem;">${item.caseType}</span>
+                                        <strong class="text-primary small" style="font-size: 0.76rem;">${escapeHtml(item.caseNumber)}</strong>
+                                        <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.62rem;">${escapeHtml(item.caseType)}</span>
                                     </div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.7rem;">${item.summary}</div>
+                                    <div class="text-muted text-truncate" style="font-size: 0.7rem;">${escapeHtml(item.summary)}</div>
                                 </a>
                             `);
                         });
@@ -958,15 +958,15 @@
                 $('#dossierCaseNumber').text(data.caseNumber);
                 $('#dossierCourt').text(data.court);
                 $('#dossierStage').text(data.stage);
-                $('#dossierVehicle').html('<i class="bi bi-bus-front me-1"></i>' + (data.vehicleNo || 'N/A'));
+                $('#dossierVehicle').html('<i class="bi bi-bus-front me-1"></i>' + escapeHtml(data.vehicleNo || 'N/A'));
 
                 $('#chatSessionTitle').text(`${data.caseNumber} — Case Intelligence`);
                 $('#chatCaseContextTag').text(`${data.caseType} #${data.caseId}`).removeClass('bg-light text-muted').addClass('bg-primary-subtle text-primary border-primary-subtle');
 
                 renderSourcesPanel(data);
-                appendSystemAlert(`Case context <strong>${data.caseNumber}</strong> loaded (${data.notingsCount} internal notings, ${data.documentsCount} documents, ${data.judgmentsCount} precedents).`);
+                appendSystemAlert(`Case context <strong>${escapeHtml(data.caseNumber)}</strong> loaded (${parseInt(data.notingsCount, 10) || 0} internal notings, ${parseInt(data.documentsCount, 10) || 0} documents, ${parseInt(data.judgmentsCount, 10) || 0} precedents).`);
             }).fail(function () {
-                appendSystemAlert(`Could not load case records for ${caseType} #${caseId}.`, 'danger');
+                appendSystemAlert(`Could not load case records for ${escapeHtml(caseType)} #${parseInt(caseId, 10) || 0}.`, 'danger');
             });
         }
 
@@ -1253,12 +1253,12 @@
                             <span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem; letter-spacing: 0.4px;">
                                 <i class="bi bi-search text-primary me-1"></i>I searched:
                             </span>
-                            ${routeCategory ? `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-1.5 py-0" style="font-size: 0.60rem;">${routeCategory}</span>` : ''}
+                            ${routeCategory ? `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-1.5 py-0" style="font-size: 0.60rem;">${escapeHtml(routeCategory)}</span>` : ''}
                         </div>
                         <div class="d-flex flex-wrap gap-1.5">
                             ${sourcesSearched.map(s => `
                                 <span class="badge bg-white text-dark border shadow-xs px-2 py-0.5" style="font-size: 0.66rem;">
-                                    <i class="bi bi-check-circle-fill text-success me-1"></i>${s}
+                                    <i class="bi bi-check-circle-fill text-success me-1"></i>${escapeHtml(s)}
                                 </span>
                             `).join('')}
                         </div>
@@ -1276,8 +1276,8 @@
                         </div>
                         ${conflicts.map(c => `
                             <div class="mb-1 text-dark">
-                                <strong>[${c.fieldName}]:</strong> ${c.description}
-                                ${c.recommendedAction ? `<div class="small text-muted mt-0.5"><i class="bi bi-arrow-right-circle text-primary me-1"></i><em>Action: ${c.recommendedAction}</em></div>` : ''}
+                                <strong>[${escapeHtml(c.fieldName)}]:</strong> ${escapeHtml(c.description)}
+                                ${c.recommendedAction ? `<div class="small text-muted mt-0.5"><i class="bi bi-arrow-right-circle text-primary me-1"></i><em>Action: ${escapeHtml(c.recommendedAction)}</em></div>` : ''}
                             </div>
                         `).join('')}
                     </div>
@@ -1290,7 +1290,7 @@
                 followUpHtml = `
                     <div class="mb-1.5">
                         <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-0.5" style="font-size: 0.64rem;">
-                            <i class="bi bi-arrow-repeat me-1"></i>${followUpContext}
+                            <i class="bi bi-arrow-repeat me-1"></i>${escapeHtml(followUpContext)}
                         </span>
                     </div>
                 `;
@@ -1317,11 +1317,12 @@
                                     badgeBg = 'bg-success-subtle text-success border-success-subtle';
                                     catIcon = 'bi-file-earmark-pdf';
                                 }
-                                const clickUrl = c.documentUrl || c.webUrl;
+                                const rawClickUrl = (c.documentUrl || c.webUrl || '').trim();
+                                const safeClickUrl = (rawClickUrl.startsWith('/') || rawClickUrl.startsWith('https://') || rawClickUrl.startsWith('http://')) ? escapeHtmlAttr(rawClickUrl) : '';
                                 return `
-                                    <span class="badge ${badgeBg} border px-1.5 py-0.5" style="font-size: 0.65rem;" title="${c.court ? c.court + ' | ' : ''}${c.excerpt || ''}">
-                                        <i class="bi ${catIcon} me-0.5"></i><strong>[${c.sourceCategory || 'Internal'}]</strong> ${c.title}
-                                        ${clickUrl ? `<a href="${clickUrl}" target="_blank" class="ms-1 text-decoration-none text-reset fw-bold"><i class="bi bi-box-arrow-up-right"></i></a>` : ''}
+                                    <span class="badge ${badgeBg} border px-1.5 py-0.5" style="font-size: 0.65rem;" title="${c.court ? escapeHtmlAttr(c.court) + ' | ' : ''}${escapeHtmlAttr(c.excerpt || '')}">
+                                        <i class="bi ${catIcon} me-0.5"></i><strong>[${escapeHtml(c.sourceCategory || 'Internal')}]</strong> ${escapeHtml(c.title)}
+                                        ${safeClickUrl ? `<a href="${safeClickUrl}" target="_blank" class="ms-1 text-decoration-none text-reset fw-bold"><i class="bi bi-box-arrow-up-right"></i></a>` : ''}
                                     </span>
                                 `;
                             }).join('')}
@@ -1535,11 +1536,15 @@
 
             function inlineFormat(str) {
                 if (!str) return '';
-                return str
+                return escapeHtml(str)
                     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                     .replace(/\*(.*?)\*/g, '<em>$1</em>')
                     .replace(/`([^`]+)`/g, '<code class="bg-light px-1 rounded text-dark" style="font-size:0.75rem;">$1</code>')
-                    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="text-primary text-decoration-none fw-bold">$1 <i class="bi bi-box-arrow-up-right" style="font-size:0.6rem;"></i></a>');
+                    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(_, label, url) {
+                        var u = (url || '').trim();
+                        if (!/^(https?:\/\/|\/)/i.test(u)) return label;
+                        return '<a href="' + escapeHtmlAttr(u) + '" target="_blank" class="text-primary text-decoration-none fw-bold">' + label + ' <i class="bi bi-box-arrow-up-right" style="font-size:0.6rem;"></i></a>';
+                    });
             }
 
             for (let i = 0; i < lines.length; i++) {

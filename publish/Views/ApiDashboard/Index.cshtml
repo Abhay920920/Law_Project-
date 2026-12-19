@@ -658,6 +658,65 @@
         </div>
     </div>
 
+    <!-- ── 7.5 Live NAPIX Gateway Diagnostics & NIC Unblock Probe ──────────── -->
+    <div class="analytics-card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-heart-pulse-fill text-danger me-2"></i>Live NAPIX Gateway Diagnostic &amp; NIC Escalation Probe
+                </h6>
+                <small class="text-secondary">
+                    Tests OAuth2, Overview, District Masters, High Court CIS, and District Court CIS directly from this server and captures NAPIX transaction IDs
+                </small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <select id="diagModuleSelect" class="form-select form-select-sm" style="width: 140px;">
+                    <option value="MVC">MVC Module</option>
+                    <option value="Labour">Labour Module</option>
+                    <option value="OtherCourts">OtherCourts</option>
+                </select>
+                <button type="button" id="btnRunNapixDiag" class="btn btn-sm btn-primary rounded-pill px-3" onclick="runNapixDiagnostics()">
+                    <i class="bi bi-play-circle me-1"></i> Run Live Probe
+                </button>
+                <button type="button" id="btnResetNapixCooldown" class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="resetNapixCooldown()">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Cooldown &amp; Tokens
+                </button>
+                <button type="button" id="btnRequeueBlockedDistrict" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="requeueBlockedDistrictCases()">
+                    <i class="bi bi-arrow-repeat me-1"></i> Re-queue Blocked District Cases
+                </button>
+            </div>
+        </div>
+        <div class="p-3 p-md-4">
+            <div id="diagStatusBanner" class="alert alert-light border small mb-3">
+                Click <strong>Run Live Probe</strong> to check live connectivity across NAPIX Gateway (`delhigw.napix.gov.in`) and upstream `api.ecourts.gov.in/OpenAPI` from this server.
+            </div>
+            <div id="diagTableWrapper" class="table-responsive d-none mb-3">
+                <table class="table table-sm table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tier / Check</th>
+                            <th>Endpoint</th>
+                            <th class="text-center">HTTP</th>
+                            <th>Backend Header</th>
+                            <th>X-Global-Transaction-ID</th>
+                            <th>Decrypted Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody id="diagProbesBody"></tbody>
+                </table>
+            </div>
+            <div id="diagEscalationBox" class="d-none">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="fw-bold text-secondary text-uppercase">NIC / eCommittee Escalation Summary (`ecommittee@aij.gov.in`)</small>
+                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="copyDiagEscalation()">
+                        <i class="bi bi-clipboard me-1"></i> Copy Report
+                    </button>
+                </div>
+                <textarea id="diagEscalationText" class="form-control form-control-sm font-monospace bg-light" rows="6" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
     <!-- ── 7. Recent 50 NAPIX API Calls (Real-Time Audit Trail) ─────────── -->
     <div class="analytics-card mb-4">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -769,11 +828,11 @@
 
     <script>
         // Sparkline minute data
-        const sparkLabels = [@Html.Raw(string.Join(",", sparkLabels.Select(s => $"'{s}'")))];
+        const sparkLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sparkLabels));
         const sparkValues = [@string.Join(",", sparkData)];
 
         // Hourly 24h data
-        const hourlyLabels = [@Html.Raw(string.Join(",", hourlyLabels.Select(s => $"'{s}'")))];
+        const hourlyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(hourlyLabels));
         const hourlyValues = [@string.Join(",", hourlyCounts)];
 
         // Initialize Sparkline Chart
@@ -1055,6 +1114,8 @@
 
             const formData = new FormData();
             formData.append('mode', mode);
+            const csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) formData.append('__RequestVerificationToken', csrf.value);
 
             try {
                 const res = await fetch('/ApiDashboard/QueueBatch', {
@@ -1078,6 +1139,131 @@
                 alertBox.classList.add('alert-danger');
                 alertText.innerText = 'Network error queuing batch: ' + err.message;
             }
+        }
+
+        function escDiagHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function runNapixDiagnostics() {
+            const btn = document.getElementById('btnRunNapixDiag');
+            const mod = document.getElementById('diagModuleSelect').value;
+            const banner = document.getElementById('diagStatusBanner');
+            const tableWrap = document.getElementById('diagTableWrapper');
+            const tbody = document.getElementById('diagProbesBody');
+            const escBox = document.getElementById('diagEscalationBox');
+            const escText = document.getElementById('diagEscalationText');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Probing...';
+            banner.className = 'alert alert-info border-0 small mb-3';
+            banner.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Running live checks against <code>delhigw.napix.gov.in</code>...';
+
+            const fd = new FormData();
+            fd.append('module', mod);
+            const csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) fd.append('__RequestVerificationToken', csrf.value);
+
+            try {
+                const res = await fetch('/ApiDashboard/RunNapixDiagnostics', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!data.success || !data.report) {
+                    banner.className = 'alert alert-danger border-0 small mb-3';
+                    banner.innerText = data.message || 'Diagnostic probe failed.';
+                    return;
+                }
+
+                const r = data.report;
+                banner.className = r.districtCisOk
+                    ? 'alert alert-success border-0 small mb-3'
+                    : (r.highCourtCisOk ? 'alert alert-warning border-0 small mb-3' : 'alert alert-danger border-0 small mb-3');
+                banner.innerHTML = '<strong>Diagnosis (' + escDiagHtml(r.testedAtUtc) + '):</strong> ' + escDiagHtml(r.diagnosis) +
+                    (data.districtCooldownActive ? ' <span class="badge bg-dark ms-2">DC Cooldown: ' + escDiagHtml(data.districtCooldownSeconds) + 's</span>' : '');
+
+                tbody.innerHTML = (r.probes || []).map(p => {
+                    const badge = p.isSuccess
+                        ? '<span class="badge bg-success-subtle text-success border">HTTP ' + escDiagHtml(p.httpStatus) + '</span>'
+                        : '<span class="badge bg-danger-subtle text-danger border">HTTP ' + escDiagHtml(p.httpStatus) + '</span>';
+                    const backend = p.phpResponseCode
+                        ? 'X-PHP: ' + escDiagHtml(p.phpResponseCode)
+                        : (p.reachedOpenApiBackend ? 'api.ecourts.gov.in' : 'Gateway');
+                    return '<tr>' +
+                        '<td class="fw-semibold">' + escDiagHtml(p.name) + '</td>' +
+                        '<td><span class="code-pill">' + escDiagHtml(p.endpoint) + '</span></td>' +
+                        '<td class="text-center">' + badge + '</td>' +
+                        '<td class="small text-secondary">' + backend + '</td>' +
+                        '<td class="font-monospace small">' + escDiagHtml(p.globalTransactionId || '—') + '</td>' +
+                        '<td class="small">' + escDiagHtml(p.outcomeSummary) + '</td>' +
+                        '</tr>';
+                }).join('');
+                tableWrap.classList.remove('d-none');
+
+                escText.value = r.escalationReportText || '';
+                escBox.classList.remove('d-none');
+            } catch (err) {
+                banner.className = 'alert alert-danger border-0 small mb-3';
+                banner.innerText = 'Error executing diagnostic probe: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-play-circle me-1"></i> Run Live Probe';
+            }
+        }
+
+        async function resetNapixCooldown() {
+            const btn = document.getElementById('btnResetNapixCooldown');
+            const banner = document.getElementById('diagStatusBanner');
+            btn.disabled = true;
+            const fd = new FormData();
+            const csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) fd.append('__RequestVerificationToken', csrf.value);
+
+            try {
+                const res = await fetch('/ApiDashboard/ResetNapixCooldownAndTokens', { method: 'POST', body: fd });
+                const data = await res.json();
+                banner.className = 'alert alert-info border-0 small mb-3';
+                banner.innerText = data.message || 'Caches reset.';
+            } catch (err) {
+                banner.className = 'alert alert-danger border-0 small mb-3';
+                banner.innerText = 'Failed to reset cooldown: ' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function requeueBlockedDistrictCases() {
+            if (!confirm('Re-queue District cases blocked since 25-Nov-2026 across MVC, Labour, and OtherCourts? Run this after NIC confirms District CIS access is restored.')) return;
+            const btn = document.getElementById('btnRequeueBlockedDistrict');
+            const banner = document.getElementById('diagStatusBanner');
+            btn.disabled = true;
+            const fd = new FormData();
+            const csrf = document.querySelector('#globalAntiforgeryTokenContainer input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+            if (csrf && csrf.value) fd.append('__RequestVerificationToken', csrf.value);
+
+            try {
+                const res = await fetch('/ApiDashboard/RequeueBlockedDistrictCases', { method: 'POST', body: fd });
+                const data = await res.json();
+                banner.className = data.success ? 'alert alert-success border-0 small mb-3' : 'alert alert-danger border-0 small mb-3';
+                banner.innerText = data.message || 'Re-queue completed.';
+            } catch (err) {
+                banner.className = 'alert alert-danger border-0 small mb-3';
+                banner.innerText = 'Failed to re-queue blocked cases: ' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function copyDiagEscalation() {
+            const el = document.getElementById('diagEscalationText');
+            if (!el) return;
+            navigator.clipboard.writeText(el.value).catch(() => {
+                el.select();
+                document.execCommand('copy');
+            });
         }
     </script>
 }

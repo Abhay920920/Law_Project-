@@ -1802,21 +1802,30 @@
                         </div>
                     </div>
                 }
-                <div class="col-12 border-top pt-2 d-flex justify-content-between align-items-center">
-                    <div class="small text-muted" id="live-sync-msg">
+                <div class="col-12 border-top pt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted" id="live-sync-msg" style="min-width: 0; flex: 1 1 auto;">
                         @if (Model.LastNapixSyncAt.HasValue)
                         {
-                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@(Model.LastNapixSyncStatus ?? "Success"))</span>
+                            var syncStatus = Model.LastNapixSyncStatus ?? "Success";
+                            bool syncOk = !syncStatus.StartsWith("Failed", StringComparison.OrdinalIgnoreCase);
+                            if (syncOk)
+                            {
+                                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced: @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt") (@syncStatus)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted"><i class="bi bi-database-check me-1"></i> Showing saved case data (last checked @Model.LastNapixSyncAt.Value.ToString("dd MMM yyyy, hh:mm tt"))</span>
+                            }
                         }
                         else
                         {
                             <span><i class="bi bi-arrow-repeat me-1"></i> Auto-synced with eCourts Gateway</span>
                         }
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 flex-shrink-0">
                         @if (!string.IsNullOrEmpty(Model.CNRNumber))
                         {
-                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill" onclick="triggerFetchCaseLiveStatus()">
+                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill text-nowrap px-3" onclick="triggerFetchCaseLiveStatus()">
                                 <i class="bi bi-arrow-clockwise me-1"></i> Refresh Live Status
                             </button>
                         }
@@ -3348,6 +3357,13 @@
                                                         @(Model.TransferDate.HasValue ? $" on {Model.TransferDate.Value.ToString("dd-MM-yyyy")}" : "")
                                                     </div>
                                                 </div>
+                                                @if (!string.IsNullOrWhiteSpace(Model.TransferRemarks))
+                                                {
+                                                    <div class="info-row">
+                                                        <div class="info-label">Transfer Remarks:</div>
+                                                        <div class="info-value text-muted">@Model.TransferRemarks</div>
+                                                    </div>
+                                                }
                                             }
                                         </div>
                                     </div>

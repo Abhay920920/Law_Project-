@@ -322,7 +322,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        try { transaction.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -461,7 +461,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        try { transaction.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -487,7 +487,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -545,15 +545,15 @@ namespace MVCCaseManagement.DAL
                         CreatedDate as CreatedAt, 
                         NextHearingDate
                     FROM GRA_CASES 
-                    WHERE CAST(NextHearingDate AS DATE) ";
+                    WHERE NextHearingDate >= @StartDate AND NextHearingDate < DATEADD(DAY, 1, ";
 
                 if (endDate.HasValue)
                 {
-                    query += " BETWEEN @StartDate AND @EndDate";
+                    query += "@EndDate)";
                 }
                 else
                 {
-                    query += " = @StartDate";
+                    query += "@StartDate)";
                 }
 
                 if (divisionId > 0 && divisionId != 5)
@@ -587,24 +587,17 @@ namespace MVCCaseManagement.DAL
         private async Task SaveEnclosedDocs(int caseId, List<EnclosedDocument> docs, IDbConnection conn, IDbTransaction trans)
         {
             if (docs == null) return;
-            try
+            await conn.ExecuteAsync("DELETE FROM GRATUITY_ENCLOSED_DOCS WHERE CaseID = @CaseID", new { CaseID = caseId }, trans);
+            if (docs.Any())
             {
-                await conn.ExecuteAsync("DELETE FROM GRATUITY_ENCLOSED_DOCS WHERE CaseID = @CaseID", new { CaseID = caseId }, trans);
-                if (docs != null && docs.Any())
+                foreach (var doc in docs)
                 {
-                    foreach (var doc in docs)
+                    if (!string.IsNullOrEmpty(doc.DocName))
                     {
-                        if (!string.IsNullOrEmpty(doc.DocName))
-                        {
-                            await conn.ExecuteAsync("INSERT INTO GRATUITY_ENCLOSED_DOCS (CaseID, DocName, PageCount) VALUES (@CaseID, @DocName, @PageCount)",
-                                new { CaseID = caseId, DocName = doc.DocName, PageCount = doc.PageCount }, trans);
-                        }
+                        await conn.ExecuteAsync("INSERT INTO GRATUITY_ENCLOSED_DOCS (CaseID, DocName, PageCount) VALUES (@CaseID, @DocName, @PageCount)",
+                            new { CaseID = caseId, DocName = doc.DocName, PageCount = doc.PageCount }, trans);
                     }
                 }
-            }
-            catch
-            {
-                // Silently swallow enclosed doc save errors if table issue occurs so case saving succeeds
             }
         }
 

@@ -56,12 +56,12 @@ namespace MVCCaseManagement.Services.ECourts
 
         private async Task EnsureInitializedAsync(CancellationToken ct)
         {
-            if (_isInitialized && !_cases.IsEmpty) return;
+            if (_isInitialized) return;
 
             await _initLock.WaitAsync(ct);
             try
             {
-                if (_isInitialized && !_cases.IsEmpty) return;
+                if (_isInitialized) return;
 
                 string filePath = GetMasterFilePath();
                 if (!File.Exists(filePath))

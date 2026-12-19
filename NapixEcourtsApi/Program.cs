@@ -59,15 +59,47 @@ builder.Services.AddHttpClient<INapixEcourtsClient, NapixEcourtsClient>()
 
 var app = builder.Build();
 
-app.UseDeveloperExceptionPage();
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseCors("AllowAll");
 
-app.UseSwagger();
-app.UseSwaggerUI();
+// Guard non-Swagger API routes: require matching X-Api-Key if configured, or fail closed for non-loopback production calls
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+    {
+        var opts = context.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<NapixOptions>>().Value;
+        bool hasConfiguredKey = !string.IsNullOrWhiteSpace(opts.ApiAccessKey);
+        var remoteIp = context.Connection.RemoteIpAddress;
+        bool isLoopback = remoteIp == null || System.Net.IPAddress.IsLoopback(remoteIp);
+
+        if (hasConfiguredKey)
+        {
+            if (!context.Request.Headers.TryGetValue("X-Api-Key", out var provided) ||
+                !string.Equals(provided.ToString(), opts.ApiAccessKey, StringComparison.Ordinal))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(new { error = "Valid X-Api-Key header is required." });
+                return;
+            }
+        }
+        else if (!app.Environment.IsDevelopment() && !isLoopback)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new { error = "Napix:ApiAccessKey must be configured for non-loopback requests." });
+            return;
+        }
+    }
+    await next();
+});
 
 app.UseAuthorization();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapGet("/", () => app.Environment.IsDevelopment() ? Results.Redirect("/swagger") : Results.Ok(new { service = "NapixEcourtsApi", status = "ok" }));
 app.MapControllers();
 
 app.Run();

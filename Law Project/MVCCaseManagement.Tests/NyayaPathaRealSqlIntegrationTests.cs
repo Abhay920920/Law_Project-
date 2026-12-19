@@ -19,9 +19,13 @@ namespace MVCCaseManagement.Tests
     /// </summary>
     public class NyayaPathaRealSqlIntegrationTests : IAsyncLifetime
     {
-        private const string MasterConnStr = "Server=(localdb)\\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=True;";
+        private static readonly string MasterConnStr =
+            Environment.GetEnvironmentVariable("NPI_TEST_SQL_MASTER_CONNSTR")
+            ?? "Server=(localdb)\\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=True;";
         private const string TestDbName = "NyayaPatha_Integration_TestDB";
-        private const string TestDbConnStr = $"Server=(localdb)\\MSSQLLocalDB;Database={TestDbName};Integrated Security=true;TrustServerCertificate=True;";
+        private static readonly string TestDbConnStr =
+            Environment.GetEnvironmentVariable("NPI_TEST_SQL_CONNSTR")
+            ?? $"Server=(localdb)\\MSSQLLocalDB;Database={TestDbName};Integrated Security=true;TrustServerCertificate=True;";
 
         private DBHelper _dbHelper = null!;
         private DynamicDatabaseRetrievalService _retrievalService = null!;
@@ -489,7 +493,8 @@ namespace MVCCaseManagement.Tests
             using var conn = new SqlConnection(TestDbConnStr);
             await conn.OpenAsync();
             using var cmd = new SqlCommand("SELECT COUNT(*) FROM MVC_CASES", conn);
-            int count = (int)await cmd.ExecuteScalarAsync();
+            object? scalar = await cmd.ExecuteScalarAsync();
+            int count = scalar is int i ? i : Convert.ToInt32(scalar);
             Assert.Equal(4, count);
         }
     }

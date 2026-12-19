@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MVCCaseManagement.Utils
@@ -20,6 +21,8 @@ namespace MVCCaseManagement.Utils
         Task<List<MVCCaseManagement.Models.PartyCaseSearchResultItem>> SearchNwkrtcMultiAliasAsync(string estCode, string regYear, string pendDisp = "P", bool isHighCourt = true, List<string>? customAliases = null, string module = "MVC");
         Task<JsonElement?> GetCaseBusinessAsync(string cnrNumber, string date, bool isHighCourt = false, string module = "MVC");
         Task<JsonElement?> GetCnrDetailsAsync(string cnrNumber, bool isHighCourt = false, string module = "MVC");
+        Task<JsonElement?> GetCnrDetailsAsync(string cnrNumber, bool isHighCourt, string module, CancellationToken cancellationToken) =>
+            GetCnrDetailsAsync(cnrNumber, isHighCourt, module);
         Task<JsonElement?> GetCurrentStatusAsync(string cnr, bool isHighCourt = false, string module = "MVC");
         Task<JsonElement?> GetCauselistAsync(string estCode, string courtNo, string causelistDate, string type = "civil", bool isHighCourt = false, string module = "MVC");
         Task<JsonElement?> GetOrdersAsync(string cnrNumber, bool isHighCourt = false, List<string>? candidateDates = null, string module = "MVC");
@@ -29,6 +32,36 @@ namespace MVCCaseManagement.Utils
         Task<JsonElement?> GetHighCourtBenchMasterAsync(string estCode, string module = "MVC");
         Task<byte[]?> GetOrderPdfBytesAsync(string cnrNumber, string orderNo, string orderDate, bool isHighCourt = false, string module = "MVC");
         string? GetLastModuleError(string module = "MVC");
+        string? GetLastCnrError(string cnrNumber, string module = "MVC") => GetLastModuleError(module);
+        Task<NapixDiagnosticReport> RunDiagnosticProbeAsync(string module = "MVC", string? sampleDistrictCnr = null, string? sampleHighCourtCnr = null);
         void ResetCircuitBreaker();
+    }
+
+    public class NapixProbeResult
+    {
+        public string Name { get; set; } = "";
+        public string Endpoint { get; set; } = "";
+        public int HttpStatus { get; set; }
+        public bool IsSuccess { get; set; }
+        public string GlobalTransactionId { get; set; } = "";
+        public string PhpResponseCode { get; set; } = "";
+        public string RateLimitRemaining { get; set; } = "";
+        public bool ReachedOpenApiBackend { get; set; }
+        public string OutcomeSummary { get; set; } = "";
+    }
+
+    public class NapixDiagnosticReport
+    {
+        public string Module { get; set; } = "MVC";
+        public string DeptId { get; set; } = "";
+        public string TestedAtUtc { get; set; } = "";
+        public bool OAuthSucceeded { get; set; }
+        public bool GatewayOverviewOk { get; set; }
+        public bool DistrictMastersOk { get; set; }
+        public bool HighCourtCisOk { get; set; }
+        public bool DistrictCisOk { get; set; }
+        public string Diagnosis { get; set; } = "";
+        public string EscalationReportText { get; set; } = "";
+        public List<NapixProbeResult> Probes { get; set; } = new();
     }
 }

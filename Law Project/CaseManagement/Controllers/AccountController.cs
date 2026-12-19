@@ -172,8 +172,9 @@ namespace MVCCaseManagement.Controllers
             if (!ModelState.IsValid) return View(model);
 
             // Brute-force protection: lock after 5 failed attempts for 15 minutes
-            string lockKey = $"login_fail_{model.Username?.ToLower()}";
-            string lockoutKey = $"login_lockout_{model.Username?.ToLower()}";
+            string normalizedUser = (model.Username ?? "").Trim().ToLowerInvariant();
+            string lockKey = $"login_fail_{normalizedUser}";
+            string lockoutKey = $"login_lockout_{normalizedUser}";
 
             if (_cache.TryGetValue(lockoutKey, out _))
             {
@@ -280,7 +281,7 @@ namespace MVCCaseManagement.Controllers
         {
             bool isUserAdmin = user.RoleName.Equals("Admin", StringComparison.OrdinalIgnoreCase) || 
                               user.Username.Equals("admin", StringComparison.OrdinalIgnoreCase);
-            string userDivName = user.DivisionName ?? (isUserAdmin ? "Admin" : "Central Office");
+            string userDivName = user.DivisionName ?? (isUserAdmin ? "Admin" : "Unassigned Division");
 
             // Create Claims for Identity
             var claims = new List<Claim>
@@ -291,7 +292,7 @@ namespace MVCCaseManagement.Controllers
                 new Claim("FullName", user.FullName),
                 new Claim(ClaimTypes.Role, user.RoleName),
                 new Claim("Role", user.RoleName),
-                new Claim("DivisionID", user.DivisionID?.ToString() ?? "0"),
+                new Claim("DivisionID", user.DivisionID?.ToString() ?? (isUserAdmin ? "0" : "-1")),
                 new Claim("DivisionName", userDivName)
             };
 
@@ -352,6 +353,8 @@ namespace MVCCaseManagement.Controllers
                 new { user.UserID, user.Username, user.FullName, user.RoleName, user.DivisionID, MacAddress = clientMac });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             var username = User.Identity?.Name ?? HttpContext.Session.GetString(SessionKeys.Username) ?? "User";

@@ -35,16 +35,23 @@ namespace MVCCaseManagement.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("[NapixBackgroundWorker] Service started. Spawning dual MVC and Labour workers.");
+            if (!_config.GetValue<bool>("eCourts:EnableBackgroundSync", true))
+            {
+                _logger.LogInformation("[NapixBackgroundWorker] Disabled via eCourts:EnableBackgroundSync=false. Manual UI syncs remain active.");
+                return;
+            }
+
+            _logger.LogInformation("[NapixBackgroundWorker] Service started. Spawning MVC, Labour, and OtherCourts workers.");
 
             try
             {
-                // Run MVC worker, Labour worker, and periodic active case scheduler concurrently
+                // Run MVC, Labour, OtherCourts workers, and periodic active case scheduler concurrently
                 var mvcTask = RunModuleWorkerAsync("MVC", stoppingToken);
                 var labourTask = RunModuleWorkerAsync("Labour", stoppingToken);
+                var otherCourtsTask = RunModuleWorkerAsync("OtherCourts", stoppingToken);
                 var schedulerTask = RunPeriodicSchedulerAsync(stoppingToken);
 
-                await Task.WhenAll(mvcTask, labourTask, schedulerTask);
+                await Task.WhenAll(mvcTask, labourTask, otherCourtsTask, schedulerTask);
             }
             catch (OperationCanceledException)
             {
@@ -140,93 +147,52 @@ namespace MVCCaseManagement.Services
             using var conn = new SqlConnection(_connectionString);
             await conn.OpenAsync(stoppingToken);
 
-            // 1. MVC Active Cases: Upcoming hearing in next 3 days OR not synced in 7 days
-            // Rule 1: Exclude PendDispStatus = 'D'
-            const string sqlMvc = @"
-                SELECT TOP 50 CaseID, CNRNumber,
-                       CASE WHEN NextHearingDate BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) THEN 2 ELSE 3 END AS Priority
-                FROM dbo.MVC_CASES WITH (NOLOCK)
-                WHERE CNRNumber IS NOT NULL AND LEN(CNRNumber) = 16
-                  AND (PendDispStatus IS NULL OR PendDispStatus <> 'D')
-                  AND (
-                      (NextHearingDate BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) AND (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -1, SYSUTCDATETIME())))
-                      OR (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -7, SYSUTCDATETIME()))
-                  )
-                  AND NOT EXISTS (
-                      SELECT 1 FROM dbo.NAPIX_SYNC_QUEUE q WITH (NOLOCK)
-                      WHERE q.Module = 'MVC' AND q.CNRNumber = MVC_CASES.CNRNumber AND q.Status IN ('Queued', 'Processing')
-                  );";
-
-            using (var cmd = new SqlCommand(sqlMvc, conn))
-            using (var rdr = await cmd.ExecuteReaderAsync(stoppingToken))
+            bool highCourtOnly = NapixSyncEngine.IsDistrictGatewayCooldownActive(out _);
+            if (highCourtOnly)
             {
-                while (await rdr.ReadAsync(stoppingToken))
-                {
-                    int caseId = rdr.GetInt32(0);
-                    string cnr = rdr.GetString(1);
-                    int priority = rdr.GetInt32(2);
-
-                    await _engine.EnqueueCaseAsync("MVC", caseId, cnr, priority);
-                }
+                _logger.LogInformation("[NapixScheduler] District gateway cooldown active; scheduling only High Court cases this cycle.");
             }
 
-            // 2. Labour Active Cases: Upcoming hearing in next 3 days OR not synced in 7 days
-            // Rule 1: Exclude PendDispStatus = 'D'
-            const string sqlLabour = @"
+            await EnqueueModuleActiveCasesAsync(conn, "dbo.MVC_CASES", "NextHearingDate", "MVC", highCourtOnly, stoppingToken);
+            await EnqueueModuleActiveCasesAsync(conn, "LABOUR_CASES", "NextHearingDate", "Labour", highCourtOnly, stoppingToken);
+            await EnqueueModuleActiveCasesAsync(conn, "OTHER_CASES", "NextDateOfHearing", "OtherCourts", highCourtOnly, stoppingToken);
+        }
+
+        private async Task EnqueueModuleActiveCasesAsync(
+            SqlConnection conn,
+            string tableName,
+            string dateColumn,
+            string moduleName,
+            bool highCourtOnly,
+            CancellationToken stoppingToken)
+        {
+            string sql = $@"
                 SELECT TOP 50 CaseID, CNRNumber,
-                       CASE WHEN NextHearingDate BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) THEN 2 ELSE 3 END AS Priority
-                FROM LABOUR_CASES WITH (NOLOCK)
+                       CASE WHEN {dateColumn} BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) THEN 2 ELSE 3 END AS Priority
+                FROM {tableName} WITH (NOLOCK)
                 WHERE CNRNumber IS NOT NULL AND LEN(CNRNumber) = 16
                   AND (PendDispStatus IS NULL OR PendDispStatus <> 'D')
+                  AND (@HighCourtOnly = 0 OR CNRNumber LIKE 'KAHC%' OR SUBSTRING(CNRNumber, 3, 2) = 'HC')
                   AND (
-                      (NextHearingDate BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) AND (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -1, SYSUTCDATETIME())))
+                      ({dateColumn} BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) AND (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -1, SYSUTCDATETIME())))
                       OR (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -7, SYSUTCDATETIME()))
                   )
                   AND NOT EXISTS (
                       SELECT 1 FROM dbo.NAPIX_SYNC_QUEUE q WITH (NOLOCK)
-                      WHERE q.Module = 'Labour' AND q.CNRNumber = LABOUR_CASES.CNRNumber AND q.Status IN ('Queued', 'Processing')
+                      WHERE q.Module = @Module AND q.CNRNumber = {tableName}.CNRNumber AND q.Status IN ('Queued', 'Processing')
                   );";
 
-            using (var cmd = new SqlCommand(sqlLabour, conn))
-            using (var rdr = await cmd.ExecuteReaderAsync(stoppingToken))
+            using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@HighCourtOnly", highCourtOnly ? 1 : 0);
+            cmd.Parameters.AddWithValue("@Module", moduleName);
+            using var rdr = await cmd.ExecuteReaderAsync(stoppingToken);
+            while (await rdr.ReadAsync(stoppingToken))
             {
-                while (await rdr.ReadAsync(stoppingToken))
-                {
-                    int caseId = rdr.GetInt32(0);
-                    string cnr = rdr.GetString(1);
-                    int priority = rdr.GetInt32(2);
+                int caseId = rdr.GetInt32(0);
+                string cnr = rdr.GetString(1);
+                int priority = rdr.GetInt32(2);
 
-                    await _engine.EnqueueCaseAsync("Labour", caseId, cnr, priority);
-                }
-            }
-
-            // 3. Other Courts Active Cases: Upcoming hearing in next 3 days OR not synced in 7 days
-            const string sqlOther = @"
-                SELECT TOP 50 CaseID, CNRNumber,
-                       CASE WHEN NextDateOfHearing BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) THEN 2 ELSE 3 END AS Priority
-                FROM OTHER_CASES WITH (NOLOCK)
-                WHERE CNRNumber IS NOT NULL AND LEN(CNRNumber) = 16
-                  AND (PendDispStatus IS NULL OR PendDispStatus <> 'D')
-                  AND (
-                      (NextDateOfHearing BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 3, CAST(GETDATE() AS DATE)) AND (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -1, SYSUTCDATETIME())))
-                      OR (LastNapixSyncAt IS NULL OR LastNapixSyncAt < DATEADD(DAY, -7, SYSUTCDATETIME()))
-                  )
-                  AND NOT EXISTS (
-                      SELECT 1 FROM dbo.NAPIX_SYNC_QUEUE q WITH (NOLOCK)
-                      WHERE q.Module = 'OtherCourts' AND q.CNRNumber = OTHER_CASES.CNRNumber AND q.Status IN ('Queued', 'Processing')
-                  );";
-
-            using (var cmd = new SqlCommand(sqlOther, conn))
-            using (var rdr = await cmd.ExecuteReaderAsync(stoppingToken))
-            {
-                while (await rdr.ReadAsync(stoppingToken))
-                {
-                    int caseId = rdr.GetInt32(0);
-                    string cnr = rdr.GetString(1);
-                    int priority = rdr.GetInt32(2);
-
-                    await _engine.EnqueueCaseAsync("OtherCourts", caseId, cnr, priority);
-                }
+                await _engine.EnqueueCaseAsync(moduleName, caseId, cnr, priority);
             }
         }
     }

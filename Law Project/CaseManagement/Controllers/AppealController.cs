@@ -77,6 +77,7 @@ namespace MVCCaseManagement.Controllers
 
             var mvcCase = _caseRepo.GetCaseByMVCDetails(mvcNo, mvcYear.Value, mactId.Value);
             if (mvcCase == null) return NotFound();
+            if (!User.CanAccessDivision(mvcCase.DivisionID)) return Forbid();
             
             return Json(mvcCase);
         }
@@ -92,6 +93,8 @@ namespace MVCCaseManagement.Controllers
 
             // Fetch MVC Case details for the header/context
             var mvcCase = _caseRepo.GetCaseById(appeal.CaseID);
+            if (mvcCase == null) return NotFound();
+            if (!User.CanAccessDivision(mvcCase.DivisionID)) return Forbid();
             
             // Return combined data (MVC + Appeal)
             // mvcCase.LinkedAppeal already contains the appeal data because GetCaseById fetches it.
@@ -293,12 +296,22 @@ namespace MVCCaseManagement.Controllers
                     if (!model.FinalComplianceDate.HasValue) model.FinalComplianceDate = existing.FinalComplianceDate;
                     if (string.IsNullOrEmpty(model.FinalRemarks)) model.FinalRemarks = existing.FinalRemarks;
 
-                    // Preserve CLO Opinion and Feasibility Remarks across role saves
+                    // Preserve CLO Opinion, Feasibility flags, and bool flags across role/hidden-tab saves
                     if (string.IsNullOrEmpty(model.Opinion_CLO)) model.Opinion_CLO = existing.Opinion_CLO;
                     if (string.IsNullOrEmpty(model.InitialActionRemarks)) model.InitialActionRemarks = existing.InitialActionRemarks;
                     if (string.IsNullOrEmpty(model.InitialAction)) model.InitialAction = existing.InitialAction;
                     if (!model.ApprovalDate.HasValue) model.ApprovalDate = existing.ApprovalDate;
                     if (string.IsNullOrEmpty(model.ApprovalOutwardNo)) model.ApprovalOutwardNo = existing.ApprovalOutwardNo;
+                    if (!Request.Form.ContainsKey("FeasibilityReceived"))
+                    {
+                        model.FeasibilityReceived = existing.FeasibilityReceived;
+                        if (!model.FeasibilityReceiptDate.HasValue) model.FeasibilityReceiptDate = existing.FeasibilityReceiptDate;
+                    }
+                    if (!Request.Form.ContainsKey("IsPendingForFiling")) model.IsPendingForFiling = existing.IsPendingForFiling;
+                    if (!Request.Form.ContainsKey("StayGranted")) model.StayGranted = existing.StayGranted;
+                    if (!Request.Form.ContainsKey("RestorationFiled")) model.RestorationFiled = existing.RestorationFiled;
+                    if (!Request.Form.ContainsKey("IsClaimantSCAppeal")) model.IsClaimantSCAppeal = existing.IsClaimantSCAppeal;
+                    if (!Request.Form.ContainsKey("IsClaimantSCPending")) model.IsClaimantSCPending = existing.IsClaimantSCPending;
                 }
 
                 try
@@ -647,6 +660,7 @@ namespace MVCCaseManagement.Controllers
         {
             var caseDetails = _caseRepo.GetCaseById(id);
             if (caseDetails == null) return NotFound();
+            if (!User.CanAccessDivision(caseDetails.DivisionID)) return Forbid();
 
             var model = _appealRepo.GetAppealByCaseId(id);
             if (model == null)
@@ -673,6 +687,7 @@ namespace MVCCaseManagement.Controllers
 
             var caseDetails = _caseRepo.GetCaseById(id);
             if (caseDetails == null) return NotFound();
+            if (!User.CanAccessDivision(caseDetails.DivisionID)) return Forbid();
 
             var model = _appealRepo.GetAppealByCaseId(id);
             if (model == null)
@@ -717,6 +732,17 @@ namespace MVCCaseManagement.Controllers
                 return RedirectToAction("Register");
             }
 
+            var linkedCase = _caseRepo.GetCaseById(model.CaseID);
+            if (linkedCase == null)
+            {
+                TempData["ErrorMessage"] = "Linked MVC case not found.";
+                return RedirectToAction("Register");
+            }
+            if (!User.CanAccessDivision(linkedCase.DivisionID))
+            {
+                return Forbid();
+            }
+
             // Handle File Uploads
             if (model.InitialActionFile1 != null) model.InitialActionPath1 = await SaveFileAsync(model.InitialActionFile1, "appeals/initial");
             if (model.InitialActionFile2 != null) model.InitialActionPath2 = await SaveFileAsync(model.InitialActionFile2, "appeals/initial");
@@ -743,55 +769,73 @@ namespace MVCCaseManagement.Controllers
                 if (!string.IsNullOrEmpty(model.CorpMFAActionTakenPath)) existing.CorpMFAActionTakenPath = model.CorpMFAActionTakenPath;
                 if (!string.IsNullOrEmpty(model.ClaimantSCJudgmentPath)) existing.ClaimantSCJudgmentPath = model.ClaimantSCJudgmentPath;
 
-                // Update root fields
-                existing.FeasibilityReceived = model.FeasibilityReceived;
-                existing.FeasibilityReceiptDate = model.FeasibilityReceiptDate;
-                existing.InitialAction = model.InitialAction;
-                existing.InitialActionRemarks = model.InitialActionRemarks;
-                existing.HighCourtBench = model.HighCourtBench;
-                existing.OtherHighCourtBench = model.OtherHighCourtBench;
+                // Update root fields (preserve existing values when omitted from sub-forms like SLPRegistration)
+                if (Request.Form.ContainsKey("FeasibilityReceived")) existing.FeasibilityReceived = model.FeasibilityReceived;
+                if (model.FeasibilityReceiptDate.HasValue) existing.FeasibilityReceiptDate = model.FeasibilityReceiptDate;
+                if (!string.IsNullOrEmpty(model.InitialAction) && model.InitialAction != "Select...") existing.InitialAction = model.InitialAction;
+                if (Request.Form.ContainsKey("InitialActionRemarks")) existing.InitialActionRemarks = model.InitialActionRemarks;
+                if (!string.IsNullOrEmpty(model.HighCourtBench)) existing.HighCourtBench = model.HighCourtBench;
+                if (Request.Form.ContainsKey("OtherHighCourtBench")) existing.OtherHighCourtBench = model.OtherHighCourtBench;
 
-                // Update claimant fields
-                existing.ClaimantDivisionID = model.ClaimantDivisionID;
-                existing.ClaimantMVCNumber = model.ClaimantMVCNumber;
-                existing.ClaimantMVCYear = model.ClaimantMVCYear;
-                existing.ClaimantMVCCurrentStatus = model.ClaimantMVCCurrentStatus;
-                existing.ClaimantMFANumber = model.ClaimantMFANumber;
-                existing.ClaimantMFAYear = model.ClaimantMFAYear;
+                // Update claimant fields (only overwrite when posted or non-null so partial SC saves do not wipe MFA)
+                if (model.ClaimantDivisionID > 0) existing.ClaimantDivisionID = model.ClaimantDivisionID;
+                if (Request.Form.ContainsKey("ClaimantMVCNumber") && !string.IsNullOrEmpty(model.ClaimantMVCNumber)) existing.ClaimantMVCNumber = model.ClaimantMVCNumber;
+                if (model.ClaimantMVCYear.HasValue) existing.ClaimantMVCYear = model.ClaimantMVCYear;
+                if (Request.Form.ContainsKey("ClaimantMVCCurrentStatus")) existing.ClaimantMVCCurrentStatus = model.ClaimantMVCCurrentStatus;
+                if (Request.Form.ContainsKey("ClaimantMFANumber")) existing.ClaimantMFANumber = model.ClaimantMFANumber;
+                if (model.ClaimantMFAYear.HasValue) existing.ClaimantMFAYear = model.ClaimantMFAYear;
                 if (!string.IsNullOrWhiteSpace(model.ClaimantMFACNRNumber))
                 {
                     existing.ClaimantMFACNRNumber = model.ClaimantMFACNRNumber.Trim().ToUpperInvariant();
                 }
-                existing.ClaimantMFAEntrustmentNo = model.ClaimantMFAEntrustmentNo;
-                existing.ClaimantMFAEntrustmentDate = model.ClaimantMFAEntrustmentDate;
-                existing.ClaimantMFAAdvocate = model.ClaimantMFAAdvocate;
-                existing.ClaimantMFAStatus = model.ClaimantMFAStatus;
-                existing.ClaimantMFADecision = model.ClaimantMFADecision;
-                existing.ClaimantActionTaken = model.ClaimantActionTaken;
-                existing.ClaimantApprovalNo = model.ClaimantApprovalNo;
-                existing.ClaimantApprovalDate = model.ClaimantApprovalDate;
+                if (Request.Form.ContainsKey("ClaimantMFAEntrustmentNo")) existing.ClaimantMFAEntrustmentNo = model.ClaimantMFAEntrustmentNo;
+                if (model.ClaimantMFAEntrustmentDate.HasValue || Request.Form.ContainsKey("ClaimantMFAEntrustmentDate")) existing.ClaimantMFAEntrustmentDate = model.ClaimantMFAEntrustmentDate;
+                if (Request.Form.ContainsKey("ClaimantMFAAdvocate")) existing.ClaimantMFAAdvocate = model.ClaimantMFAAdvocate;
+                if (Request.Form.ContainsKey("ClaimantMFAStatus")) existing.ClaimantMFAStatus = model.ClaimantMFAStatus;
+                if (Request.Form.ContainsKey("ClaimantMFADecision")) existing.ClaimantMFADecision = model.ClaimantMFADecision;
+                if (Request.Form.ContainsKey("ClaimantActionTaken")) existing.ClaimantActionTaken = model.ClaimantActionTaken;
+                if (Request.Form.ContainsKey("ClaimantApprovalNo")) existing.ClaimantApprovalNo = model.ClaimantApprovalNo;
+                if (model.ClaimantApprovalDate.HasValue || Request.Form.ContainsKey("ClaimantApprovalDate")) existing.ClaimantApprovalDate = model.ClaimantApprovalDate;
+                if (Request.Form.ContainsKey("ClaimantMFARemarks")) existing.ClaimantMFARemarks = model.ClaimantMFARemarks;
                 
-                existing.IsClaimantSCAppeal = model.IsClaimantSCAppeal;
-                existing.IsClaimantSCPending = model.IsClaimantSCPending;
-                existing.ClaimantSCNumber = model.ClaimantSCNumber;
-                existing.ClaimantSCDiaryNumber = model.ClaimantSCDiaryNumber;
-                existing.ClaimantSCYear = model.ClaimantSCYear;
-                existing.ClaimantSLPYear = model.ClaimantSLPYear;
-                existing.ClaimantSCFiledBy = model.ClaimantSCFiledBy;
-                existing.ClaimantSCEntrustmentNo = model.ClaimantSCEntrustmentNo;
-                existing.ClaimantSCEntrustmentDate = model.ClaimantSCEntrustmentDate;
-                existing.ClaimantSCAdvocate = model.ClaimantSCAdvocate;
-                existing.ClaimantSCStatus = model.ClaimantSCStatus;
-                existing.ClaimantSCOutcome = model.ClaimantSCOutcome;
-                existing.ClaimantSCActionTaken = model.ClaimantSCActionTaken;
-                existing.ClaimantSCClosureNo = model.ClaimantSCClosureNo;
-                existing.ClaimantSCClosureDate = model.ClaimantSCClosureDate;
-                existing.ClaimantSCJudgmentPath = model.ClaimantSCJudgmentPath;
+                if (Request.Form.ContainsKey("IsClaimantSCAppeal")) existing.IsClaimantSCAppeal = model.IsClaimantSCAppeal;
+                if (Request.Form.ContainsKey("IsClaimantSCPending")) existing.IsClaimantSCPending = model.IsClaimantSCPending;
+                if (Request.Form.ContainsKey("ClaimantSCNumber")) existing.ClaimantSCNumber = model.ClaimantSCNumber;
+                if (Request.Form.ContainsKey("ClaimantSCDiaryNumber")) existing.ClaimantSCDiaryNumber = model.ClaimantSCDiaryNumber;
+                if (model.ClaimantSCYear.HasValue || Request.Form.ContainsKey("ClaimantSCYear")) existing.ClaimantSCYear = model.ClaimantSCYear;
+                if (model.ClaimantSLPYear.HasValue || Request.Form.ContainsKey("ClaimantSLPYear")) existing.ClaimantSLPYear = model.ClaimantSLPYear;
+                if (Request.Form.ContainsKey("ClaimantSCFiledBy")) existing.ClaimantSCFiledBy = model.ClaimantSCFiledBy;
+                if (Request.Form.ContainsKey("ClaimantSCEntrustmentNo")) existing.ClaimantSCEntrustmentNo = model.ClaimantSCEntrustmentNo;
+                if (model.ClaimantSCEntrustmentDate.HasValue || Request.Form.ContainsKey("ClaimantSCEntrustmentDate")) existing.ClaimantSCEntrustmentDate = model.ClaimantSCEntrustmentDate;
+                if (Request.Form.ContainsKey("ClaimantSCAdvocate")) existing.ClaimantSCAdvocate = model.ClaimantSCAdvocate;
+                if (Request.Form.ContainsKey("ClaimantSCStatus")) existing.ClaimantSCStatus = model.ClaimantSCStatus;
+                if (Request.Form.ContainsKey("ClaimantSCOutcome")) existing.ClaimantSCOutcome = model.ClaimantSCOutcome;
+                if (Request.Form.ContainsKey("ClaimantSCActionTaken")) existing.ClaimantSCActionTaken = (model.ClaimantSCActionTaken == "Select..." ? null : model.ClaimantSCActionTaken);
+                if (Request.Form.ContainsKey("ClaimantSCClosureNo")) existing.ClaimantSCClosureNo = model.ClaimantSCClosureNo;
+                if (model.ClaimantSCClosureDate.HasValue || Request.Form.ContainsKey("ClaimantSCClosureDate")) existing.ClaimantSCClosureDate = model.ClaimantSCClosureDate;
 
                 _appealRepo.SaveAppeal(existing);
             }
             else 
             {
+                // Prevent mass assignment of privileged CO workflow/compliance fields on new claimant appeal insert
+                model.ActionTaken_LO = null;
+                model.ApprovalDate_LO = null;
+                model.Opinion_LO = null;
+                model.ActionTaken_DyCLO = null;
+                model.ApprovalDate_DyCLO = null;
+                model.Opinion_DyCLO = null;
+                model.ActionTaken_CLO = null;
+                model.ApprovalDate_CLO = null;
+                model.Opinion_CLO = null;
+                model.ActionTaken_MD = null;
+                model.ApprovalDate_MD = null;
+                model.Opinion_MD = null;
+                model.FinalComplianceStatus = null;
+                model.AmountDeposited = null;
+                model.FinalComplianceDate = null;
+                model.FinalRemarks = null;
+                if (!User.IsCentralOffice()) model.ClaimantDivisionID = User.GetDivisionId();
                 _appealRepo.SaveAppeal(model);
             }
 
@@ -860,15 +904,21 @@ namespace MVCCaseManagement.Controllers
             try 
             {
                 var caseDetails = _caseRepo.GetCaseById(caseId);
-                if (caseDetails != null)
+                if (caseDetails == null)
                 {
-                    var divIdString = User.FindFirst("DivisionID")?.Value;
-                    int userDivisionId = int.TryParse(divIdString, out int pId) ? pId : 0;
-                    bool isCentralOffice = User.IsCentralOffice();
-                    if (!isCentralOffice && caseDetails.DivisionID != userDivisionId)
-                    {
-                        return Json(new { success = false, message = "Access Denied: You cannot modify compliance for another division's case." });
-                    }
+                    return Json(new { success = false, message = "Case not found." });
+                }
+                if (!User.CanAccessDivision(caseDetails.DivisionID))
+                {
+                    return Json(new { success = false, message = "Access Denied: You cannot modify compliance for another division's case." });
+                }
+                if (amount < 0)
+                {
+                    return Json(new { success = false, message = "Amount deposited cannot be negative." });
+                }
+                if (!string.IsNullOrEmpty(chequeDetails) && chequeDetails.Length > 250)
+                {
+                    return Json(new { success = false, message = "Cheque/reference details are too long (max 250 characters)." });
                 }
 
                 var appeal = _appealRepo.GetAppealByCaseId(caseId);
@@ -900,9 +950,9 @@ namespace MVCCaseManagement.Controllers
                 var userName = User.Identity?.Name ?? "User";
                 return Json(new { success = true, message = $"Compliance details saved successfully by {userName}." });
             }
-            catch(Exception ex)
+            catch(Exception)
             {
-                return Json(new { success = false, message = "Error saving: " + ex.Message });
+                return Json(new { success = false, message = "Error saving compliance details. Please try again." });
             }
         }
     }

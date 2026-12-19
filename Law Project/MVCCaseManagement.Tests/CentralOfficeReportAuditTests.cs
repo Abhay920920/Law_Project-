@@ -733,7 +733,7 @@ namespace MVCCaseManagement.Tests
                 SELECT t.TrackedID, t.CNRNumber, t.CaseStatus, t.StagePurpose, t.RawJson,
                        lc.CaseID, lc.CaseStatus AS LabourCaseStatus, lc.DisposalMode, lc.DisposalResult
                 FROM admin_Law.ECOURTS_TRACKED_CASES t
-                LEFT JOIN admin_Law.LABOUR_CASES lc ON (t.RelatedCaseID = lc.CaseID OR (t.CaseNumber = lc.CaseNo AND t.CaseYear = lc.CaseYear))
+                LEFT JOIN admin_Law.LABOUR_CASES lc ON (t.RelatedCaseID = lc.CaseID OR (t.CaseNumber = lc.CaseNumber AND t.CaseYear = lc.CaseYear))
                 WHERE t.RelatedModule = 'Labour'", conn);
             using var rAll = await cmdAllLabour.ExecuteReaderAsync();
             int totalChecked = 0;

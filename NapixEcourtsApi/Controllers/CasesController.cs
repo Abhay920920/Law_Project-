@@ -39,6 +39,12 @@ public class CasesController : ControllerBase
             });
         });
 
+    /// <summary>GET /api/cases/diagnostics — checks NAPIX Gateway, District Masters, High Court CNR, and District CNR.</summary>
+    [HttpGet("diagnostics")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public Task<IActionResult> Diagnostics([FromQuery] string? module, [FromQuery] string? dcCnr, [FromQuery] string? hcCnr, CancellationToken cancellationToken) =>
+        ExecuteSafeAsync(async () => Ok(await _client.RunDiagnosticsAsync(module, dcCnr, hcCnr, cancellationToken)));
+
     /// <summary>GET /api/cases/{cnr} — comprehensive case details with parsed hearings and orders.</summary>
     [HttpGet("{cnr}")]
     [ProducesResponseType(typeof(CaseFullDetails), StatusCodes.Status200OK)]
@@ -144,15 +150,18 @@ public class CasesController : ControllerBase
                              ?? fullCase.FinalOrdersAndJudgments.FirstOrDefault() 
                              ?? fullCase.InterimOrders.FirstOrDefault();
 
-            var pdfSrc = selectedOrder?.ViewUrl ?? $"/api/cases/{cnr}/order";
+            string Enc(string? v) => System.Net.WebUtility.HtmlEncode(v ?? "");
+            string safeCnr = Enc(cnr);
+            var safeOrderPath = Uri.EscapeDataString(cnr);
+            var pdfSrc = selectedOrder?.ViewUrl ?? $"/api/cases/{safeOrderPath}/order";
             var orderButtonsHtml = string.Join("", allOrders.Select(o =>
-                $"<a href=\"/api/cases/{cnr}/view?orderNo={Uri.EscapeDataString(o.OrderNumber ?? "")}\" style=\"display:inline-block;margin:4px 6px;padding:6px 12px;background:{(o == selectedOrder ? "#2563eb" : "#334155")};color:#fff;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;\">{o.OrderType} #{o.OrderNumber} ({o.OrderDate})</a>"));
+                $"<a href=\"/api/cases/{safeOrderPath}/view?orderNo={Uri.EscapeDataString(o.OrderNumber ?? "")}\" style=\"display:inline-block;margin:4px 6px;padding:6px 12px;background:{(o == selectedOrder ? "#2563eb" : "#334155")};color:#fff;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;\">{Enc(o.OrderType)} #{Enc(o.OrderNumber)} ({Enc(o.OrderDate)})</a>"));
 
             var html = $@"<!DOCTYPE html>
 <html lang=""en"">
 <head>
     <meta charset=""UTF-8"">
-    <title>Case {cnr} — Order / Judgment Viewer</title>
+    <title>Case {safeCnr} — Order / Judgment Viewer</title>
     <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
     <style>
         * {{ box-sizing: border-box; margin: 0; padding: 0; }}
@@ -168,18 +177,18 @@ public class CasesController : ControllerBase
     <header>
         <div>
             <div class=""title"">
-                CNR: {cnr} — {b?.CaseTypeName} {b?.RegistrationNumber}/{b?.RegistrationYear}
-                <span style=""background:{(fullCase.CourtType == "High Court" ? "#8b5cf6" : "#0284c7")};color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;margin-left:8px;text-transform:uppercase;"">{fullCase.CourtType}</span>
+                CNR: {safeCnr} — {Enc(b?.CaseTypeName)} {Enc(b?.RegistrationNumber)}/{Enc(b?.RegistrationYear)}
+                <span style=""background:{(fullCase.CourtType == "High Court" ? "#8b5cf6" : "#0284c7")};color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;margin-left:8px;text-transform:uppercase;"">{Enc(fullCase.CourtType)}</span>
             </div>
-            <div class=""meta""><b>Court:</b> {b?.CourtEstablishmentName} | <b>Parties:</b> {b?.PetitionerName} vs. {b?.RespondentName}</div>
+            <div class=""meta""><b>Court:</b> {Enc(b?.CourtEstablishmentName)} | <b>Parties:</b> {Enc(b?.PetitionerName)} vs. {Enc(b?.RespondentName)}</div>
         </div>
         <div>
-            <a href=""/api/cases/{cnr}"" target=""_blank"" style=""color:#38bdf8;text-decoration:none;font-size:13px;font-weight:600;margin-left:16px;"">Case JSON &rarr;</a>
+            <a href=""/api/cases/{safeOrderPath}"" target=""_blank"" style=""color:#38bdf8;text-decoration:none;font-size:13px;font-weight:600;margin-left:16px;"">Case JSON &rarr;</a>
             <a href=""/swagger"" style=""color:#94a3b8;text-decoration:none;font-size:13px;font-weight:600;margin-left:16px;"">&larr; Swagger</a>
         </div>
     </header>
     {(allOrders.Count > 1 ? $"<div class=\"orders-bar\">{orderButtonsHtml}</div>" : "")}
-    <iframe src=""{pdfSrc}""></iframe>
+    <iframe src=""{Enc(pdfSrc)}""></iframe>
 </body>
 </html>";
 

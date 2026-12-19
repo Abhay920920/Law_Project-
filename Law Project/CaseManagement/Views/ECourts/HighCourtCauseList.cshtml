@@ -849,7 +849,7 @@
 
                 <span class="extra-small fw-bold text-secondary text-uppercase me-1 flex-shrink-0"><i class="bi bi-tags me-1 text-danger"></i>Presets:</span>
 
-                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 extra-small active" id="chipLiveNwkrtc" onclick="setLivePartyPreset('@OrgService.GetCurrentSettings().OrganizationShortName')">@OrgService.GetCurrentSettings().OrganizationShortName</button>
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 extra-small active" id="chipLiveNwkrtc" data-preset="@OrgService.GetCurrentSettings().OrganizationShortName" onclick="setLivePartyPreset(this.getAttribute('data-preset'))">@OrgService.GetCurrentSettings().OrganizationShortName</button>
 
                 <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 extra-small" id="chipLiveMd" onclick="setLivePartyPreset('MANAGING DIRECTOR')">Managing Director</button>
 
@@ -3073,7 +3073,7 @@ function syncSingleCnr(appealId, cnr, isBatch = false) {
 
 
 
-    return fetch(`/ECourts/GetCnrDetails?cnrNumber=${encodeURIComponent(cnr)}&isHighCourt=true&appealId=${encodeURIComponent(appealId)}`)
+    return fetch(`/ECourts/GetCnrDetails?cnrNumber=${encodeURIComponent(cnr)}&isHighCourt=true&appealId=${encodeURIComponent(appealId)}&module=MVC`)
 
         .then(r => r.json())
 
@@ -3087,7 +3087,11 @@ function syncSingleCnr(appealId, cnr, isBatch = false) {
 
                 if (!isBatch) {
 
-                    showToast(`CNR Synced (${cnr})`, `Live data updated: ${nextDateDisplay} | ${d.stage || 'Hearing Active'}`, true);
+                    if (res.is_cached_fallback) {
+                        showToast(`Stored Record (${cnr})`, res.gateway_warning || `Cached data: ${nextDateDisplay} | ${d.stage || 'Hearing Active'}`, false);
+                    } else {
+                        showToast(`CNR Synced (${cnr})`, `Live data updated: ${nextDateDisplay} | ${d.stage || 'Hearing Active'}`, true);
+                    }
 
                 }
 
@@ -3546,7 +3550,7 @@ function openDossierModal(appealId, cnr, mfaNo) {
     const rNoParam = matchedItem?.regNumber || '';
     const rYrParam = matchedItem?.regYear || '';
 
-    fetch(`/ECourts/GetCnrDetails?cnrNumber=${encodeURIComponent(cnr)}&isHighCourt=true&appealId=${encodeURIComponent(appealId)}&caseType=${encodeURIComponent(cTypeParam)}&regNo=${encodeURIComponent(rNoParam)}&regYear=${encodeURIComponent(rYrParam)}`)
+    fetch(`/ECourts/GetCnrDetails?cnrNumber=${encodeURIComponent(cnr)}&isHighCourt=true&appealId=${encodeURIComponent(appealId)}&module=MVC&caseType=${encodeURIComponent(cTypeParam)}&regNo=${encodeURIComponent(rNoParam)}&regYear=${encodeURIComponent(rYrParam)}`)
         .then(r => r.json())
         .then(res => {
             currentHighCourtDossier = res;
@@ -3556,7 +3560,9 @@ function openDossierModal(appealId, cnr, mfaNo) {
 
                 // Subtitle
                 const estName = d.establishment_name || raw.court_est_name || raw.est_name || 'High Court of Karnataka';
-                document.getElementById('modalSubtitle').textContent = `${estName} • Live Judicial Case Record • NAPIX Gateway`;
+                document.getElementById('modalSubtitle').textContent = res.is_cached_fallback
+                    ? `${estName} • Stored Case Record (${res.gateway_warning || 'Live Gateway Unavailable'})`
+                    : `${estName} • Live Judicial Case Record • NAPIX Gateway`;
 
                 // Status Badge
                 const statusStr = (d.case_status || raw.case_status || '').trim();

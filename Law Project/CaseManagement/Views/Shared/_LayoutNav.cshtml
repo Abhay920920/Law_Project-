@@ -4,7 +4,7 @@
         var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
         var currentModuleQuery = Context.Request.Query["module"].ToString();
         var divId_Layout = User.FindFirst("DivisionID")?.Value;
-        bool isCO_Layout = string.IsNullOrEmpty(divId_Layout) || divId_Layout == "0" || divId_Layout == "5";
+        bool isCO_Layout = User.IsCentralOffice();
         
         var currentPath = Context.Request.Path.Value ?? "";
         var isPettyBill = currentPath.StartsWith("/pettybill", StringComparison.OrdinalIgnoreCase) || 

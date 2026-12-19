@@ -185,8 +185,13 @@ namespace MVCCaseManagement.Services.AI
                         Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri);
                         string domain = uri?.Host.ToLowerInvariant() ?? "";
 
-                        // Exclude non-legal technology, software and cybersecurity domains
-                        if (domain.Contains("microsoft.com") || domain.Contains("ibm.com") || domain.Contains("geeksforgeeks.org") 
+                        bool isApprovedDomain = ApprovedDomains.Any(d =>
+                            domain.Equals(d, StringComparison.OrdinalIgnoreCase) ||
+                            domain.EndsWith("." + d, StringComparison.OrdinalIgnoreCase));
+
+                        // Restrict authoritative legal precedents to allowlisted court / statutory domains only
+                        if (!isApprovedDomain ||
+                            domain.Contains("microsoft.com") || domain.Contains("ibm.com") || domain.Contains("geeksforgeeks.org") 
                             || domain.Contains("techtarget.com") || domain.Contains("csoonline.com") || domain.Contains("cloudflare.com")
                             || domain.Contains("okta.com") || domain.Contains("duo.com") || domain.Contains("auth0.com")
                             || domain.Contains("wikipedia.org/wiki/Multi-factor"))
@@ -215,7 +220,7 @@ namespace MVCCaseManagement.Services.AI
                                 JudgmentDate = ParseDateFromTitle(rawTitle) ?? ParseDateFromSnippet(snippet),
                                 Excerpt = snippet,
                                 SourceType = court.Contains("Supreme", StringComparison.OrdinalIgnoreCase) ? "SupremeCourt" : "HighCourt",
-                                IsVerifiedDomain = true,
+                                IsVerifiedDomain = ApprovedDomains.Any(d => domain.Equals(d, StringComparison.OrdinalIgnoreCase) || domain.EndsWith("." + d, StringComparison.OrdinalIgnoreCase)),
                                 RetrievalDate = DateTime.Now
                             });
                         }

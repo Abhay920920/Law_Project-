@@ -98,6 +98,7 @@ namespace MVCCaseManagement.Services.AI
                         }
 
                         var normalized = NormalizeVector(list.ToArray());
+                        if (EmbeddingCache.Count >= 2000) EmbeddingCache.Clear();
                         EmbeddingCache[cacheKey] = normalized;
 
                         _providerInfo = new EmbeddingProviderInfo

@@ -21,6 +21,7 @@ namespace MVCCaseManagement.Services.AI.Compiler
         {
             "INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "TRUNCATE", "EXEC", "EXECUTE",
             "MERGE", "GRANT", "REVOKE", "DENY", "SHUTDOWN", "XP_CMDSHELL", "SP_OACREATE", "SP_EXECUTESQL",
+            "WAITFOR", "DBCC", "OPENQUERY", "INTO",
             "--", "/*", "*/", ";", "OPENROWSET", "OPENDATASOURCE", "BULK", "UNION"
         };
 
@@ -189,13 +190,16 @@ namespace MVCCaseManagement.Services.AI.Compiler
 
         private static string InjectTenantCondition(string sql, string tenantCondition)
         {
-            // If query contains WHERE clause, append AND (tenantCondition)
-            // If query contains GROUP BY, ORDER BY, or neither, inject WHERE or AND appropriately
+            // If query contains WHERE clause, wrap existing WHERE body in parentheses so OR conditions cannot bypass tenant isolation
             var whereMatch = Regex.Match(sql, @"\bWHERE\b", RegexOptions.IgnoreCase);
             if (whereMatch.Success)
             {
-                int insertPos = whereMatch.Index + whereMatch.Length;
-                return sql.Substring(0, insertPos) + $" ({tenantCondition}) AND" + sql.Substring(insertPos);
+                int bodyStart = whereMatch.Index + whereMatch.Length;
+                var tailAfterWhere = Regex.Match(sql.Substring(bodyStart), @"\b(GROUP\s+BY|ORDER\s+BY|HAVING)\b", RegexOptions.IgnoreCase);
+                int bodyEnd = tailAfterWhere.Success ? bodyStart + tailAfterWhere.Index : sql.Length;
+                string existingPredicate = sql.Substring(bodyStart, bodyEnd - bodyStart).Trim();
+                string tail = bodyEnd < sql.Length ? " " + sql.Substring(bodyEnd).TrimStart() : "";
+                return sql.Substring(0, bodyStart) + $" ({tenantCondition}) AND ({existingPredicate})" + tail;
             }
 
             // No WHERE clause: find position before GROUP BY, ORDER BY, or end of query

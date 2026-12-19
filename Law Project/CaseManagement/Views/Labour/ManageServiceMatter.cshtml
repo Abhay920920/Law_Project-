@@ -727,6 +727,14 @@
                 toggleWaOutcome();
             }
 
+            $('form').on('submit', function () {
+                $('#waOutcomeAgainst, #waOutcomeFavor').each(function () {
+                    if ($(this).css('display') === 'none') {
+                        $(this).find('input, textarea, select').prop('disabled', true);
+                    }
+                });
+            });
+
             // --- SUPREME COURT (SC) LOGIC ---
             function toggleSCSections() {
                 var status = $("#claimantSCStatus").val();

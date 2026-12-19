@@ -24,7 +24,8 @@ namespace MVCCaseManagement.Services.ECourts
         private readonly ILogger<HighCourtDailyCauseListScannerService> _logger;
         private readonly IHighCourtPartySearchStore? _partyStore;
         private readonly DBHelper? _db;
-        private static readonly SemaphoreSlim _scanLock = new(1, 1);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _estLocks =
+            new(StringComparer.OrdinalIgnoreCase);
 
         public HighCourtDailyCauseListScannerService(
             IECourtsNapixService napixService,
@@ -119,8 +120,9 @@ namespace MVCCaseManagement.Services.ECourts
                             }
                             else
                             {
+                                // Secondary benches use a 45s timeout without colliding with KAHC02's per-bench lock
                                 using var benchCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                                benchCts.CancelAfter(TimeSpan.FromSeconds(25));
+                                benchCts.CancelAfter(TimeSpan.FromSeconds(45));
                                 return await GetOrScanDailyCauseListAsync(bCode, targetDate, forceRefresh, benchCts.Token);
                             }
                         }
@@ -209,9 +211,18 @@ namespace MVCCaseManagement.Services.ECourts
                                     .ThenBy(x => decimal.TryParse(x.CauseListItemNo, out var d) ? d : 9999)
                                     .ToList();
 
-                                // Update cache on disk and master store
+                                // Update cache on disk atomically and merge master store
                                 string updatedJson = JsonSerializer.Serialize(cachedItems, new JsonSerializerOptions { WriteIndented = true });
-                                _ = File.WriteAllTextAsync(cacheFile, updatedJson, ct);
+                                _ = Task.Run(async () =>
+                                {
+                                    try
+                                    {
+                                        string tmpCache = cacheFile + ".tmp";
+                                        await File.WriteAllTextAsync(tmpCache, updatedJson, CancellationToken.None);
+                                        File.Move(tmpCache, cacheFile, overwrite: true);
+                                    }
+                                    catch { }
+                                });
                                 if (_partyStore != null)
                                 {
                                     _ = _partyStore.MergeFreshCasesAsync(cachedItems, ct);
@@ -278,7 +289,9 @@ namespace MVCCaseManagement.Services.ECourts
                 try
                 {
                     string json = JsonSerializer.Serialize(finalResults, new JsonSerializerOptions { WriteIndented = true });
-                    await File.WriteAllTextAsync(cacheFile, json, ct);
+                    string tmpCache = cacheFile + ".tmp";
+                    await File.WriteAllTextAsync(tmpCache, json, ct);
+                    File.Move(tmpCache, cacheFile, overwrite: true);
                     _logger.LogInformation("[CauseListScanner] Cached {Count} NWKRTC cases to {CacheFile}", finalResults.Count, cacheFile);
 
                     if (_partyStore != null)
@@ -302,7 +315,8 @@ namespace MVCCaseManagement.Services.ECourts
         {
             string normEst = string.IsNullOrWhiteSpace(estCode) ? "ALL" : estCode.Trim().ToUpperInvariant();
 
-            var list = await GetOrScanDailyCauseListAsync(normEst, targetDate, forceRefresh: true, ct);
+            // Reuse fresh (< 6h) disk cache during 30-minute background checks to preserve NAPIX hourly quota; interactive syncs pass force=true directly.
+            var list = await GetOrScanDailyCauseListAsync(normEst, targetDate, forceRefresh: false, ct);
             return (23, list.Count, list.Count);
         }
 
@@ -311,7 +325,8 @@ namespace MVCCaseManagement.Services.ECourts
             DateTime targetDate,
             CancellationToken ct)
         {
-            await _scanLock.WaitAsync(ct);
+            var estLock = _estLocks.GetOrAdd(estCode ?? "KAHC02", _ => new SemaphoreSlim(1, 1));
+            await estLock.WaitAsync(ct);
             try
             {
                 string dateStr = targetDate.ToString("yyyy-MM-dd");
@@ -492,7 +507,7 @@ namespace MVCCaseManagement.Services.ECourts
             }
             finally
             {
-                _scanLock.Release();
+                estLock.Release();
             }
         }
 
@@ -894,15 +909,23 @@ namespace MVCCaseManagement.Services.ECourts
 
                     // Strip any attached page header/footer metadata from petitioner and respondent
                     petitioner = Regex.Replace(petitioner, @"Website:http[^\s]*|Page\s+\d+\s+of\s+\d+|COURT\s+HALL\s+NO[^
-]*|Cause\s+List\s+No[^
-]*|Sl\.No\.[^
-]*|Case\s+No\.[^
-]*", " ", RegexOptions.IgnoreCase);
+
+]*|Cause\s+List\s+No[^
+
+]*|Sl\.No\.[^
+
+]*|Case\s+No\.[^
+
+]*", " ", RegexOptions.IgnoreCase);
                     respondent = Regex.Replace(respondent, @"Website:http[^\s]*|Page\s+\d+\s+of\s+\d+|COURT\s+HALL\s+NO[^
-]*|Cause\s+List\s+No[^
-]*|Sl\.No\.[^
-]*|Case\s+No\.[^
-]*", " ", RegexOptions.IgnoreCase);
+
+]*|Cause\s+List\s+No[^
+
+]*|Sl\.No\.[^
+
+]*|Case\s+No\.[^
+
+]*", " ", RegexOptions.IgnoreCase);
 
                     // Extract Counsel/Advocate if present (covers Dharwad, Bengaluru, Kalaburagi standing counsel)
                     var advMatch = Regex.Match(blockText, @"(?:SANTOSHKUMAR\s*(?:G\s*)?RAMPUR|S\s*G\s*RAMPUR|RAMPUR|V\s*V\s*AREKERI|AREKERI|UMESH\s*(?:C\s*)?AINAPUR|AINAPUR|HARISH\s*(?:S\s*)?MAIGUR|MAIGUR|MADANMOHAN\s*(?:M\s*)?KHANNUR|M\s*M\s*KHANNUR|PRASHANT\s*(?:S\s*)?HOSMANI|P\s*S\s*HOSMANI|PRASHANT\s*HOSMANI|PRAKASH\s*(?:N\s*)?HOSAMAN[EI]|P\s*N\s*HOSAMANE|KINI\s*N\s*S|N\s*S\s*KINI|SUNITHA\s*(?:P\s*)?KALASOOR|VEENA\s*HEGDE|HEGDE\s*VEENA|VEERESH\s*(?:R\s*)?BUDIHAL|SHIVAKUMAR\s*(?:S\s*)?BADAWADAGI|S\s*S\s*BHUTI|S\s*C\s*BHUTI|CHANDRASHEKHAR\s*(?:M\s*)?HOSAMANI|C\s*M\s*HOSAMANI|S\s*L\s*MATTI|SHIVANAND\s*L\s*MATTI|VAISHALI\s*(?:K\s*)?KALADAGI|ROHIT\s*(?:S\s*)?PATIL|MANJUNATH\s*(?:A\s*)?KARIGANNAVAR|D\s*VIJAYKUMAR|D\s*VIJAYA\s*KUMAR|PREMAVATHI\s*(?:B\s*)?PATIL|SHWETA\s*KULKARNI|B\s*L\s*SANJEEV|H\s*R\s*GUNDAPPA|F\s*S\s*DABALI|SANTOSH\s*(?:B\s*)?MANE|(?:HANAMANTREDDY|MALLIKARJUN)?\s*(?:S\s*)?SAHUKAR|LINGARAJ\s*MARADI|RAVI\s*HEGDE|KALPANA\s*(?:T\s*)?M|KUPPELUR)", RegexOptions.IgnoreCase);
@@ -1116,10 +1139,9 @@ namespace MVCCaseManagement.Services.ECourts
             bool hasNwkrtcDivision = Regex.IsMatch(text, @"(?i)(HUBBALLI|HUBLI|BELAGAVI|BELGAUM|BAGALKOT|GADAG|HAVERI|UTTARA\s*KANNADA|CHIKKODI|SIRSI)");
 
             // 0B. EXCLUSION: Insurance Companies (dominates MFA claims)
-            // Exclude private and state insurance companies UNLESS NWKRTC is an explicitly named party
-            // or in Dharwad bench where NWKRTC is represented by empanelled standing counsel or divisional controller
+            // Exclude private and state insurance companies UNLESS NWKRTC or an NWKRTC division is an explicitly named party
             if (Regex.IsMatch(text, @"(?i)\b(UNITED\s+INDIA|NATIONAL\s+INSURANCE|NEW\s+INDIA\s+ASSURANCE|ORIENTAL\s+INSURANCE|ICICI\s+LOMBARD|BAJAJ\s+ALLIANZ|SHRIRAM\s+GENERAL|CHOLAMANDALAM|RELIANCE\s+GENERAL|IFFCO\s*TOKIO|TATA\s*AIG|SBI\s+GENERAL|ROYAL\s+SUNDARAM|HDFC\s*ERGO|GO\s*DIGIT|DIGIT\s+INSURANCE|UNIVERSAL\s+SOMPO|MAGMA\s*HDI|LIBERTY\s+GENERAL|STAR\s+HEALTH|FUTURE\s+GENERALI|KOTAK\s+MAHINDRA\s+GENERAL|CARE\s+HEALTH|RAHEJA|ZUNO|ACKO|EDELWEISS|KGID|K\.?G\.?I\.?D|KARNATAKA\s+GOVERNMENT\s+INSURANCE)\b") &&
-                !hasExplicitNwkrtc && !(isDharwadBench && (hasStandingCounsel || hasDivisionalController)))
+                !hasExplicitNwkrtc && !(hasNwkrtcDivision && (hasStandingCounsel || hasDivisionalController)))
             {
                 return false;
             }
@@ -1131,10 +1153,14 @@ namespace MVCCaseManagement.Services.ECourts
                 return false;
             }
 
-            // 0D. EXCLUSION: Sibling Corporations (BMTC, KKRTC, NEKRTC, KSRTC)
+            // 0D. EXCLUSION: Sibling Corporations (BMTC, KKRTC, NEKRTC, Central KSRTC)
             // Strip High Court roster subject classification codes like (S, KSRTC ), (L, KSRTC ) first so NWKRTC writs are not falsely excluded
             string textNoSubject = Regex.Replace(text, @"\([A-Za-z0-9\s,]+\s*,\s*KSRTC\s*\)", " ", RegexOptions.IgnoreCase);
-            if (!hasExplicitNwkrtc && Regex.IsMatch(textNoSubject, @"(?i)(BMTC|KKRTC|NEKRTC|NEKSRTC|BANGALORE\s+METROPOLITAN|BENGALURU\s+METROPOLITAN|KALYANA\s+KARNATAKA|NORTH\s*[- ]?EAST|KSRTC|KARNATAKA\s+STATE\s+ROAD\s+TRANSPORT|K\.?S\.?R\.?T\.?C\.?)"))
+            if (!hasExplicitNwkrtc && Regex.IsMatch(textNoSubject, @"(?i)\b(BMTC|KKRTC|NEKRTC|NEKSRTC|BANGALORE|BENGALURU|SHANTH?I\s*NAGAR|CENTRAL\s+OFFICE|KALYANA\s+KARNATAKA|NORTH\s*[- ]?EAST)\b"))
+            {
+                return false;
+            }
+            if (!hasExplicitNwkrtc && Regex.IsMatch(textNoSubject, @"(?i)\b(KSRTC|KARNATAKA\s+STATE\s+ROAD\s+TRANSPORT|K\.?S\.?R\.?T\.?C\.?)\b"))
             {
                 if (!(isDharwadBench && (hasDivisionalController || hasStandingCounsel)))
                 {
@@ -1200,10 +1226,10 @@ namespace MVCCaseManagement.Services.ECourts
             }
 
             // 4. Standing Counsel representation check
+            // Note: Advocate appearance can only corroborate an existing transport entity / officer, never a purely private dispute.
             if (hasStandingCounsel)
             {
-                if (isDharwadBench) return true;
-                bool hasTransportOfficer = Regex.IsMatch(text, @"(?i)(DIVIS?I?ONAL\s*CONTROL+ER|DEPOT\s*MANAGER|MANAGING\s*DIRECTOR|THE\s+MANAGEMENT|INTERNAL\s+INSURANCE|SELF\s+INSURANCE|ROAD\s*TRANSPORT)");
+                bool hasTransportOfficer = hasDivisionalController || Regex.IsMatch(text, @"(?i)(DIVIS?I?ONAL\s*CONTROL+ER|DEPOT\s*MANAGER|MANAGING\s*DIRECTOR|THE\s+MANAGEMENT|INTERNAL\s+INSURANCE|SELF\s+INSURANCE|ROAD\s*TRANSPORT|NWKRTC|NKWRTC)");
                 if (hasTransportOfficer)
                 {
                     return true;

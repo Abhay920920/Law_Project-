@@ -65,6 +65,7 @@ namespace MVCCaseManagement.Controllers
                 var caseDetails = _caseRepo.GetCaseById(caseId.Value);
                 if (caseDetails != null)
                 {
+                    if (!User.CanAccessDivision(caseDetails.DivisionID)) return Forbid();
                     model.CaseID = caseId.Value;
                     model.ArisingFromMVCNo = caseDetails.MVCNo;
                     model.ArisingFromMVCYear = caseDetails.MVCYear;
@@ -107,10 +108,18 @@ namespace MVCCaseManagement.Controllers
             {
                 ModelState.AddModelError("CaseID", "Please search and select an MVC case to link with this EP.");
             }
-            else if (model.DivisionID == 0)
+            else
             {
                 var caseDetails = _caseRepo.GetCaseById(model.CaseID);
-                if (caseDetails != null)
+                if (caseDetails == null)
+                {
+                    ModelState.AddModelError("CaseID", "Linked MVC case not found.");
+                }
+                else if (!User.CanAccessDivision(caseDetails.DivisionID))
+                {
+                    return Forbid();
+                }
+                else
                 {
                     model.DivisionID = caseDetails.DivisionID;
                     model.DivisionName = caseDetails.DivisionName;
@@ -153,6 +162,24 @@ namespace MVCCaseManagement.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public IActionResult Details(int id)
+        {
+            var ep = _epRepo.GetEPById(id);
+            if (ep == null) return NotFound();
+
+            if (!User.CanAccessDivision(ep.DivisionID))
+            {
+                return Forbid();
+            }
+
+            var divisions = _masterRepo.GetAllDivisions();
+            var userDivEntity = divisions.FirstOrDefault(d => d.DivisionID == ep.DivisionID);
+            ep.DivisionName = userDivEntity?.DivisionNameEnglish ?? "Unknown";
+
+            return View(ep);
+        }
+
         public IActionResult Edit(int id)
         {
             var ep = _epRepo.GetEPById(id);
@@ -192,6 +219,28 @@ namespace MVCCaseManagement.Controllers
 
             // Invariant: DivisionID cannot be altered via submitted model payload
             model.DivisionID = existing.DivisionID;
+
+            // Preserve payments and fields managed in Audit/other tabs unless explicitly posted
+            if (!Request.Form.Keys.Any(k => k.StartsWith("Payments[", StringComparison.OrdinalIgnoreCase)))
+            {
+                model.Payments = null!;
+                model.AmountPaid = existing.AmountPaid;
+                model.ChequeNumber = existing.ChequeNumber;
+                model.ChequeDate = existing.ChequeDate;
+                model.ComplianceStatus = existing.ComplianceStatus;
+                model.DateOfCompliance = existing.DateOfCompliance;
+            }
+            if (!Request.Form.ContainsKey("RealizationDate")) model.RealizationDate = existing.RealizationDate;
+            if (!Request.Form.ContainsKey("CalculationMethod")) model.CalculationMethod = existing.CalculationMethod;
+            if (!Request.Form.ContainsKey("PetitionDate")) model.PetitionDate = existing.PetitionDate;
+            if (!Request.Form.ContainsKey("PettyBillDate")) model.PettyBillDate = existing.PettyBillDate;
+            if (!Request.Form.ContainsKey("PettyBillAmount")) model.PettyBillAmount = existing.PettyBillAmount;
+            if (!Request.Form.ContainsKey("IsSentToAccounts")) model.IsSentToAccounts = existing.IsSentToAccounts;
+            if (!Request.Form.ContainsKey("DateSentToAccounts")) model.DateSentToAccounts = existing.DateSentToAccounts;
+            if (!Request.Form.ContainsKey("Remarks")) model.Remarks = existing.Remarks;
+            if (!Request.Form.ContainsKey("CNRNumber") && string.IsNullOrEmpty(model.CNRNumber)) model.CNRNumber = existing.CNRNumber;
+            if (!Request.Form.ContainsKey("EstCode") && string.IsNullOrEmpty(model.EstCode)) model.EstCode = existing.EstCode;
+            if (!Request.Form.ContainsKey("CaseTypeCode") && string.IsNullOrEmpty(model.CaseTypeCode)) model.CaseTypeCode = existing.CaseTypeCode;
 
             if (ModelState.IsValid)
             {
@@ -237,6 +286,7 @@ namespace MVCCaseManagement.Controllers
             var caseDetails = _caseRepo.GetCaseByMVCDetails(mvcNo, mvcYear, mactId);
             if (caseDetails != null)
             {
+                if (!User.CanAccessDivision(caseDetails.DivisionID)) return Forbid();
                 return Json(new { 
                     caseId = caseDetails.CaseID,
                     status = caseDetails.DisposalResult,

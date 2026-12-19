@@ -775,7 +775,8 @@ namespace MVCCaseManagement.Services.AI
                                     CourtName = "NWKRTC Central Case Repository",
                                     CurrentStage = $"{dynResult.RecordCount} Database Records Verified",
                                     Petitioner = dynResult.Title,
-                                    Respondent = "NWKRTC"
+                                    Respondent = "NWKRTC",
+                                    DivisionId = plan.DivisionId ?? (userDivisionId > 0 && userDivisionId != 5 && userDivisionId != 13 ? userDivisionId : (int?)null)
                                 };
                                 dynDossier.StructuredFacts["DirectMarkdown"] = dynResult.FormattedMarkdown;
                                 dynDossier.StructuredFacts["TotalRecords"] = dynResult.RecordCount.ToString();

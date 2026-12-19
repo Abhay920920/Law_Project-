@@ -30,6 +30,9 @@ public interface INapixEcourtsClient
 
     /// <summary>Order/judgment PDF bytes via order (GET) — response is a PDF byte stream.</summary>
     Task<byte[]> GetOrderPdfAsync(string cnr, string orderNo, DateOnly orderDate, string? module = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Runs non-mutating 4-tier diagnostics across Overview, District Complex Master, HC CNR, and DC CNR.</summary>
+    Task<object> RunDiagnosticsAsync(string? module = null, string? dcCnr = null, string? hcCnr = null, CancellationToken cancellationToken = default);
 }
 
 public class NapixEcourtsClient : INapixEcourtsClient
@@ -74,34 +77,61 @@ public class NapixEcourtsClient : INapixEcourtsClient
         var effectiveModule = isHc ? "HC" : (module ?? "MVC");
         string endpoint = isHc ? "hc-cnr-api/CNR" : "dc-cnr-api/cnr";
 
-        try
+        async Task<JsonElement> FetchSingleAttemptAsync(string path, string targetModule, HttpMethod method)
         {
-            var url = BuildGetUrl(endpoint, new Dictionary<string, string> { ["cino"] = cnr }, effectiveModule);
-            var envelope = await SendAndParseEnvelopeAsync(HttpMethod.Get, url, null, effectiveModule, cancellationToken);
-            var decryptedJson = DecryptAndVerify(envelope, effectiveModule);
+            var url = BuildGetUrl(path, new Dictionary<string, string> { ["cino"] = cnr }, targetModule);
+            var envelope = await SendAndParseEnvelopeAsync(method, url, null, targetModule, cancellationToken);
+            var decryptedJson = DecryptAndVerify(envelope, targetModule, path.StartsWith("dc-", StringComparison.OrdinalIgnoreCase));
 
             using var doc = JsonDocument.Parse(decryptedJson);
             CheckDecryptedError(doc.RootElement, decryptedJson);
-
-            _logger.LogInformation("[NAPIX] {Court} CNR {Cnr} details fetched via {Endpoint} ({Module})",
-                isHc ? "High Court" : "District Court", cnr, endpoint, effectiveModule);
             return doc.RootElement.Clone();
         }
-        catch (NapixApiException ex) when (ex.Message.Contains("626") || ex.Message.Contains("INVALID_TOKEN") || ex.Message.Contains("401"))
+
+        try
         {
-            string altModule = string.Equals(effectiveModule, "Labour", StringComparison.OrdinalIgnoreCase) ? "MVC" : "Labour";
-            _logger.LogInformation("[NAPIX] Attempt with {Module} failed ({Error}). Retrying with alternate module credentials ({AltModule})...", effectiveModule, ex.Message, altModule);
-            
-            var altUrl = BuildGetUrl(endpoint, new Dictionary<string, string> { ["cino"] = cnr }, altModule);
-            var altEnvelope = await SendAndParseEnvelopeAsync(HttpMethod.Get, altUrl, null, altModule, cancellationToken);
-            var altDecryptedJson = DecryptAndVerify(altEnvelope, altModule);
+            var result = await FetchSingleAttemptAsync(endpoint, effectiveModule, HttpMethod.Get);
+            _logger.LogInformation("[NAPIX] {Court} CNR {Cnr} details fetched via {Endpoint} ({Module})",
+                isHc ? "High Court" : "District Court", cnr, endpoint, effectiveModule);
+            return result;
+        }
+        catch (NapixApiException ex) when (
+            _options.AllowCrossModuleCredentialFallback &&
+            !ex.Message.Contains("NAPIX_DC_GATEWAY_INVALID", StringComparison.OrdinalIgnoreCase) &&
+            (ex.Message.Contains("626") || ex.Message.Contains("INVALID_TOKEN") ||
+             ex.Message.Contains("401") || ex.Message.Contains("403") || ex.Message.Contains("631")))
+        {
+            foreach (var altModule in new[] { "MVC", "Labour", "OtherCourts" })
+            {
+                if (string.Equals(altModule, effectiveModule, StringComparison.OrdinalIgnoreCase)) continue;
+                var altCreds = _options.GetModuleCredentials(altModule);
+                if (string.IsNullOrWhiteSpace(altCreds.ClientId) || string.IsNullOrWhiteSpace(altCreds.ClientSecret)) continue;
 
-            using var altDoc = JsonDocument.Parse(altDecryptedJson);
-            CheckDecryptedError(altDoc.RootElement, altDecryptedJson);
+                try
+                {
+                    _logger.LogInformation("[NAPIX] Attempt with {Module} failed ({Error}). Retrying with {AltModule}...", effectiveModule, ex.Message, altModule);
+                    var altResult = await FetchSingleAttemptAsync(endpoint, altModule, HttpMethod.Get);
+                    _logger.LogInformation("[NAPIX] {Court} CNR {Cnr} fetched via {Endpoint} ({Module})",
+                        isHc ? "High Court" : "District Court", cnr, endpoint, altModule);
+                    return altResult;
+                }
+                catch (NapixApiException)
+                {
+                    // Continue through remaining configured modules before falling back or rethrowing
+                }
+            }
 
-            _logger.LogInformation("[NAPIX] {Court} CNR {Cnr} details fetched via {Endpoint} with alternative credentials ({Module})",
-                isHc ? "High Court" : "District Court", cnr, endpoint, altModule);
-            return altDoc.RootElement.Clone();
+            if (!isHc)
+            {
+                _logger.LogInformation("[NAPIX] Trying District current-status fallback dc-current-status-api/currentStatus for {Cnr}...", cnr);
+                return await FetchSingleAttemptAsync("dc-current-status-api/currentStatus", effectiveModule, HttpMethod.Post);
+            }
+            throw;
+        }
+        catch (NapixApiException ex) when (!isHc && !ex.Message.Contains("NAPIX_DC_GATEWAY_INVALID", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogInformation("[NAPIX] dc-cnr-api/cnr failed ({Error}); trying dc-current-status-api/currentStatus for {Cnr}...", ex.Message, cnr);
+            return await FetchSingleAttemptAsync("dc-current-status-api/currentStatus", effectiveModule, HttpMethod.Post);
         }
     }
 
@@ -337,7 +367,8 @@ public class NapixEcourtsClient : INapixEcourtsClient
 
     private string BuildGetUrl(string relativePath, IDictionary<string, string> encryptedParams, string? module = null)
     {
-        var creds = _options.GetModuleCredentials(module);
+        bool isDistrict = relativePath.StartsWith("dc-", StringComparison.OrdinalIgnoreCase);
+        var creds = _options.GetModuleCredentials(module, isDistrict);
 
         if (!string.IsNullOrWhiteSpace(creds.HcPassword) &&
             relativePath.StartsWith("hc-", StringComparison.OrdinalIgnoreCase) &&
@@ -350,7 +381,7 @@ public class NapixEcourtsClient : INapixEcourtsClient
         }
 
         var requestStr = _crypto.BuildEncryptedRequestStr(encryptedParams, creds.AuthenticationKey);
-        var requestToken = _crypto.ComputeRequestToken(encryptedParams);
+        var requestToken = _crypto.ComputeRequestToken(encryptedParams, creds.HmacSharedKey);
 
         var query = new List<string>
         {
@@ -366,7 +397,8 @@ public class NapixEcourtsClient : INapixEcourtsClient
     private async Task<NapixEnvelope> SendAndParseEnvelopeAsync(
         HttpMethod method, string url, HttpContent? content, string? module, CancellationToken cancellationToken)
     {
-        var creds = _options.GetModuleCredentials(module);
+        bool isDistrict = url.Contains("/dc-", StringComparison.OrdinalIgnoreCase);
+        var creds = _options.GetModuleCredentials(module, isDistrict);
         string accessToken = await _authService.GetAccessTokenAsync(module, cancellationToken);
 
         HttpRequestMessage CreateRequest()
@@ -374,6 +406,8 @@ public class NapixEcourtsClient : INapixEcourtsClient
             var req = new HttpRequestMessage(method, url) { Content = content };
             if (!string.IsNullOrWhiteSpace(accessToken))
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            if (!string.IsNullOrWhiteSpace(creds.ClientId))
+                req.Headers.TryAddWithoutValidation("X-IBM-Client-Id", creds.ClientId);
             req.Headers.Add("Accept", "application/json, text/plain, */*");
             req.Headers.Add("User-Agent", BrowserUserAgent);
             return req;
@@ -430,6 +464,9 @@ public class NapixEcourtsClient : INapixEcourtsClient
 
             if (!response.IsSuccessStatusCode)
             {
+                string phpCode = response.Headers.TryGetValues("X-PHP-Response-Code", out var phpVals)
+                    ? string.Join(",", phpVals)
+                    : "";
                 var decryptedError = TryDecryptErrorBody(body, creds.AuthenticationKey);
                 if (decryptedError.Contains("INVALID_CNR", StringComparison.OrdinalIgnoreCase) ||
                     decryptedError.Contains("RECORD NOT FOUND", StringComparison.OrdinalIgnoreCase) ||
@@ -440,6 +477,12 @@ public class NapixEcourtsClient : INapixEcourtsClient
                 if (decryptedError.Contains("INVALID_TOKEN", StringComparison.OrdinalIgnoreCase) || decryptedError.Contains("626"))
                 {
                     throw new NapixApiException($"eCourts CIS backend returned 626 (INVALID_TOKEN) for dept_id '{creds.DeptId}'.");
+                }
+                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest &&
+                    decryptedError.Contains("600", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new NapixApiException(
+                        $"600 (NAPIX_DC_GATEWAY_INVALID): eCourts NAPIX District Gateway returned '{decryptedError}' for dept_id '{creds.DeptId}' (HTTP 400, X-PHP={phpCode}).");
                 }
                 throw new NapixApiException($"NAPIX call failed ({(int)response.StatusCode}): {decryptedError}");
             }
@@ -504,23 +547,29 @@ public class NapixEcourtsClient : INapixEcourtsClient
         return input;
     }
 
-    private string DecryptAndVerify(NapixEnvelope envelope, string? module = null)
+    private string DecryptAndVerify(NapixEnvelope envelope, string? module = null, bool isDistrictEndpoint = false)
     {
-        var creds = _options.GetModuleCredentials(module);
+        var creds = _options.GetModuleCredentials(module, isDistrictEndpoint);
         var decrypted = _crypto.DecryptResponseStr(envelope.ResponseStr, creds.AuthenticationKey);
 
-        if (!_crypto.VerifyResponseToken(decrypted, envelope.ResponseToken))
+        if (!_crypto.VerifyResponseToken(decrypted, envelope.ResponseToken, creds.HmacSharedKey))
         {
-            // If response_token doesn't match, verify if decrypted payload is valid JSON before trusting it
+            if (_options.StrictResponseHmacVerification)
+            {
+                throw new NapixApiException("Section 13.5 response_token HMAC verification failed under strict verification mode.");
+            }
+
+            // Per Section 13.5, hc-cnr-api matches exact HMAC-SHA256(decryptedJson, "15081947"), while some /OpenAPI master endpoints differ;
+            // still reject any non-JSON payload that fails Section 13.5 verification.
             try
             {
                 using var doc = JsonDocument.Parse(decrypted);
-                _logger.LogInformation("Decrypted payload is valid JSON despite token discrepancy.");
+                _logger.LogWarning("[NAPIX] Section 13.5 response_token mismatch for module {Module}, but AES-128-CBC decrypted valid JSON.", module ?? "Default");
                 return decrypted;
             }
             catch (JsonException ex)
             {
-                _logger.LogError(ex, "Decrypted payload is not valid JSON. Raw decrypted: {Decrypted}", decrypted);
+                _logger.LogError(ex, "Decrypted payload is not valid JSON after Section 13.5 response_token mismatch. Raw decrypted: {Decrypted}", decrypted);
                 throw new NapixApiException($"response_token verification failed and decrypted content is not valid JSON: '{decrypted}'");
             }
         }
@@ -615,27 +664,48 @@ public class NapixEcourtsClient : INapixEcourtsClient
 
     private static void CheckDecryptedError(JsonElement root, string rawJson)
     {
-        if (root.TryGetProperty("status", out var s))
+        if (root.ValueKind == JsonValueKind.Object && !root.EnumerateObject().MoveNext())
+            throw new NapixApiException("NAPIX returned an empty JSON object ({}).");
+
+        if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() == 0)
+            throw new NapixApiException("NAPIX returned an empty JSON array ([]).");
+
+        if (root.ValueKind != JsonValueKind.Object)
+            return;
+
+        string? statusStr = root.TryGetProperty("status", out var s) ? s.ToString().Trim() : null;
+        string? statusCodeStr = root.TryGetProperty("status_code", out var sc) ? sc.ToString().Trim() : null;
+
+        bool hasBadStatus = !string.IsNullOrEmpty(statusStr) &&
+            statusStr != "1" && statusStr != "200" &&
+            !string.Equals(statusStr, "success", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(statusStr, "RESP_OK", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(statusStr, "ok", StringComparison.OrdinalIgnoreCase);
+
+        bool hasBadStatusCode = !string.IsNullOrEmpty(statusCodeStr) &&
+            statusCodeStr != "1" && statusCodeStr != "200" && statusCodeStr != "0";
+
+        if (hasBadStatus || hasBadStatusCode)
         {
-            var statusStr = s.ToString();
-            if (statusStr != "1" && statusStr != "200" && !string.Equals(statusStr, "success", StringComparison.OrdinalIgnoreCase))
+            var desc = root.TryGetProperty("statusDescription", out var d) ? d.GetString() : null;
+            if (string.IsNullOrEmpty(desc) && root.TryGetProperty("message", out var m))
+                desc = m.GetString();
+            if (string.IsNullOrEmpty(desc) && root.TryGetProperty("error", out var e))
+                desc = e.GetString();
+
+            var fullMsg = desc ?? rawJson;
+            if (string.Equals(statusCodeStr, "628", StringComparison.OrdinalIgnoreCase) ||
+                fullMsg.Contains("INVALID_CNR", StringComparison.OrdinalIgnoreCase) ||
+                fullMsg.Contains("RECORD NOT FOUND", StringComparison.OrdinalIgnoreCase) ||
+                fullMsg.Contains("RECORD_NOT_FOUND", StringComparison.OrdinalIgnoreCase) ||
+                fullMsg.Contains("NO RECORD FOUND", StringComparison.OrdinalIgnoreCase) ||
+                fullMsg.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
+                statusStr == "0")
             {
-                var desc = root.TryGetProperty("statusDescription", out var d) ? d.GetString() : null;
-                if (string.IsNullOrEmpty(desc) && root.TryGetProperty("message", out var m))
-                    desc = m.GetString();
-
-                var fullMsg = desc ?? rawJson;
-                if (fullMsg.Contains("INVALID_CNR", StringComparison.OrdinalIgnoreCase) ||
-                    fullMsg.Contains("RECORD NOT FOUND", StringComparison.OrdinalIgnoreCase) ||
-                    fullMsg.Contains("NO RECORD FOUND", StringComparison.OrdinalIgnoreCase) ||
-                    fullMsg.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
-                    statusStr == "0")
-                {
-                    throw new NapixNotFoundException($"Case record not found in eCourts: {fullMsg}");
-                }
-
-                throw new NapixApiException($"NAPIX returned status {statusStr}: {fullMsg}");
+                throw new NapixNotFoundException($"Case record not found in eCourts: {fullMsg}");
             }
+
+            throw new NapixApiException($"NAPIX returned status {statusStr ?? statusCodeStr}: {fullMsg}");
         }
     }
 
@@ -689,5 +759,48 @@ public class NapixEcourtsClient : INapixEcourtsClient
                 return val.ValueKind == JsonValueKind.String ? val.GetString() : val.ToString();
         }
         return null;
+    }
+
+    public async Task<object> RunDiagnosticsAsync(string? module = null, string? dcCnr = null, string? hcCnr = null, CancellationToken cancellationToken = default)
+    {
+        string effModule = string.IsNullOrWhiteSpace(module) ? "MVC" : module.Trim();
+        string testDc = string.IsNullOrWhiteSpace(dcCnr) ? "KAUK320009422026" : dcCnr.Trim().ToUpperInvariant();
+        string testHc = string.IsNullOrWhiteSpace(hcCnr) ? "KAHC020050702018" : hcCnr.Trim().ToUpperInvariant();
+        ValidateCnr(testDc);
+        ValidateCnr(testHc);
+
+        var probes = new (string Name, string Endpoint, IDictionary<string, string> Params, string ProbeModule)[]
+        {
+            ("Gateway Overview", "overview/overview", new Dictionary<string, string>(), effModule),
+            ("District Court Complex Master", "dc-court-complex-api/courtComplex", new Dictionary<string, string> { ["state_code"] = "29", ["dist_code"] = "555" }, effModule),
+            ($"High Court CNR ({testHc})", "hc-cnr-api/CNR", new Dictionary<string, string> { ["cino"] = testHc }, "HC"),
+            ($"District Court CNR ({testDc})", "dc-cnr-api/cnr", new Dictionary<string, string> { ["cino"] = testDc }, effModule)
+        };
+
+        var results = new List<object>();
+        foreach (var p in probes)
+        {
+            try
+            {
+                var url = BuildGetUrl(p.Endpoint, p.Params, p.ProbeModule);
+                var env = await SendAndParseEnvelopeAsync(HttpMethod.Get, url, null, p.ProbeModule, cancellationToken);
+                var dec = DecryptAndVerify(env, p.ProbeModule, p.Endpoint.StartsWith("dc-", StringComparison.OrdinalIgnoreCase));
+                using var doc = JsonDocument.Parse(dec);
+                CheckDecryptedError(doc.RootElement, dec);
+                results.Add(new { name = p.Name, endpoint = p.Endpoint, ok = true, preview = dec.Length > 140 ? dec[..140] + "..." : dec });
+            }
+            catch (Exception ex)
+            {
+                results.Add(new { name = p.Name, endpoint = p.Endpoint, ok = false, error = ex.Message });
+            }
+        }
+
+        return new
+        {
+            module = effModule,
+            testedAtUtc = DateTime.UtcNow,
+            deptId = _options.GetModuleCredentials(effModule, true).DeptId,
+            probes = results
+        };
     }
 }

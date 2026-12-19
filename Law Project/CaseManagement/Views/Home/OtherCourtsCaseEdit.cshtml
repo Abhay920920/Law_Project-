@@ -864,9 +864,10 @@
                 $('#appealDetailsSection').show();
             }
 
-            // Guaranteed Data Integrity on Submit: re-enable inputs to prevent data loss
+            // Guaranteed Data Integrity on Submit: re-enable visible inputs and disable hidden duplicate ClosureDate inputs
             $('#mainForm').on('submit', function() {
                 $(this).find(':input:visible').prop('disabled', false);
+                $(this).find('input[name="ClosureDate"]').not(':visible').prop('disabled', true);
             });
 
             // Dynamic Party List Management

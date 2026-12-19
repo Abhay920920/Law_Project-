@@ -39,9 +39,19 @@ namespace MVCCaseManagement.Controllers
             {
                 return await _storageService.SaveFileAsync(file, subFolder, existingPath);
             }
+            if (file.Length > 20 * 1024 * 1024)
+            {
+                throw new InvalidOperationException("Uploaded file exceeds the maximum allowed size of 20 MB.");
+            }
+            var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx" };
+            string ext = Path.GetExtension(file.FileName);
+            if (string.IsNullOrEmpty(ext) || !allowedExts.Contains(ext))
+            {
+                throw new InvalidOperationException("Unsupported file type. Allowed formats: PDF, JPG, JPEG, PNG, DOC, DOCX.");
+            }
             string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", subFolder);
             if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
-            string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(file.FileName);
+            string uniqueFileName = Guid.NewGuid().ToString("N") + ext.ToLowerInvariant();
             string filePath = Path.Combine(uploadsFolder, uniqueFileName);
             using (var fileStream = new FileStream(filePath, FileMode.Create))
             {
@@ -415,6 +425,7 @@ namespace MVCCaseManagement.Controllers
         {
             var model = _otherRepo.GetCaseById(id);
             if (model == null) return NotFound();
+            if (!User.CanAccessDivision(model.DivisionID)) return Forbid();
 
             ViewBag.ActiveCourt = model.CaseType;
             ViewBag.LitigantType = model.LitigantType;
@@ -431,37 +442,59 @@ namespace MVCCaseManagement.Controllers
             {
                 var existingCase = _otherRepo.GetCaseById(model.CaseID);
                 if (existingCase == null) return NotFound();
+                if (!User.CanAccessDivision(existingCase.DivisionID)) return Forbid();
 
-                model.DivisionID = existingCase.DivisionID;
-                model.ModifiedBy = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId) ? userId : null;
+                // Merge only posted fields onto existingCase so unrendered/subset fields (e.g. IsPendingForFiling, InterimOrder, Appeal*, Napix metadata) are preserved
+                var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    nameof(OtherCourtsCase.CaseID), nameof(OtherCourtsCase.DivisionID),
+                    nameof(OtherCourtsCase.CreatedBy), nameof(OtherCourtsCase.CreatedDate),
+                    nameof(OtherCourtsCase.InterimOrderFilePath), nameof(OtherCourtsCase.FinalJudgmentFilePath),
+                    nameof(OtherCourtsCase.AppealJudgmentCopyPath)
+                };
+                foreach (var prop in typeof(OtherCourtsCase).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                {
+                    if (!prop.CanRead || !prop.CanWrite || excluded.Contains(prop.Name)) continue;
+                    var pt = prop.PropertyType;
+                    if (typeof(IFormFile).IsAssignableFrom(pt) ||
+                        (pt.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(pt) && pt != typeof(string)))
+                        continue;
 
-                // Preserve file paths if no new file is uploaded
-                model.InterimOrderFilePath = existingCase.InterimOrderFilePath;
-                model.FinalJudgmentFilePath = existingCase.FinalJudgmentFilePath;
-                model.AppealJudgmentCopyPath = existingCase.AppealJudgmentCopyPath;
+                    if (Request.Form.ContainsKey(prop.Name))
+                    {
+                        prop.SetValue(existingCase, prop.GetValue(model));
+                    }
+                }
+
+                existingCase.ModifiedBy = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId) ? userId : null;
+                if (Request.Form.Keys.Any(k => k.StartsWith("Petitioners[", StringComparison.OrdinalIgnoreCase))) existingCase.Petitioners = model.Petitioners;
+                if (Request.Form.Keys.Any(k => k.StartsWith("Respondents[", StringComparison.OrdinalIgnoreCase))) existingCase.Respondents = model.Respondents;
+                if (Request.Form.Keys.Any(k => k.StartsWith("CorpEvidence[", StringComparison.OrdinalIgnoreCase))) existingCase.CorpEvidence = model.CorpEvidence;
+                if (Request.Form.Keys.Any(k => k.StartsWith("RespondentEvidence[", StringComparison.OrdinalIgnoreCase))) existingCase.RespondentEvidence = model.RespondentEvidence;
+                if (Request.Form.Keys.Any(k => k.StartsWith("EnclosedDocuments[", StringComparison.OrdinalIgnoreCase))) existingCase.EnclosedDocuments = model.EnclosedDocuments;
 
                 // Handle Interim Order File Upload
                 if (model.InterimOrderFile != null && model.InterimOrderFile.Length > 0)
                 {
-                    model.InterimOrderFilePath = await SaveOtherCourtsFileAsync(model.InterimOrderFile, "other_courts", existingCase.InterimOrderFilePath);
+                    existingCase.InterimOrderFilePath = await SaveOtherCourtsFileAsync(model.InterimOrderFile, "other_courts", existingCase.InterimOrderFilePath);
                 }
 
                 // Handle Final Judgment File Upload
                 if (model.FinalJudgmentFile != null && model.FinalJudgmentFile.Length > 0)
                 {
-                    model.FinalJudgmentFilePath = await SaveOtherCourtsFileAsync(model.FinalJudgmentFile, "other_courts_judgments", existingCase.FinalJudgmentFilePath);
+                    existingCase.FinalJudgmentFilePath = await SaveOtherCourtsFileAsync(model.FinalJudgmentFile, "other_courts_judgments", existingCase.FinalJudgmentFilePath);
                 }
 
                 // Handle Appeal Judgment File Upload
                 if (model.AppealJudgmentCopy != null && model.AppealJudgmentCopy.Length > 0)
                 {
-                    model.AppealJudgmentCopyPath = await SaveOtherCourtsFileAsync(model.AppealJudgmentCopy, "other_courts_appeals", existingCase.AppealJudgmentCopyPath);
+                    existingCase.AppealJudgmentCopyPath = await SaveOtherCourtsFileAsync(model.AppealJudgmentCopy, "other_courts_appeals", existingCase.AppealJudgmentCopyPath);
                 }
 
-                if (_otherRepo.UpdateCase(model))
+                if (_otherRepo.UpdateCase(existingCase))
                 {
                     TempData["SuccessMessage"] = "Case details updated successfully.";
-                    return RedirectToAction("OtherCourtsCaseList", new { activeCourt = model.CaseType, litigantType = model.LitigantType });
+                    return RedirectToAction("OtherCourtsCaseList", new { activeCourt = existingCase.CaseType, litigantType = existingCase.LitigantType });
                 }
                 
                 TempData["ErrorMessage"] = "Failed to update case.";

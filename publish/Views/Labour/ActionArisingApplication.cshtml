@@ -1039,6 +1039,14 @@
             toggleWpActionDetails();
             toggleWpOutcome();
 
+            $('form').on('submit', function () {
+                $('#wpOutcomeAgainst, #wpOutcomeFavor, #waOutcomeAgainst, #waOutcomeFavor').each(function () {
+                    if ($(this).css('display') === 'none') {
+                        $(this).find('input, textarea, select').prop('disabled', true);
+                    }
+                });
+            });
+
             toggleCoActionSections();
             toggleOtherTabs();
             // Init Pending Status Checkboxes based on Hidden Values

@@ -1,4 +1,4 @@
-﻿@model MVCCaseManagement.Models.MVCCaseViewModel
+@model MVCCaseManagement.Models.MVCCaseViewModel
 @{
     ViewData["Title"] = "Digital MVC Case File";
     ViewData["HidePageHeader"] = true;
@@ -39,6 +39,8 @@
                     </button>
                 </div>
             </div>
+
+            <div asp-validation-summary="All" class="alert alert-danger mb-4 shadow-sm" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
 
             <!-- UNIFIED CASE REGISTRATION SECTION -->
             <div class="case-section-card silent-blue mb-4 shadow-sm">
@@ -1637,6 +1639,14 @@
                         return false;
                     }
                 }
+
+                // Disable HTML5 required validation on hidden/collapsed controls and re-index all dynamic lists before submit
+                $(this).find('[required]').each(function () {
+                    if (!$(this).is(':visible')) {
+                        $(this).prop('required', false);
+                    }
+                });
+                reindexCreateCollections();
             });
 
             let petIndex = @Model.Petitioners.Count;
@@ -1722,6 +1732,7 @@
 
             $(document).on("click", ".btn-remove-op-vehicle", function () {
                 $(this).closest(".input-group").remove();
+                reindexCreateCollections();
             });
 
             // Auto-Linkage Logic (Hardened)
@@ -1807,10 +1818,11 @@
             $(document).on("click", ".btn-remove-row", function () {
                 const row = $(this).closest("tr");
                 const nextRow = row.next("tr");
-                if (nextRow.length && nextRow.attr("id") && nextRow.attr("id").startsWith("detailsRow_")) {
+                if (nextRow.length && nextRow.attr("id") && (nextRow.attr("id").startsWith("detailsRow_") || nextRow.attr("id").startsWith("advDetailsRow_"))) {
                     nextRow.remove();
                 }
                 row.remove();
+                reindexCreateCollections();
             });
 
             // Double Claim Logic (Adverse Award)
@@ -2238,16 +2250,65 @@
             'rwList': parseInt('@(Model.AdverseAward?.RWNames?.Count ?? 0)') || 0, 
             'enclosedDocsList': parseInt('@(Model.AdverseAward?.EnclosedDocuments?.Count ?? 0)') || 0 
         };
+        function reindexCreateCollections() {
+            $('#petitionersTable tbody tr').each(function (idx) {
+                $(this).find('input[name*="PetitionerName"]').attr('name', `Petitioners[${idx}].PetitionerName`);
+                $(this).find('select[name*="Relationship"]').attr('name', `Petitioners[${idx}].Relationship`);
+                $(this).find('input[name*="RelationshipOthers"]').attr('name', `Petitioners[${idx}].RelationshipOthers`);
+            });
+            $('#oppositeVehiclesContainer .input-group').each(function (idx) {
+                $(this).find('input.op-vehicle-input').attr('name', `OppositeVehicleNumbers[${idx}]`);
+            });
+            $('#connectedCasesTable tbody tr').each(function (idx) {
+                $(this).find('input[name*="ConnectedMVCNo"]').attr('name', `ConnectedCases[${idx}].ConnectedMVCNo`);
+                $(this).find('input[name*="ConnectedYear"]').attr('name', `ConnectedCases[${idx}].ConnectedYear`);
+                $(this).find('input[name*="MACT"]').attr('name', `ConnectedCases[${idx}].MACT`);
+                $(this).find('input[name*="IsDoubleClaim"]').attr('name', `ConnectedCases[${idx}].IsDoubleClaim`);
+                $(this).find('input[name*="CurrentStage"]').attr('name', `ConnectedCases[${idx}].CurrentStage`);
+            });
+            $('#pwList .input-group').each(function (idx) {
+                $(this).find('input').attr('name', `AdverseAward.PetitionerPWNames[${idx}]`);
+            });
+            counter['pwList'] = $('#pwList .input-group').length;
+            $('#enclosedDocsList .input-group').each(function (idx) {
+                $(this).find('input[name*="DocName"]').attr('name', `AdverseAward.EnclosedDocuments[${idx}].DocName`);
+                $(this).find('input[name*="PageCount"]').attr('name', `AdverseAward.EnclosedDocuments[${idx}].PageCount`);
+            });
+            counter['enclosedDocsList'] = $('#enclosedDocsList .input-group').length;
+            let acIdx = 0;
+            $('#adverseConnTable tbody tr').not('.table-active').each(function () {
+                const $row = $(this);
+                const $det = $row.next('.table-active');
+                $row.find('input[name*="ConnectedMVCNo"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].ConnectedMVCNo`);
+                $row.find('input[name*="ConnectedYear"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].ConnectedYear`);
+                $row.find('input[name*="MACT"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].MACT`);
+                $row.find('input[name*="Status"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].Status`);
+                if ($det.length) {
+                    $det.find('input[name*="AwardAmount"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.AwardAmount`);
+                    $det.find('input[name*="InterestRate"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.InterestRate`);
+                    $det.find('input[name*="VictimAge"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.VictimAge`);
+                    $det.find('input[name*="Occupation"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.Occupation`);
+                    $det.find('input[name*="IncomeConsidered"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.IncomeConsidered`);
+                    $det.find('textarea[name*="InjuryDetails"]').attr('name', `AdverseAward.ConnectedCases[${acIdx}].AwardDetails.InjuryDetails`);
+                }
+                acIdx++;
+            });
+            advConnIndex = acIdx;
+            if (typeof reindexDoctors === 'function') reindexDoctors();
+            if (typeof reindexRWs === 'function') reindexRWs();
+            if (typeof updateDynamicHeadIndices === 'function') updateDynamicHeadIndices();
+        }
+
         function addDynamicInput(containerId, propertyPrefix) {
             const container = document.getElementById(containerId);
             const div = document.createElement('div');
             div.className = 'input-group input-group-sm mb-2';
             div.innerHTML = `
                 <input name="${propertyPrefix}[${counter[containerId]}]" class="form-control" aria-label="Dynamic entry" required />
-                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>
+                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove(); reindexCreateCollections();"><i class="bi bi-x"></i></button>
             `;
             container.appendChild(div);
-            counter[containerId]++;
+            reindexCreateCollections();
         }
 
         function addEnclosedDocInput() {
@@ -2260,10 +2321,10 @@
                 <input name="AdverseAward.EnclosedDocuments[${counter[containerId]}].DocName" class="form-control border-start-0 ps-1" placeholder="Document description..." required />
                 <span class="input-group-text bg-white border-start-0 border-end-0">Pages:</span>
                 <input name="AdverseAward.EnclosedDocuments[${counter[containerId]}].PageCount" type="number" class="form-control" style="max-width: 80px;" placeholder="#" />
-                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()"><i class="bi bi-trash"></i></button>
+                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove(); reindexCreateCollections();"><i class="bi bi-trash"></i></button>
             `;
             container.appendChild(div);
-            counter[containerId]++;
+            reindexCreateCollections();
         }
 
         function addDoctorInput() {

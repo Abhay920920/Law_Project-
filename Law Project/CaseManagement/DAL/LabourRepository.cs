@@ -241,8 +241,8 @@ namespace MVCCaseManagement.DAL
                     LEFT JOIN LABOUR_COURTS lc ON c.CourtID = lc.CourtID
                     LEFT JOIN DIVISION_MASTER dm ON c.DivisionID = dm.DivisionID
                     WHERE (@DivisionID = 0 OR c.DivisionID = @DivisionID)
-                      AND CAST(c.NextHearingDate AS DATE) >= CAST(@StartDate AS DATE)
-                      AND CAST(c.NextHearingDate AS DATE) <= CAST(@EndDate AS DATE)
+                      AND c.NextHearingDate >= CAST(@StartDate AS DATE)
+                      AND c.NextHearingDate < DATEADD(DAY, 1, CAST(@EndDate AS DATE))
                     ORDER BY c.NextHearingDate ASC";
                 
                 parameters.Add(new SqlParameter("@StartDate", date));
@@ -256,7 +256,8 @@ namespace MVCCaseManagement.DAL
                     LEFT JOIN LABOUR_COURTS lc ON c.CourtID = lc.CourtID
                     LEFT JOIN DIVISION_MASTER dm ON c.DivisionID = dm.DivisionID
                     WHERE (@DivisionID = 0 OR c.DivisionID = @DivisionID)
-                      AND CAST(c.NextHearingDate AS DATE) = CAST(@Date AS DATE)
+                      AND c.NextHearingDate >= CAST(@Date AS DATE)
+                      AND c.NextHearingDate < DATEADD(DAY, 1, CAST(@Date AS DATE))
                     ORDER BY c.NextHearingDate ASC";
                 
                 parameters.Add(new SqlParameter("@Date", date));
@@ -619,8 +620,8 @@ namespace MVCCaseManagement.DAL
                                 SELECT TOP 1 CaseID 
                                 FROM LABOUR_CASES 
                                 WHERE DivisionID = @DivisionID 
-                                  AND CourtID = @CourtID 
-                                  AND CaseYear = @CaseYear
+                                  AND (@CourtID IS NULL OR CourtID = @CourtID) 
+                                  AND (@CaseYear IS NULL OR CaseYear = @CaseYear)
                                   AND (
                                       LTRIM(RTRIM(CaseNumber)) = LTRIM(RTRIM(@CaseNumber))
                                       OR REPLACE(LTRIM(RTRIM(CaseNumber)), ' ', '') = REPLACE(LTRIM(RTRIM(@CaseNumber)), ' ', '')
@@ -631,10 +632,10 @@ namespace MVCCaseManagement.DAL
                             var dupParams = new[]
                             {
                                 new SqlParameter("@DivisionID", model.DivisionID),
-                                new SqlParameter("@CourtID", model.CourtID),
-                                new SqlParameter("@CaseYear", model.CaseYear),
-                                new SqlParameter("@CaseNumber", (object)model.CaseNumber?.Trim() ?? string.Empty),
-                                new SqlParameter("@CNRNumber", (object)model.CNRNumber?.Trim() ?? string.Empty)
+                                new SqlParameter("@CourtID", (object?)model.CourtID ?? DBNull.Value),
+                                new SqlParameter("@CaseYear", (object?)model.CaseYear ?? DBNull.Value),
+                                new SqlParameter("@CaseNumber", (object?)model.CaseNumber?.Trim() ?? string.Empty),
+                                new SqlParameter("@CNRNumber", (object?)model.CNRNumber?.Trim() ?? string.Empty)
                             };
 
                             var existingIdObj = _db.ExecuteScalar(checkDupSql, dupParams, connection, transaction);
@@ -1944,7 +1945,7 @@ namespace MVCCaseManagement.DAL
                 using var conn = _db.GetConnection();
                 conn.Open();
                 string sql = @"
-                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, OrderPdfUrl
+                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, COALESCE(OrderPdfUrl, ExternalUrl) AS OrderPdfUrl
                     FROM CASE_ORDERS
                     WHERE UPPER(REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '')) IN (" +
                     string.Join(",", cleanCnrs.Select((_, i) => $"@cnr{i}")) + @")
@@ -2343,21 +2344,34 @@ namespace MVCCaseManagement.DAL
         public bool UpdateCNR(int caseId, string? cnrNumber, string? estCode, int modifiedBy)
         {
             string query = @"
-                UPDATE LABOUR_CASES 
-                SET CNRNumber = @CNRNumber, 
-                    EstCode = COALESCE(@EstCode, EstCode),
-                    CO_WP_CNRNumber = CASE WHEN CO_WP_CaseNumber IS NOT NULL AND (CO_WP_CNRNumber IS NULL OR CO_WP_CNRNumber = '') THEN @CNRNumber ELSE CO_WP_CNRNumber END,
-                    ModifiedDate = GETDATE(),
-                    ModifiedBy = @ModifiedBy
-                WHERE CaseID = @CaseID;
+                IF EXISTS (SELECT 1 FROM LABOUR_CASES WHERE CaseID = @CaseID)
+                BEGIN
+                    UPDATE LABOUR_CASES 
+                    SET CNRNumber = @CNRNumber, 
+                        EstCode = COALESCE(@EstCode, EstCode),
+                        CO_WP_CNRNumber = CASE WHEN CO_WP_CaseNumber IS NOT NULL AND (CO_WP_CNRNumber IS NULL OR CO_WP_CNRNumber = '') THEN @CNRNumber ELSE CO_WP_CNRNumber END,
+                        ModifiedDate = GETDATE(),
+                        ModifiedBy = @ModifiedBy
+                    WHERE CaseID = @CaseID;
 
-                UPDATE s
-                SET s.CNRNumber = @CNRNumber,
-                    s.EstCode = COALESCE(@EstCode, s.EstCode),
-                    s.ModifiedDate = GETDATE(),
-                    s.ModifiedBy = @ModifiedBy
-                FROM LABOUR_SERVICE_MATTERS s
-                WHERE s.ServiceID = @CaseID OR s.CaseID = @CaseID;";
+                    UPDATE s
+                    SET s.CNRNumber = @CNRNumber,
+                        s.EstCode = COALESCE(@EstCode, s.EstCode),
+                        s.ModifiedDate = GETDATE(),
+                        s.ModifiedBy = @ModifiedBy
+                    FROM LABOUR_SERVICE_MATTERS s
+                    WHERE s.CaseID = @CaseID;
+                END
+                ELSE
+                BEGIN
+                    UPDATE s
+                    SET s.CNRNumber = @CNRNumber,
+                        s.EstCode = COALESCE(@EstCode, s.EstCode),
+                        s.ModifiedDate = GETDATE(),
+                        s.ModifiedBy = @ModifiedBy
+                    FROM LABOUR_SERVICE_MATTERS s
+                    WHERE s.ServiceID = @CaseID OR s.CaseID = @CaseID;
+                END";
 
             var sqlParams = new[]
             {
@@ -2402,26 +2416,39 @@ namespace MVCCaseManagement.DAL
             try
             {
                 string query = @"
-                    UPDATE LABOUR_CASES 
-                    SET NextHearingDate = COALESCE(@NextHearingDate, NextHearingDate),
-                        CurrentStage = COALESCE(NULLIF(@Stage, ''), CurrentStage),
-                        CaseStatus = CASE 
-                            WHEN @Stage IS NOT NULL AND UPPER(LTRIM(RTRIM(@Stage))) IN ('DISPOSED', 'DISMISSED', 'CLOSED', 'DECIDED') THEN 'Disposed'
-                            WHEN CaseStatus NOT IN ('Pending', 'Disposed', 'DNP', 'Ex-parte') OR CaseStatus IS NULL OR CaseStatus = '' THEN 'Pending'
-                            ELSE CaseStatus 
-                        END,
-                        OtherCourtDetails = COALESCE(NULLIF(@CourtHall, ''), OtherCourtDetails),
-                        ModifiedDate = GETDATE(),
-                        ModifiedBy = @ModifiedBy
-                    WHERE CaseID = @CaseID;
+                    IF EXISTS (SELECT 1 FROM LABOUR_CASES WHERE CaseID = @CaseID)
+                    BEGIN
+                        UPDATE LABOUR_CASES 
+                        SET NextHearingDate = COALESCE(@NextHearingDate, NextHearingDate),
+                            CurrentStage = COALESCE(NULLIF(@Stage, ''), CurrentStage),
+                            CaseStatus = CASE 
+                                WHEN @Stage IS NOT NULL AND UPPER(LTRIM(RTRIM(@Stage))) IN ('DISPOSED', 'DISMISSED', 'CLOSED', 'DECIDED') THEN 'Disposed'
+                                WHEN CaseStatus NOT IN ('Pending', 'Disposed', 'DNP', 'Ex-parte') OR CaseStatus IS NULL OR CaseStatus = '' THEN 'Pending'
+                                ELSE CaseStatus 
+                            END,
+                            OtherCourtDetails = COALESCE(NULLIF(@CourtHall, ''), OtherCourtDetails),
+                            ModifiedDate = GETDATE(),
+                            ModifiedBy = @ModifiedBy
+                        WHERE CaseID = @CaseID;
 
-                    UPDATE LABOUR_SERVICE_MATTERS
-                    SET NextHearingDate = COALESCE(@NextHearingDate, NextHearingDate),
-                        Stage = CASE WHEN @Stage IS NOT NULL AND @Stage <> '' AND @Stage <> 'Pending Sync...' THEN @Stage ELSE Stage END,
-                        CourtHall = COALESCE(NULLIF(@CourtHall, ''), CourtHall),
-                        ModifiedDate = GETDATE(),
-                        ModifiedBy = @ModifiedBy
-                    WHERE ServiceID = @CaseID OR CaseID = @CaseID;";
+                        UPDATE LABOUR_SERVICE_MATTERS
+                        SET NextHearingDate = COALESCE(@NextHearingDate, NextHearingDate),
+                            Stage = CASE WHEN @Stage IS NOT NULL AND @Stage <> '' AND @Stage <> 'Pending Sync...' THEN @Stage ELSE Stage END,
+                            CourtHall = COALESCE(NULLIF(@CourtHall, ''), CourtHall),
+                            ModifiedDate = GETDATE(),
+                            ModifiedBy = @ModifiedBy
+                        WHERE CaseID = @CaseID;
+                    END
+                    ELSE
+                    BEGIN
+                        UPDATE LABOUR_SERVICE_MATTERS
+                        SET NextHearingDate = COALESCE(@NextHearingDate, NextHearingDate),
+                            Stage = CASE WHEN @Stage IS NOT NULL AND @Stage <> '' AND @Stage <> 'Pending Sync...' THEN @Stage ELSE Stage END,
+                            CourtHall = COALESCE(NULLIF(@CourtHall, ''), CourtHall),
+                            ModifiedDate = GETDATE(),
+                            ModifiedBy = @ModifiedBy
+                        WHERE ServiceID = @CaseID OR CaseID = @CaseID;
+                    END";
 
                 var parameters = new[]
                 {
@@ -2671,7 +2698,7 @@ namespace MVCCaseManagement.DAL
                             "AgainstPunishmentCopy" => "Against_PunishmentCopyPath",
                             "DEHistorySheet" => "DE_HistorySheetPath",
                             "JudgmentCopy" => "JudgmentCopyPath",
-                            "JudgmentCopy2" => "JudgmentCopy2",
+                            "JudgmentCopy2" => "JudgmentCopyPath2",
                             "LokAdalatDocument" => "LokAdalatDocumentPath",
                             "COClosedDocument" => "CO_ClosedDocumentPath",
                             "COWPStayOrder" => "CO_WP_StayOrderPath",

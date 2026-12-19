@@ -192,7 +192,7 @@ namespace MVCCaseManagement.DAL
 
                         // 2. Direct Update/Insert into APPEAL_DETAILS table (avoids SP parameter order mismatches)
                         string query = @"
-                        IF EXISTS (SELECT 1 FROM APPEAL_DETAILS WHERE CaseID = @CaseID)
+                        IF EXISTS (SELECT 1 FROM APPEAL_DETAILS WITH (UPDLOCK, HOLDLOCK) WHERE CaseID = @CaseID)
                         BEGIN
                             UPDATE APPEAL_DETAILS SET 
                                 FeasibilityReceived = @FeasibilityReceived,
@@ -224,6 +224,7 @@ namespace MVCCaseManagement.DAL
                                 IsPendingForFiling = @IsPendingForFiling,
                                 CorpMFAEntrustmentNo = ISNULL(@CorpMFAEntrustmentNo, CorpMFAEntrustmentNo),
                                 CorpMFAEntrustmentDate = ISNULL(@CorpMFAEntrustmentDate, CorpMFAEntrustmentDate),
+                                CorpMFAAdvocate = ISNULL(@CorpMFAAdvocate, CorpMFAAdvocate),
                                 -- Use ISNULL(NULLIF) to preserve existing CNR/stage/hearing if form submits null or empty
                                 CorpMFACNRNumber = ISNULL(NULLIF(@CorpMFACNRNumber, ''), CorpMFACNRNumber),
                                 CorpMFANextHearingDate = ISNULL(@CorpMFANextHearingDate, CorpMFANextHearingDate),
@@ -258,6 +259,8 @@ namespace MVCCaseManagement.DAL
                                 ClaimantMFANumber = ISNULL(@ClaimantMFANumber, ClaimantMFANumber),
                                 ClaimantMFAYear = ISNULL(@ClaimantMFAYear, ClaimantMFAYear),
                                 ClaimantMFACNRNumber = COALESCE(NULLIF(LTRIM(RTRIM(@ClaimantMFACNRNumber)), ''), ClaimantMFACNRNumber),
+                                ClaimantMFANextHearingDate = ISNULL(@ClaimantMFANextHearingDate, ClaimantMFANextHearingDate),
+                                ClaimantMFAStage = ISNULL(NULLIF(@ClaimantMFAStage, ''), ClaimantMFAStage),
                                 ClaimantMFAEntrustmentNo = ISNULL(@ClaimantMFAEntrustmentNo, ClaimantMFAEntrustmentNo),
                                 ClaimantMFAEntrustmentDate = ISNULL(@ClaimantMFAEntrustmentDate, ClaimantMFAEntrustmentDate),
                                 ClaimantMFAAdvocate = ISNULL(@ClaimantMFAAdvocate, ClaimantMFAAdvocate),
@@ -307,7 +310,7 @@ namespace MVCCaseManagement.DAL
                                 CorpMFAOutcome, CorpMFAActionTaken, CorpMFAActionTakenPath, ClosureOutwardNo, ClosureDate,
                                 CorpSCNumber, CorpSCYear, CorpSCEntrustmentNo, CorpSCEntrustmentDate, CorpSCAdvocate, CorpSCStatus,
                                 ClaimantDivisionID, ClaimantMVCNumber, ClaimantMVCYear, ClaimantMVCCurrentStatus,
-                                ClaimantMFANumber, ClaimantMFAYear, ClaimantMFACNRNumber, ClaimantMFAEntrustmentNo, ClaimantMFAEntrustmentDate,
+                                ClaimantMFANumber, ClaimantMFAYear, ClaimantMFACNRNumber, ClaimantMFANextHearingDate, ClaimantMFAStage, ClaimantMFAEntrustmentNo, ClaimantMFAEntrustmentDate,
                                 ClaimantMFAAdvocate, ClaimantMFAStatus, ClaimantMFARemarks, ClaimantMFADecision, ClaimantActionTaken, ClaimantApprovalNo, ClaimantApprovalDate,
                                 ClaimantSCNumber, ClaimantSCDiaryNumber, ClaimantSCYear, ClaimantSLPYear, ClaimantSCFiledBy, ClaimantSCEntrustmentNo, ClaimantSCEntrustmentDate, ClaimantSCAdvocate, ClaimantSCStatus,
                                 IsClaimantSCAppeal, IsClaimantSCPending, ClaimantSCOutcome, ClaimantSCActionTaken, ClaimantSCClosureNo, ClaimantSCClosureDate, ClaimantSCJudgmentPath,
@@ -327,7 +330,7 @@ namespace MVCCaseManagement.DAL
                                 @CorpMFAOutcome, @CorpMFAActionTaken, @CorpMFAActionTakenPath, @ClosureOutwardNo, @ClosureDate,
                                 @CorpSCNumber, @CorpSCYear, @CorpSCEntrustmentNo, @CorpSCEntrustmentDate, @CorpSCAdvocate, @CorpSCStatus,
                                 @ClaimantDivisionID, @ClaimantMVCNumber, @ClaimantMVCYear, @ClaimantMVCCurrentStatus,
-                                @ClaimantMFANumber, @ClaimantMFAYear, @ClaimantMFACNRNumber, @ClaimantMFAEntrustmentNo, @ClaimantMFAEntrustmentDate,
+                                @ClaimantMFANumber, @ClaimantMFAYear, @ClaimantMFACNRNumber, @ClaimantMFANextHearingDate, @ClaimantMFAStage, @ClaimantMFAEntrustmentNo, @ClaimantMFAEntrustmentDate,
                                 @ClaimantMFAAdvocate, @ClaimantMFAStatus, @ClaimantMFARemarks, @ClaimantMFADecision, @ClaimantActionTaken, @ClaimantApprovalNo, @ClaimantApprovalDate,
                                 @ClaimantSCNumber, @ClaimantSCDiaryNumber, @ClaimantSCYear, @ClaimantSLPYear, @ClaimantSCFiledBy, @ClaimantSCEntrustmentNo, @ClaimantSCEntrustmentDate, @ClaimantSCAdvocate, @ClaimantSCStatus,
                                 @IsClaimantSCAppeal, @IsClaimantSCPending, @ClaimantSCOutcome, @ClaimantSCActionTaken, @ClaimantSCClosureNo, @ClaimantSCClosureDate, @ClaimantSCJudgmentPath,
@@ -418,6 +421,8 @@ namespace MVCCaseManagement.DAL
                             p("@ClaimantMFANumber", SqlDbType.NVarChar, model.ClaimantMFANumber);
                             p("@ClaimantMFAYear", SqlDbType.Int, model.ClaimantMFAYear);
                             p("@ClaimantMFACNRNumber", SqlDbType.NVarChar, string.IsNullOrWhiteSpace(model.ClaimantMFACNRNumber) ? (object?)DBNull.Value : model.ClaimantMFACNRNumber.Trim().ToUpperInvariant());
+                            p("@ClaimantMFANextHearingDate", SqlDbType.DateTime, (object?)model.ClaimantMFANextHearingDate ?? DBNull.Value);
+                            p("@ClaimantMFAStage", SqlDbType.NVarChar, (object?)model.ClaimantMFAStage ?? DBNull.Value);
                             p("@ClaimantMFAEntrustmentNo", SqlDbType.NVarChar, model.ClaimantMFAEntrustmentNo);
                             p("@ClaimantMFAEntrustmentDate", SqlDbType.Date, model.ClaimantMFAEntrustmentDate);
                             p("@ClaimantMFAAdvocate", SqlDbType.NVarChar, model.ClaimantMFAAdvocate);
@@ -484,7 +489,7 @@ namespace MVCCaseManagement.DAL
                     }
                     catch (Exception ex)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw new Exception("Error saving appeal details: " + ex.Message, ex);
                     }
                 }

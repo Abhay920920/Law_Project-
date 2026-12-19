@@ -108,7 +108,7 @@ namespace MVCCaseManagement.DAL
             }
 
             var macts = new List<MACT>();
-            string query = "SELECT MACTID, MACTName, Location, IsActive FROM MACT_MASTER WHERE IsActive = 1 ORDER BY MACTName";
+            string query = "SELECT MACTID, MACTCode, MACTName, Location, IsActive FROM MACT_MASTER WHERE IsActive = 1 ORDER BY MACTName";
 
             DataTable dt = _db.ExecuteQuery(query);
             foreach (DataRow row in dt.Rows)
@@ -116,6 +116,7 @@ namespace MVCCaseManagement.DAL
                 macts.Add(new MACT
                 {
                     MACTID = row["MACTID"] != DBNull.Value ? (int)row["MACTID"] : 0,
+                    MACTCode = row["MACTCode"]?.ToString() ?? "",
                     MACTName = row["MACTName"]?.ToString() ?? "",
                     Location = row["Location"]?.ToString(),
                     IsActive = row["IsActive"] != DBNull.Value && (bool)row["IsActive"]
@@ -677,7 +678,7 @@ namespace MVCCaseManagement.DAL
                         {
                             query = @"SELECT CaseID FROM GRA_CASES 
                                      WHERE (PGANumber = @No OR PGANumber = @No + '/' + CAST(@Year AS VARCHAR) OR PGANumber LIKE @No + '%' + CAST(@Year AS VARCHAR)) 
-                                     AND (CourtName LIKE @Court OR ControlingAuthority LIKE @Court)";
+                                     AND CourtType LIKE @Court";
                         }
                         else
                         {
@@ -860,7 +861,31 @@ namespace MVCCaseManagement.DAL
 
         private void DeleteMVCChildRecords(int id, SqlConnection conn, SqlTransaction trans)
         {
+            // Delete grandchildren of MVC_EP_DETAILS and PETTY_BILLS first to preserve FK integrity
+            using (var epPayCmd = new SqlCommand(@"
+                IF OBJECT_ID('MVC_EP_PAYMENTS', 'U') IS NOT NULL AND OBJECT_ID('MVC_EP_DETAILS', 'U') IS NOT NULL
+                    DELETE FROM MVC_EP_PAYMENTS WHERE EPID IN (SELECT EPID FROM MVC_EP_DETAILS WHERE CaseID = @Id)", conn, trans))
+            {
+                epPayCmd.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = id });
+                epPayCmd.ExecuteNonQuery();
+            }
+            using (var pbIntCmd = new SqlCommand(@"
+                IF OBJECT_ID('PETTY_BILL_INTEREST', 'U') IS NOT NULL AND OBJECT_ID('PETTY_BILLS', 'U') IS NOT NULL
+                    DELETE FROM PETTY_BILL_INTEREST WHERE BillID IN (SELECT BillID FROM PETTY_BILLS WHERE CaseID = @Id)", conn, trans))
+            {
+                pbIntCmd.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = id });
+                pbIntCmd.ExecuteNonQuery();
+            }
+            using (var pbPayCmd = new SqlCommand(@"
+                IF OBJECT_ID('PETTY_BILL_PAYMENTS', 'U') IS NOT NULL AND OBJECT_ID('PETTY_BILLS', 'U') IS NOT NULL
+                    DELETE FROM PETTY_BILL_PAYMENTS WHERE BillID IN (SELECT BillID FROM PETTY_BILLS WHERE CaseID = @Id)", conn, trans))
+            {
+                pbPayCmd.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = id });
+                pbPayCmd.ExecuteNonQuery();
+            }
             string[] tables = { 
+                "PETTY_BILLS",
+                "MVC_CASE_DOCUMENTS",
                 "MVC_CASE_PAYMENTS", 
                 "MVC_CASE_ADVERSE_DOCS", 
                 "MVC_EP_DETAILS", 

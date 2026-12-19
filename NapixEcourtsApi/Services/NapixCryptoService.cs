@@ -11,16 +11,16 @@ public interface INapixCryptoService
     string BuildEncryptedRequestStr(IDictionary<string, string> parameters, string? authKey = null);
 
     /// <summary>Computes HMAC-SHA256 hex digest of unencrypted pipe-separated string.</summary>
-    string ComputeRequestToken(IDictionary<string, string> parameters);
+    string ComputeRequestToken(IDictionary<string, string> parameters, string? hmacKey = null);
 
     /// <summary>Decrypts base64-encoded response_str back into plaintext JSON with 16-zero-bytes fallback.</summary>
     string DecryptResponseStr(string responseStrBase64, string? authKey = null);
 
     /// <summary>Recomputes HMAC-SHA256 and constant-time compares against response_token.</summary>
-    bool VerifyResponseToken(string decryptedJson, string responseToken);
+    bool VerifyResponseToken(string decryptedJson, string responseToken, string? hmacKey = null);
 
-    /// <summary>Computes HMAC-SHA256 hex digest using fixed shared key.</summary>
-    string ComputeHmacHex(string input);
+    /// <summary>Computes HMAC-SHA256 hex digest using configured or override shared key.</summary>
+    string ComputeHmacHex(string input, string? hmacKey = null);
 }
 
 public class NapixCryptoService : INapixCryptoService
@@ -44,8 +44,8 @@ public class NapixCryptoService : INapixCryptoService
         return Convert.ToBase64String(aes.CreateEncryptor().TransformFinalBlock(plainBytes, 0, plainBytes.Length));
     }
 
-    public string ComputeRequestToken(IDictionary<string, string> parameters) =>
-        ComputeHmacHex(BuildPipeString(parameters));
+    public string ComputeRequestToken(IDictionary<string, string> parameters, string? hmacKey = null) =>
+        ComputeHmacHex(BuildPipeString(parameters), hmacKey);
 
     public string DecryptResponseStr(string responseStrBase64, string? authKey = null)
     {
@@ -75,18 +75,19 @@ public class NapixCryptoService : INapixCryptoService
         }
     }
 
-    public bool VerifyResponseToken(string decryptedJson, string responseToken)
+    public bool VerifyResponseToken(string decryptedJson, string responseToken, string? hmacKey = null)
     {
-        if (string.IsNullOrWhiteSpace(responseToken)) return true;
-        var expected = ComputeHmacHex(decryptedJson);
+        if (string.IsNullOrWhiteSpace(responseToken)) return false;
+        var expected = ComputeHmacHex(decryptedJson, hmacKey);
         return CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(expected.ToLowerInvariant()),
-            Encoding.UTF8.GetBytes(responseToken.ToLowerInvariant()));
+            Encoding.ASCII.GetBytes(expected),
+            Encoding.ASCII.GetBytes(responseToken.Trim().ToLowerInvariant()));
     }
 
-    public string ComputeHmacHex(string input)
+    public string ComputeHmacHex(string input, string? hmacKey = null)
     {
-        var keyBytes = Encoding.ASCII.GetBytes(_options.HmacSharedKey);
+        string effectiveKey = !string.IsNullOrWhiteSpace(hmacKey) ? hmacKey : _options.HmacSharedKey;
+        var keyBytes = Encoding.ASCII.GetBytes(effectiveKey);
         var dataBytes = Encoding.UTF8.GetBytes(input);
         return Convert.ToHexString(HMACSHA256.HashData(keyBytes, dataBytes)).ToLowerInvariant();
     }

@@ -125,7 +125,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020141562025",
@@ -157,7 +157,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020221402025",
@@ -544,6 +544,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02WP10995620",
+    "CaseType": "WP",
+    "RegNumber": "109956",
+    "RegYear": "2026",
+    "PetitionerName": "RAMESH S/O SHIVAPPA Mr.HALLIKERI REG : IA 1/2026 FOR HUBBALLI MRUTYUNJAYA DISPENSATION OF",
+    "RespondentName": "SHIVAPUTRAYYA PRODUCTION OF THE MANAGING DIRECTOR CC OF ANNEXURE - A \u0026 E 2) IA 2/2026 FOR DISPENSATION OF PRODUCTION OF TYPED COPY OF ANNEXURE - A \u0026 E (DATE)",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-17T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (T.M.NADAF) (Serial No. 69)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "69",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(S, KSRTC)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
+  },
+  {
     "CNRNumber": "KAHC020037272022",
     "CaseType": "MFA",
     "RegNumber": "101494",
@@ -637,7 +669,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020144322026",
@@ -798,6 +830,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1001792",
+    "CaseType": "MFA",
+    "RegNumber": "100179",
+    "RegYear": "2016",
+    "PetitionerName": "THE MANAGING",
+    "RespondentName": "SRI.SUNIL S/O (DATE) DIRECTOR TATAPPA KAMBLE CHANDRASHEKHAR B PATIL I C PATIL FOR VISHWANATH HEGDE FOR APPELLANT (NOC SOLE RESPONDENT OBTAINED)",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-17T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (USHARANI) (Serial No. 8)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "8",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(MV, I )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020084012023",
@@ -2688,38 +2752,6 @@
     "ListingStatus": "Past Hearing"
   },
   {
-    "CNRNumber": "KAHC02MFA1001762",
-    "CaseType": "MFA",
-    "RegNumber": "100176",
-    "RegYear": "2022",
-    "PetitionerName": "MANJUNATH S/O VEERAPPA Mr.CHANDRASHEKHAR ANGADI M HOSAMANI",
-    "RespondentName": "PRAVEEN RAMESH",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 13)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "13",
-    "JudgeName": null,
-    "Advocate": "",
-    "SubjectCategory": "(MV, I)",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020003062012",
     "CaseType": "WP",
     "RegNumber": "65555",
@@ -2750,6 +2782,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1001762",
+    "CaseType": "MFA",
+    "RegNumber": "100176",
+    "RegYear": "2022",
+    "PetitionerName": "MANJUNATH S/O VEERAPPA Mr.CHANDRASHEKHAR ANGADI M HOSAMANI",
+    "RespondentName": "PRAVEEN RAMESH",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 13)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "13",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(MV, I)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020125242012",
@@ -3325,7 +3389,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020065742025",
@@ -4893,7 +4957,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020000922016",
@@ -5181,7 +5245,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020150092024",
@@ -5917,7 +5981,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020034932025",
@@ -6080,38 +6144,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02WP11120220",
-    "CaseType": "WP",
-    "RegNumber": "111202",
-    "RegYear": "2017",
-    "PetitionerName": "THE MANAGEMENT",
-    "RespondentName": "D. UMAPRAKASH S/O REG : NON OF NEKRTC, DORAIRAJ AMENDMENT OF",
-    "NwkrtcRole": "By NWKRTC",
-    "MatchedDesignation": "Petitioner Management",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 10 (Serial No. 7)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "7",
-    "JudgeName": null,
-    "Advocate": "P N HOSAMANE",
-    "SubjectCategory": "(L, TER )",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020106132018",
     "CaseType": "MFA",
     "RegNumber": "102748",
@@ -6142,6 +6174,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02WP11120220",
+    "CaseType": "WP",
+    "RegNumber": "111202",
+    "RegYear": "2017",
+    "PetitionerName": "THE MANAGEMENT",
+    "RespondentName": "D. UMAPRAKASH S/O REG : NON OF NEKRTC, DORAIRAJ AMENDMENT OF",
+    "NwkrtcRole": "By NWKRTC",
+    "MatchedDesignation": "Petitioner Management",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 7)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "7",
+    "JudgeName": null,
+    "Advocate": "P N HOSAMANE",
+    "SubjectCategory": "(L, TER )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020007542025",
@@ -8896,38 +8960,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02MFA1000282",
-    "CaseType": "MFA",
-    "RegNumber": "100028",
-    "RegYear": "2021",
-    "PetitionerName": "BALCHANDRA S/O. Mr.",
-    "RespondentName": "IRAPPA S/O. BASALINGAPPA",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 9)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "17",
-    "CauseListItemNo": "9",
-    "JudgeName": null,
-    "Advocate": "HARISH S MAIGUR",
-    "SubjectCategory": "(MV, I)",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC030162572025",
     "CaseType": "MFA.CROB",
     "RegNumber": "200005",
@@ -8958,6 +8990,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1000282",
+    "CaseType": "MFA",
+    "RegNumber": "100028",
+    "RegYear": "2021",
+    "PetitionerName": "BALCHANDRA S/O. Mr.",
+    "RespondentName": "IRAPPA S/O. BASALINGAPPA",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 9)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "17",
+    "CauseListItemNo": "9",
+    "JudgeName": null,
+    "Advocate": "HARISH S MAIGUR",
+    "SubjectCategory": "(MV, I)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020259092025",
@@ -9120,6 +9184,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02WP10552920",
+    "CaseType": "WP",
+    "RegNumber": "105529",
+    "RegYear": "2023",
+    "PetitionerName": "NON",
+    "RespondentName": "SHRIHARSH ASHOK FURNISHING OF THE MANAGING DIRECTOR FPF,COPY, COVER, ACK, CORRECT ADDRESS TO ISSUE NOTICE TO R14 FOR 2ND TIME 2) MEMO FOR ADDL DOCUMENTS FILED B...",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (T.M.NADAF) (Serial No. 18)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "18",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(S, KSRTC)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
+  },
+  {
     "CNRNumber": "KAHC020112612025",
     "CaseType": "WP",
     "RegNumber": "104950",
@@ -9184,38 +9280,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02MFA1000232",
-    "CaseType": "MFA",
-    "RegNumber": "100023",
-    "RegYear": "2021",
-    "PetitionerName": "ASHOK SO BASAVARAJ Mr.PRASHANT S APPEAL ADMITTED ON 02/02/2021 HOSAMATH HOSMANI (DATE)",
-    "RespondentName": "BASAVARAJ S/O RUDRAYYA HOSAMATH",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 3 (Division Bench) (Serial No. 60)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "60",
-    "JudgeName": null,
-    "Advocate": "",
-    "SubjectCategory": "(MV, I)",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020201892021",
     "CaseType": "WP",
     "RegNumber": "102873",
@@ -9246,6 +9310,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1000232",
+    "CaseType": "MFA",
+    "RegNumber": "100023",
+    "RegYear": "2021",
+    "PetitionerName": "ASHOK SO BASAVARAJ Mr.PRASHANT S APPEAL ADMITTED ON 02/02/2021 HOSAMATH HOSMANI (DATE)",
+    "RespondentName": "BASAVARAJ S/O RUDRAYYA HOSAMATH",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 3 (Division Bench) (Serial No. 60)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "60",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(MV, I)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10112620",
@@ -9949,7 +10045,7 @@
     "SubjectCategory": "(L, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020116362017",
@@ -10173,7 +10269,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020057512023",
@@ -10685,7 +10781,7 @@
     "SubjectCategory": "(S, KAT )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020036912017",
@@ -10752,38 +10848,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02WP10554320",
-    "CaseType": "WP",
-    "RegNumber": "105543",
-    "RegYear": "2026",
-    "PetitionerName": "SRI. RAVI B AND",
-    "RespondentName": "THE MANAGING (STATEMENT OF ANOTHER AND OTHERS OBJECTION NOT ARCHANA A MAGADUM FILED BY THE PRASHANT HOSAMANI RESPONDENT) FOR R1 TO R3 (DATE)",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 4 (Serial No. 51)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "51",
-    "JudgeName": null,
-    "Advocate": "",
-    "SubjectCategory": "(GM, TEN )",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020216402024",
     "CaseType": "WP",
     "RegNumber": "107857",
@@ -10843,6 +10907,38 @@
     "JudgeName": null,
     "Advocate": "",
     "SubjectCategory": "(GM, RES )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
+  },
+  {
+    "CNRNumber": "KAHC02WP10554320",
+    "CaseType": "WP",
+    "RegNumber": "105543",
+    "RegYear": "2026",
+    "PetitionerName": "SRI. RAVI B AND",
+    "RespondentName": "THE MANAGING (STATEMENT OF ANOTHER AND OTHERS OBJECTION NOT ARCHANA A MAGADUM FILED BY THE PRASHANT HOSAMANI RESPONDENT) FOR R1 TO R3 (DATE)",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 4 (Serial No. 51)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "51",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(GM, TEN )",
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Past Hearing"
@@ -11549,7 +11645,7 @@
     "SubjectCategory": "(GM, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1042892",
@@ -11581,7 +11677,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020010292017",
@@ -11773,7 +11869,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020030702020",
@@ -11904,6 +12000,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02WP10915520",
+    "CaseType": "WP",
+    "RegNumber": "109155",
+    "RegYear": "2026",
+    "PetitionerName": "MRS. PERSIS",
+    "RespondentName": "THE MANAGEMENT A/W OFFICE NOTE AT SAGINALA OF VIVEKANAND SL NO. 18, 30 \u0026 ANANT P SAVADI 51(1)",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-17T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 4 (Division Bench) (Serial No. 26)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "2",
+    "CauseListItemNo": "26",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(L, ID )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
+  },
+  {
     "CNRNumber": "KAHC020142512026",
     "CaseType": "WP",
     "RegNumber": "106858",
@@ -11968,38 +12096,6 @@
     "ListingStatus": "Past Hearing"
   },
   {
-    "CNRNumber": "KAHC02WP10020320",
-    "CaseType": "WP",
-    "RegNumber": "100203",
-    "RegYear": "2026",
-    "PetitionerName": "SMT SHAILA W/O",
-    "RespondentName": "THE BANK OF REG: SUFFICIENCE SHRISHAIL MATHAPATI MAHARASHTRA AND OF SERVICE OF MRUTYUNJAY TATA OTHERS NOTICE TO BANGI IN R/O R2 \u0026 R3 SHIVAKUMAR APARAJ PRASHANT...",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 4 (Serial No. 27)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "27",
-    "JudgeName": null,
-    "Advocate": "",
-    "SubjectCategory": "(GM, DRT )",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020158232021",
     "CaseType": "MFA",
     "RegNumber": "100158",
@@ -12032,6 +12128,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02WP10020320",
+    "CaseType": "WP",
+    "RegNumber": "100203",
+    "RegYear": "2026",
+    "PetitionerName": "SMT SHAILA W/O",
+    "RespondentName": "THE BANK OF REG: SUFFICIENCE SHRISHAIL MATHAPATI MAHARASHTRA AND OF SERVICE OF MRUTYUNJAY TATA OTHERS NOTICE TO BANGI IN R/O R2 \u0026 R3 SHIVAKUMAR APARAJ PRASHANT...",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 4 (Serial No. 27)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "27",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(GM, DRT )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
+  },
+  {
     "CNRNumber": "KAHC020023082025",
     "CaseType": "WP",
     "RegNumber": "101510",
@@ -12061,7 +12189,7 @@
     "SubjectCategory": "(L, ID )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020206432024",
@@ -12637,7 +12765,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020131012021",
@@ -13568,38 +13696,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02MFA1018052",
-    "CaseType": "MFA",
-    "RegNumber": "101805",
-    "RegYear": "2021",
-    "PetitionerName": "DASTAGEERSAB S/O. Mr.",
-    "RespondentName": "SRI. SALIM S/O BABU",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 11)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "17",
-    "CauseListItemNo": "11",
-    "JudgeName": null,
-    "Advocate": "HARISH S MAIGUR",
-    "SubjectCategory": "(MV, I)",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020113062019",
     "CaseType": "MFA",
     "RegNumber": "103236",
@@ -13632,6 +13728,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02MFA1018052",
+    "CaseType": "MFA",
+    "RegNumber": "101805",
+    "RegYear": "2021",
+    "PetitionerName": "DASTAGEERSAB S/O. Mr.",
+    "RespondentName": "SRI. SALIM S/O BABU",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 11)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "17",
+    "CauseListItemNo": "11",
+    "JudgeName": null,
+    "Advocate": "HARISH S MAIGUR",
+    "SubjectCategory": "(MV, I)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
+  },
+  {
     "CNRNumber": "KAHC020176902021",
     "CaseType": "MFA",
     "RegNumber": "100635",
@@ -13662,6 +13790,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02WP10916620",
+    "CaseType": "WP",
+    "RegNumber": "109166",
+    "RegYear": "2026",
+    "PetitionerName": "THE MANAGEMENT OF",
+    "RespondentName": "SHRI. NWKRTC HUBBALLI DYAVANAGOUDA AND DHARWAD ANOTHER KHANNUR MADAN.",
+    "NwkrtcRole": "By NWKRTC",
+    "MatchedDesignation": "Petitioner Management",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-17T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 4 (Division Bench) (Serial No. 27)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "2",
+    "CauseListItemNo": "27",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(L, KSRTC )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020127512019",
@@ -14378,9 +14538,9 @@
     "MatchedDesignation": "Respondent Corporation",
     "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 10 (Serial No. 43)",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 42)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -14391,13 +14551,13 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "43",
+    "CauseListItemNo": "42",
     "JudgeName": null,
     "Advocate": "RAVI HEGDE",
     "SubjectCategory": "(L, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1023222",
@@ -14429,7 +14589,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10950020",
@@ -14557,7 +14717,7 @@
     "SubjectCategory": "(L, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020021852026",
@@ -14877,7 +15037,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020216962021",
@@ -16445,7 +16605,7 @@
     "SubjectCategory": "(L, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020043562018",
@@ -17216,38 +17376,6 @@
     "ListingStatus": "Date Pending"
   },
   {
-    "CNRNumber": "KAHC02MFA1000672",
-    "CaseType": "MFA",
-    "RegNumber": "100067",
-    "RegYear": "2024",
-    "PetitionerName": "SMT VIDYA W/O JOTIBA Mr.",
-    "RespondentName": "SHRI T SHAKARAPPA S/O",
-    "NwkrtcRole": "Against NWKRTC",
-    "MatchedDesignation": "Respondent Corporation",
-    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
-    "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-26T00:00:00",
-    "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 76)",
-    "IsLocalMatch": false,
-    "LocalCaseId": null,
-    "LocalAppealId": null,
-    "LocalModule": null,
-    "IsListedToday": true,
-    "IsTrackedInMyCases": false,
-    "TrackedId": null,
-    "AssignedWorker": null,
-    "CauseListType": null,
-    "CauseListNo": "2",
-    "CauseListItemNo": "76",
-    "JudgeName": null,
-    "Advocate": "AINAPUR",
-    "SubjectCategory": "(MV, I)",
-    "RoznamaText": null,
-    "HasRoznama": false,
-    "ListingStatus": "Listed Today"
-  },
-  {
     "CNRNumber": "KAHC020106022024",
     "CaseType": "MFA",
     "RegNumber": "103045",
@@ -17278,6 +17406,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1000672",
+    "CaseType": "MFA",
+    "RegNumber": "100067",
+    "RegYear": "2024",
+    "PetitionerName": "SMT VIDYA W/O JOTIBA Mr.",
+    "RespondentName": "SHRI T SHAKARAPPA S/O",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-11-26T00:00:00",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (LOK ADALATH) (Serial No. 76)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "2",
+    "CauseListItemNo": "76",
+    "JudgeName": null,
+    "Advocate": "AINAPUR",
+    "SubjectCategory": "(MV, I)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020036102024",
@@ -18429,7 +18589,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020025402026",
@@ -18877,7 +19037,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020050012018",
@@ -18941,7 +19101,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1002862",
@@ -19082,9 +19242,9 @@
     "MatchedDesignation": "Divisional Controller",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-17T00:00:00+05:30",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (JUDGE) (Serial No. 24)",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 26)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -19095,7 +19255,7 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "24",
+    "CauseListItemNo": "26",
     "JudgeName": null,
     "Advocate": "PRASHANT S HOSMANI",
     "SubjectCategory": "(L, KSRTC )",
@@ -19198,6 +19358,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Past Hearing"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1009652",
+    "CaseType": "MFA",
+    "RegNumber": "100965",
+    "RegYear": "2025",
+    "PetitionerName": "PAKKIRAMMA W/O",
+    "RespondentName": "THE MANAGING (DATE) LATE MAHAMADSAB DIRECTOR, BARADWAD AND OTHERS",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "FINAL HEARING",
+    "CourtHall": "Court Hall (USHARANI) (Serial No. 14)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "14",
+    "JudgeName": null,
+    "Advocate": "HARISH S MAIGUR",
+    "SubjectCategory": "(MV, D )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC020111782020",
@@ -19486,6 +19678,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1062422",
+    "CaseType": "MFA",
+    "RegNumber": "106242",
+    "RegYear": "2024",
+    "PetitionerName": "SMT SOURABHI",
+    "RespondentName": "THE MANAGING REG : IA-1/2024 W/O ABHINANDAN KOTH DIRECTOR AND OTHERS FOR CD OF 36 SANTOSH S DAYS HATTIKATAGI I C PATIL FOR R1 \u0026 IN FILING THE R2 APPEAL R3 \u0026 R4...",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 9 (Serial No. 7)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "7",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(MV, I )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC02MFA1046572",
@@ -19965,7 +20189,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020088242023",
@@ -20125,7 +20349,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020114102025",
@@ -21034,9 +21258,9 @@
     "MatchedDesignation": "Managing Director",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-18T00:00:00",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "Court Hall (M.NAGAPRASANNA, HEMA KULKARNI) (Serial No. 44)",
+    "CourtHall": "Court Hall (M.NAGAPRASANNA, HEMA KULKARNI) (Serial No. 3)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -21047,7 +21271,7 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "44",
+    "CauseListItemNo": "3",
     "JudgeName": null,
     "Advocate": "PRASHANT S HOSMANI",
     "SubjectCategory": "(S, KSRTC)",
@@ -21693,7 +21917,7 @@
     "SubjectCategory": "(L, ID )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020143422021",
@@ -23453,7 +23677,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02CCC1003732",
@@ -24637,7 +24861,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020050192019",
@@ -25373,7 +25597,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020059482025",
@@ -25437,7 +25661,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020023302020",
@@ -25476,15 +25700,15 @@
     "CaseType": "WP",
     "RegNumber": "105042",
     "RegYear": "2023",
-    "PetitionerName": "",
+    "PetitionerName": "HASEENA BAGAM R Mr.C R HIREMATH BETAGERI",
     "RespondentName": "THE DIVISIONAL CONTROLLER",
     "NwkrtcRole": "Against NWKRTC",
     "MatchedDesignation": "Divisional Controller",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": null,
-    "CaseStage": "FURNISHING OF FPF, C/A, ETC TO ISSUED NOTICE FOR 2ND TIME",
-    "CourtHall": "Court Hall (Registrar) (Dharwad)",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (T.M.NADAF) (Serial No. 19)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -25494,14 +25718,14 @@
     "TrackedId": null,
     "AssignedWorker": null,
     "CauseListType": null,
-    "CauseListNo": null,
-    "CauseListItemNo": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "19",
     "JudgeName": null,
     "Advocate": null,
-    "SubjectCategory": null,
+    "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Date Pending"
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC020118412024",
@@ -26084,15 +26308,15 @@
     "CaseType": "WA",
     "RegNumber": "100502",
     "RegYear": "2026",
-    "PetitionerName": "RADHA VINAYAK",
+    "PetitionerName": "RADHA VINAYAK KULKARNI Mr.ANANT P SAVADI (DATE)",
     "RespondentName": "THE MANAGEMENT (DATE) KULKARNI OF V.S PILLAY AND ANANT P SAVADI",
     "NwkrtcRole": "Against NWKRTC",
     "MatchedDesignation": "Respondent Corporation",
     "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-17T00:00:00+05:30",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "In Chambers (Addl. Registrar Judicial) (Serial No. 97)",
+    "CourtHall": "Court Hall (Addl. Registrar Judicial) (Serial No. 70)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -26103,10 +26327,10 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "97",
+    "CauseListItemNo": "70",
     "JudgeName": null,
     "Advocate": "",
-    "SubjectCategory": "(L, PG )",
+    "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Past Hearing"
@@ -26174,6 +26398,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Past Hearing"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1040402",
+    "CaseType": "MFA",
+    "RegNumber": "104040",
+    "RegYear": "2023",
+    "PetitionerName": "SMT. GANGAVVA",
+    "RespondentName": "AMEERKHAN (DATE) W/O ASHOK PATIL AND BABULAL GADDEKAR AND OTHERS ANOTHER GEETHA K M @ PAWAR AND P B B D NARASAGOUDA FOR PAWAR R1 NANDINI B SOMAPUR FOR R2",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (USHARANI) (Serial No. 12)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "12",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(MV, D )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC020117582016",
@@ -26813,7 +27069,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020124552017",
@@ -28349,7 +28605,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020020282020",
@@ -28414,6 +28670,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02WP10516820",
+    "CaseType": "WP",
+    "RegNumber": "105168",
+    "RegYear": "2023",
+    "PetitionerName": "SHRI KEMPANNA S/O Mr.A S PATIL BALAPPA AMMANAGI",
+    "RespondentName": "THE MANAGING DIRECTOR 3/10",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (T.M.NADAF) (Serial No. 20)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "20",
+    "JudgeName": null,
+    "Advocate": "",
+    "SubjectCategory": "(S, KSRTC)",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC020027992023",
@@ -29085,7 +29373,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020250912025",
@@ -29181,7 +29469,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020112292026",
@@ -29789,7 +30077,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020180412026",
@@ -30141,7 +30429,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02RSA1001412",
@@ -30173,7 +30461,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1035842",
@@ -30205,7 +30493,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020090912026",
@@ -30276,15 +30564,15 @@
     "CaseType": "WP",
     "RegNumber": "103942",
     "RegYear": "2026",
-    "PetitionerName": "",
+    "PetitionerName": "IMAMSAAHEB DONGARI",
     "RespondentName": "THE DIVISIONAL CONTROLLER",
     "NwkrtcRole": "Against NWKRTC",
     "MatchedDesignation": "Divisional Controller",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
     "NextHearingDate": "2026-12-17T00:00:00",
-    "CaseStage": "NON-COMPLIANCE OF OFFICE-OBJNS FOR 1ST TIME",
-    "CourtHall": "Court Hall (Registrar) (Dharwad)",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (Addl. Registrar Judicial) (Serial No. 91)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -30294,14 +30582,14 @@
     "TrackedId": null,
     "AssignedWorker": null,
     "CauseListType": null,
-    "CauseListNo": null,
-    "CauseListItemNo": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "91",
     "JudgeName": null,
     "Advocate": null,
-    "SubjectCategory": null,
+    "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Future Hearing"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020077142024",
@@ -31242,9 +31530,9 @@
     "MatchedDesignation": "Petitioner Management",
     "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-20T00:00:00+05:30",
+    "NextHearingDate": "2026-11-11T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 10 (Serial No. 65.1)",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 43.1)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -31255,7 +31543,7 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "65.1",
+    "CauseListItemNo": "43.1",
     "JudgeName": null,
     "Advocate": "PRASHANT S HOSMANI",
     "SubjectCategory": "(L, KSRTC )",
@@ -31357,7 +31645,7 @@
     "SubjectCategory": "(MV, )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020148362017",
@@ -32029,7 +32317,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020054312016",
@@ -33917,7 +34205,7 @@
     "SubjectCategory": "(L, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020100982024",
@@ -33981,7 +34269,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1037212",
@@ -34237,7 +34525,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10562320",
@@ -35037,7 +35325,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1018982",
@@ -35261,7 +35549,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020091732022",
@@ -35357,7 +35645,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020235202021",
@@ -36042,9 +36330,9 @@
     "MatchedDesignation": "Divisional Controller",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-17T00:00:00+05:30",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 10 (Serial No. 24.1)",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 26.1)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -36055,7 +36343,7 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "24.1",
+    "CauseListItemNo": "26.1",
     "JudgeName": null,
     "Advocate": null,
     "SubjectCategory": "(L, KSRTC )",
@@ -37501,7 +37789,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020106712026",
@@ -37565,7 +37853,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020010312018",
@@ -37629,7 +37917,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020141092022",
@@ -39261,7 +39549,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020061912025",
@@ -40221,7 +40509,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1003582",
@@ -40253,7 +40541,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1017222",
@@ -40285,7 +40573,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020034912025",
@@ -40413,7 +40701,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020194812023",
@@ -40797,7 +41085,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020173712026",
@@ -41661,7 +41949,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020006192025",
@@ -42461,7 +42749,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020106522017",
@@ -42589,7 +42877,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020146762023",
@@ -43517,7 +43805,7 @@
     "SubjectCategory": "(MV, )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020121362024",
@@ -43837,7 +44125,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020120742016",
@@ -43901,7 +44189,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020112292022",
@@ -44765,7 +45053,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020077542023",
@@ -45853,7 +46141,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020239562021",
@@ -47101,7 +47389,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020002412024",
@@ -47645,7 +47933,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020087282025",
@@ -47869,7 +48157,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1018112",
@@ -48189,7 +48477,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1004882",
@@ -50540,7 +50828,7 @@
     "HighCourtBench": "Dharwad Bench",
     "NextHearingDate": "2026-11-11T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "Court Hall ((ADDL. REGISTRAR JUDICIAL)) (Serial No. 23)",
+    "CourtHall": "Court Hall (Addl. Registrar Judicial) (Serial No. 23)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -50941,7 +51229,7 @@
     "SubjectCategory": "(GM, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020010132015",
@@ -51165,7 +51453,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020052052024",
@@ -51613,7 +51901,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020055192025",
@@ -52829,7 +53117,7 @@
     "SubjectCategory": "(GM, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020068452025",
@@ -53565,7 +53853,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10245320",
@@ -55037,7 +55325,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1018862",
@@ -55069,7 +55357,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020076052024",
@@ -55261,7 +55549,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020073582026",
@@ -55357,7 +55645,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020018432018",
@@ -55613,7 +55901,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020028152016",
@@ -55709,7 +55997,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020217552025",
@@ -55965,7 +56253,7 @@
     "SubjectCategory": "(L, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020135802026",
@@ -57085,7 +57373,7 @@
     "SubjectCategory": "(ECA , )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020099042019",
@@ -57949,7 +58237,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020024992023",
@@ -58237,7 +58525,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020192702023",
@@ -58493,7 +58781,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020194832025",
@@ -59434,9 +59722,9 @@
     "MatchedDesignation": "Managing Director",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-20T00:00:00+05:30",
+    "NextHearingDate": "2026-12-17T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "In Chambers (Addl. Registrar Judicial) (Serial No. 177)",
+    "CourtHall": "COURT HALL NO : 4 (Division Bench) (Serial No. 14)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -59446,8 +59734,8 @@
     "TrackedId": null,
     "AssignedWorker": null,
     "CauseListType": null,
-    "CauseListNo": "1",
-    "CauseListItemNo": "177",
+    "CauseListNo": "2",
+    "CauseListItemNo": "14",
     "JudgeName": null,
     "Advocate": null,
     "SubjectCategory": "(L, KSRTC )",
@@ -59805,7 +60093,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020059982022",
@@ -60893,7 +61181,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020024452024",
@@ -61501,7 +61789,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020091732018",
@@ -62845,7 +63133,7 @@
     "SubjectCategory": "(L, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020217972021",
@@ -63805,7 +64093,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020122612017",
@@ -64541,7 +64829,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02CRL.A10023",
@@ -64701,7 +64989,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020084082022",
@@ -64829,7 +65117,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020080752023",
@@ -65597,7 +65885,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020232822025",
@@ -66621,7 +66909,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1020052",
@@ -66653,7 +66941,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020081072015",
@@ -66717,7 +67005,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020144292018",
@@ -66845,7 +67133,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1020062",
@@ -66877,7 +67165,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020188192022",
@@ -67069,7 +67357,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020088642023",
@@ -67197,7 +67485,7 @@
     "SubjectCategory": "(S, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10378920",
@@ -67293,7 +67581,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020035482016",
@@ -67421,7 +67709,7 @@
     "SubjectCategory": "(L, PG )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020043882018",
@@ -68925,7 +69213,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020267872010",
@@ -68938,9 +69226,9 @@
     "MatchedDesignation": "Divisional Controller",
     "EstablishmentName": "Bench at Dharwad",
     "HighCourtBench": "Dharwad Bench",
-    "NextHearingDate": "2026-11-20T00:00:00+05:30",
+    "NextHearingDate": "2026-11-11T00:00:00",
     "CaseStage": "HEARING",
-    "CourtHall": "COURT HALL NO : 10 (Serial No. 65)",
+    "CourtHall": "COURT HALL NO : 10 (Serial No. 43)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -68951,7 +69239,7 @@
     "AssignedWorker": null,
     "CauseListType": null,
     "CauseListNo": "1",
-    "CauseListItemNo": "65",
+    "CauseListItemNo": "43",
     "JudgeName": null,
     "Advocate": "PRASHANT S HOSMANI",
     "SubjectCategory": "(L, KSRTC )",
@@ -68990,6 +69278,38 @@
     "RoznamaText": null,
     "HasRoznama": false,
     "ListingStatus": "Date Pending"
+  },
+  {
+    "CNRNumber": "KAHC02MFA1017432",
+    "CaseType": "MFA",
+    "RegNumber": "101743",
+    "RegYear": "2022",
+    "PetitionerName": "THE MANAGING",
+    "RespondentName": "VASANT S/O A/W MEMO A/W DIRECTOR B.M.T.C AND ANANDRAO NAIK ACKNOWLEDGEMENT ANOTHER FOR HAVING",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 9 (Serial No. 13)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "13",
+    "JudgeName": null,
+    "Advocate": "S C BHUTI",
+    "SubjectCategory": "(MV, I )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
   },
   {
     "CNRNumber": "KAHC020118632019",
@@ -69981,7 +70301,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020137592023",
@@ -70397,7 +70717,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020041962015",
@@ -70717,7 +71037,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020014232026",
@@ -70877,7 +71197,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02WP10128920",
@@ -71357,7 +71677,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02RSA1000622",
@@ -71389,7 +71709,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020121242015",
@@ -71997,7 +72317,7 @@
     "SubjectCategory": "(MV, D )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020164552026",
@@ -72797,7 +73117,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02RSA1006582",
@@ -72829,7 +73149,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020018072023",
@@ -72893,7 +73213,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020018062023",
@@ -73149,7 +73469,7 @@
     "SubjectCategory": "(L, RES )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020086202020",
@@ -73277,7 +73597,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020150192021",
@@ -75453,7 +75773,7 @@
     "SubjectCategory": "(CCC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC010808862025",
@@ -75549,7 +75869,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020004682024",
@@ -76445,7 +76765,7 @@
     "SubjectCategory": "(S, KSRTC )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020078032023",
@@ -76768,6 +77088,38 @@
     "ListingStatus": "Date Pending"
   },
   {
+    "CNRNumber": "KAHC02MFA1043732",
+    "CaseType": "MFA",
+    "RegNumber": "104373",
+    "RegYear": "2019",
+    "PetitionerName": "SHAKUNTALA W/O",
+    "RespondentName": "PARASHURAM M/O (APPEAL ADMITTED HANAMAPPA @ HANAMAVVA CHALAVADI ON 19/07/2022) HANAMANTAPPA AND AND ANOTHER (DATE) OTHERS SIDDAPPA SAJJAN",
+    "NwkrtcRole": "Against NWKRTC",
+    "MatchedDesignation": "Respondent Corporation",
+    "EstablishmentName": "High Court of Karnataka, Dharwad Bench",
+    "HighCourtBench": "Dharwad Bench",
+    "NextHearingDate": "2026-12-18T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "Court Hall (USHARANI) (Serial No. 28)",
+    "IsLocalMatch": false,
+    "LocalCaseId": null,
+    "LocalAppealId": null,
+    "LocalModule": null,
+    "IsListedToday": true,
+    "IsTrackedInMyCases": false,
+    "TrackedId": null,
+    "AssignedWorker": null,
+    "CauseListType": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "28",
+    "JudgeName": null,
+    "Advocate": "SHIVAKUMAR S\r\nBADAWADAGI",
+    "SubjectCategory": "(MV, D )",
+    "RoznamaText": null,
+    "HasRoznama": false,
+    "ListingStatus": "Listed Today"
+  },
+  {
     "CNRNumber": "KAHC020116022022",
     "CaseType": "MFA",
     "RegNumber": "103454",
@@ -77021,7 +77373,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC02MFA1004402",
@@ -77053,7 +77405,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020004072019",
@@ -77181,7 +77533,7 @@
     "SubjectCategory": "(MV, I )",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020058802012",
@@ -77757,7 +78109,7 @@
     "SubjectCategory": "(S, KSRTC)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020081332026",
@@ -79645,7 +79997,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020083752025",
@@ -79813,14 +80165,14 @@
     "RegNumber": "7589",
     "RegYear": "2024",
     "PetitionerName": "NORTH WEST ROAD TRANSPORT CORPORATION (NWKRTC)",
-    "RespondentName": "LAKSHMAMMA",
+    "RespondentName": "LAKSHMAMMA REG: IA 2/25 FOR TRANSPORT CORPORATION AND OTHERS IMPLEADING (NWKRTC) PRASHANTH M 2) NON FILING OF ACK DABALI FAKKIRAPPA FOR R1 TO R3 FOR HAVING DEPO...",
     "NwkrtcRole": "With NWKRTC",
     "MatchedDesignation": "NWKRTC Central",
     "EstablishmentName": "Principal Bench at Bengaluru",
     "HighCourtBench": "Principal Bench (Bengaluru)",
-    "NextHearingDate": null,
-    "CaseStage": null,
-    "CourtHall": null,
+    "NextHearingDate": "2026-12-17T00:00:00+05:30",
+    "CaseStage": "HEARING",
+    "CourtHall": "COURT HALL NO : 34 (Serial No. 6)",
     "IsLocalMatch": false,
     "LocalCaseId": null,
     "LocalAppealId": null,
@@ -79830,14 +80182,14 @@
     "TrackedId": null,
     "AssignedWorker": null,
     "CauseListType": null,
-    "CauseListNo": null,
-    "CauseListItemNo": null,
+    "CauseListNo": "1",
+    "CauseListItemNo": "6",
     "JudgeName": null,
     "Advocate": null,
-    "SubjectCategory": null,
+    "SubjectCategory": "(MV, D)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Date Pending"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020208182011",
@@ -80381,7 +80733,7 @@
     "SubjectCategory": "(MV, I)",
     "RoznamaText": null,
     "HasRoznama": false,
-    "ListingStatus": "Listed Today"
+    "ListingStatus": "Past Hearing"
   },
   {
     "CNRNumber": "KAHC020150402024",

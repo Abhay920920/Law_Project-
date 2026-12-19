@@ -150,6 +150,22 @@ namespace MVCCaseManagement.Controllers
             {
                 ModelState.AddModelError("CaseID", "Please click 'Link Application' to confirm linking this EP with the Arising Application.");
             }
+            else if (!User.IsCentralOffice())
+            {
+                var linkedCase = _caseRepo.GetCaseById(model.CaseID);
+                if (linkedCase == null)
+                {
+                    ModelState.AddModelError("CaseID", "Linked Labour case not found.");
+                }
+                else if (!User.CanAccessDivision(linkedCase.DivisionID))
+                {
+                    return Forbid();
+                }
+                else
+                {
+                    model.DivisionID = linkedCase.DivisionID;
+                }
+            }
 
             if (ModelState.IsValid)
             {
@@ -229,6 +245,18 @@ namespace MVCCaseManagement.Controllers
             // Invariant: DivisionID cannot be altered via submitted model payload
             model.DivisionID = existing.DivisionID;
 
+            // Preserve any scalar/payment fields omitted from partial form posts
+            if (!Request.Form.ContainsKey("CaseID") || model.CaseID <= 0) model.CaseID = existing.CaseID;
+            if (!Request.Form.ContainsKey("AsPerECourts")) model.AsPerECourts = existing.AsPerECourts;
+            if (!Request.Form.ContainsKey("CNRNumber") && string.IsNullOrEmpty(model.CNRNumber)) model.CNRNumber = existing.CNRNumber;
+            if (!Request.Form.ContainsKey("EstCode") && string.IsNullOrEmpty(model.EstCode)) model.EstCode = existing.EstCode;
+            if (!Request.Form.ContainsKey("CaseTypeCode") && string.IsNullOrEmpty(model.CaseTypeCode)) model.CaseTypeCode = existing.CaseTypeCode;
+            if (!Request.Form.ContainsKey("Remarks")) model.Remarks = existing.Remarks;
+            if (!Request.Form.ContainsKey("IsSentToAccounts")) model.IsSentToAccounts = existing.IsSentToAccounts;
+            if (!Request.Form.ContainsKey("DateSentToAccounts")) model.DateSentToAccounts = existing.DateSentToAccounts;
+            if (!Request.Form.ContainsKey("AwardAmount") && !Request.Form.Keys.Any(k => k.StartsWith("Payments[", StringComparison.OrdinalIgnoreCase)))
+                model.Payments = null!;
+
             // Auto-link to parent Labour Case if CaseID is not yet set
             if (model.CaseID <= 0 && !string.IsNullOrWhiteSpace(model.ArisingFromCaseNo) && model.ArisingFromCaseYear.HasValue)
             {
@@ -290,7 +318,8 @@ namespace MVCCaseManagement.Controllers
         {
             if (string.IsNullOrEmpty(caseNo) || caseYear == 0) return Json(new { count = 0, cases = new object[0] });
             
-            var matches = _caseRepo.GetCasesByNumber(caseNo, caseYear);
+            var matches = _caseRepo.GetCasesByNumber(caseNo, caseYear)
+                .Where(c => User.IsCentralOffice() || User.CanAccessDivision(c.DivisionID));
             var list = matches.Select(c => new {
                 caseId = c.CaseID,
                 caseNo = c.CaseNumber,
@@ -309,7 +338,7 @@ namespace MVCCaseManagement.Controllers
 
             try
             {
-                var arisingList = _arisingRepo.GetAll(0, 1, 50, caseNo);
+                var arisingList = _arisingRepo.GetAll(User.IsCentralOffice() ? 0 : User.GetDivisionId(), 1, 50, caseNo);
                 foreach (var a in arisingList)
                 {
                     if ((a.CaseNumber ?? "").Trim().Equals(caseNo.Trim(), StringComparison.OrdinalIgnoreCase) && a.CaseYear == caseYear)
@@ -349,6 +378,7 @@ namespace MVCCaseManagement.Controllers
                 var singleCase = _caseRepo.GetCaseById(caseId.Value);
                 if (singleCase != null)
                 {
+                    if (!User.CanAccessDivision(singleCase.DivisionID)) return Forbid();
                     return Json(new {
                         count = 1,
                         cases = new[] {
@@ -393,7 +423,8 @@ namespace MVCCaseManagement.Controllers
 
             if (string.IsNullOrEmpty(caseNo) || caseYear == 0) return Json(new { count = 0, cases = new object[0] });
             
-            var matches = _caseRepo.GetCasesByNumber(caseNo, caseYear);
+            var matches = _caseRepo.GetCasesByNumber(caseNo, caseYear)
+                .Where(c => User.IsCentralOffice() || User.CanAccessDivision(c.DivisionID));
             var list = matches.Select(c => new {
                 caseId = c.CaseID,
                 caseNo = c.CaseNumber,
@@ -409,7 +440,7 @@ namespace MVCCaseManagement.Controllers
 
             try
             {
-                var arisingList = _arisingRepo.GetAll(0, 1, 50, caseNo);
+                var arisingList = _arisingRepo.GetAll(User.IsCentralOffice() ? 0 : User.GetDivisionId(), 1, 50, caseNo);
                 foreach (var a in arisingList)
                 {
                     if ((a.CaseNumber ?? "").Trim().Equals(caseNo.Trim(), StringComparison.OrdinalIgnoreCase) && a.CaseYear == caseYear)

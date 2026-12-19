@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MVCCaseManagement.Models.AI;
 using MVCCaseManagement.Services.AI;
+using MVCCaseManagement.Utils;
 
 namespace MVCCaseManagement.Controllers
 {
@@ -62,10 +63,9 @@ namespace MVCCaseManagement.Controllers
 
         private int GetCurrentDivisionId()
         {
-            var claim = User.FindFirst("DivisionID");
-            if (claim != null && int.TryParse(claim.Value, out int id))
-                return id;
-            return 5; // Default Central Office
+            int divId = User.GetDivisionId();
+            if (divId >= 0) return divId;
+            return User.IsCentralOffice() ? 5 : -1;
         }
 
         private string GetCurrentUserRole()
@@ -236,7 +236,7 @@ namespace MVCCaseManagement.Controllers
                 return NotFound(new { message = "Case record not found in system." });
 
             int userDivisionId = GetCurrentDivisionId();
-            if (userDivisionId != 5 && dossier.DivisionId.HasValue && dossier.DivisionId.Value != userDivisionId)
+            if (!User.IsCentralOffice() && dossier.DivisionId.HasValue && !User.CanAccessDivision(dossier.DivisionId.Value))
             {
                 _logger.LogWarning("Security Block: User with division {UserDiv} attempted to access dossier for case {CaseType} #{CaseId} in division {CaseDiv}",
                     userDivisionId, caseType, caseId, dossier.DivisionId);

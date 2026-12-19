@@ -1,4 +1,4 @@
-﻿@using MVCCaseManagement.Common
+@using MVCCaseManagement.Common
 @{
     ViewData["Title"] = "Dashboard";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -179,7 +179,7 @@
     </style>
 }
 
-@if (User.FindFirst("DivisionID")?.Value != "5" && !User.IsInRole("Admin"))
+@if (ViewBag.IsCentralOffice != true)
 {
     @if (ViewBag.IncomingTransfers != null)
     {
@@ -193,20 +193,8 @@
                     <div>
                         <h6 class="alert-heading fw-bold mb-1 text-dark">New Case Transferred</h6>
                         <p class="mb-0 text-secondary small">
-                            Case <strong>@transfer.CaseNumber</strong> has been transferred to your division from 
-                            <strong>
-                                @{
-                                    // Simple manual mapping if strictly needed, or just say 'Another Division' if Model is empty.
-                                    // Ideally we fetch the name or rely on the Controller to populate it.
-                                    // Since we don't have the Name populated in the model properly (only ID in the quick fetch),
-                                    // we can display ID or just "Another Division".
-                                    // Wait, I updated query to fetch FromDivisionName but didn't map it to a property in Model easily available?
-                                    // I can use a Dictionary or dynamic if I really wanted, but let's stick to "Another Division" or "Details".
-                                    // Actually, let's just show Case Number.
-                                    // "from Division ID: @transfer.TransferredFromDivisionID"
-                                }
-                                Division ID @transfer.TransferredFromDivisionID
-                            </strong>.
+                            Case <strong>@transfer.CaseNumber</strong> has been transferred to your division from
+                            <strong>Division ID @transfer.TransferredFromDivisionID</strong>.
                         </p>
                     </div>
                     <div class="ms-auto d-flex gap-2">
@@ -245,7 +233,7 @@
                                 }
                             </div>
                             <div class="d-flex justify-content-center gap-4 align-items-baseline mb-1 z-3">
-                                <a href="/Case/Index?status=Pending" class="text-white text-decoration-none text-center stat-sub-item" title="Pending Corporation Cases">
+                                <a href="/Case/Index?status=PendingCorp" class="text-white text-decoration-none text-center stat-sub-item" title="Pending Corporation Cases">
                                     <div class="value" style="font-size: 1.5rem; line-height: 1;">@(ViewBag.PendingCorpCases ?? ViewBag.PendingCases)</div>
                                     <div style="font-size: 0.55rem; font-weight: 800; opacity: 0.9; text-transform: uppercase; margin-top: 2px;">Corp</div>
                                 </a>
@@ -284,7 +272,7 @@
                                 <div class="bg-circle"></div>
                                 <div class="label">Sent to CO</div>
                                 <div class="value">@ViewBag.SentToCOCount</div>
-                                <i class="bi bi-paperplane-fill icon-btm"></i>
+                                <i class="bi bi-send-fill icon-btm"></i>
                             </div>
                         </a>
                     </div>
@@ -320,7 +308,7 @@
 
 }
 
-@if (User.FindFirst("DivisionID")?.Value == "5" || User.IsInRole("Admin"))
+@if (ViewBag.IsCentralOffice == true)
 {
     <!-- Visual Stats (Modernized Square Cards - Admin) -->
     <div class="row g-4 mb-4">
@@ -571,14 +559,13 @@
 }
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         $(document).ready(function() {
             // Live Clock
             setInterval(() => {
                 const now = new Date();
                 $('#liveClock').text(now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0'));
-            }, 1000);
+            }, 30000);
 
             // Dynamic Greeting
             function updateGreeting() {
@@ -587,13 +574,18 @@
                 if (hour >= 12 && hour < 17) greeting = "Good Afternoon";
                 else if (hour >= 17) greeting = "Good Evening";
                 
-                const name = "@displayName";
-                $('#greetingText').html(`${greeting}, ${name}! <span class="ms-1">👋</span>`);
+                const name = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(displayName));
+                $('#greetingText').text(`${greeting}, ${name}!`).append(' <span class="ms-1">👋</span>');
             }
             updateGreeting();
 
-            // Charts have been replaced by premium gradient cards
-
+            function toLocalIsoDate(d) {
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            function parseLocalIsoDate(str) {
+                const p = str.split('-');
+                return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            }
 
             function filterHearings() {
                 const fromDate = $('#hearingDateFrom').val();
@@ -603,15 +595,15 @@
 
                 $('#recentCasesContainer').css('opacity', '0.5').css('transform', 'scale(0.99)');
                 
-                const today = new Date().toISOString().split('T')[0];
+                const today = toLocalIsoDate(new Date());
                 if (fromDate === today && toDate === today) {
                     $('#dateDisplayIndicator').text('TODAY').removeClass('bg-secondary').addClass('bg-primary');
                 } else if (fromDate === toDate) {
-                    const d = new Date(fromDate);
+                    const d = parseLocalIsoDate(fromDate);
                     $('#dateDisplayIndicator').text(d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })).removeClass('bg-primary').addClass('bg-secondary');
                 } else {
-                    const dFrom = new Date(fromDate);
-                    const dTo = new Date(toDate);
+                    const dFrom = parseLocalIsoDate(fromDate);
+                    const dTo = parseLocalIsoDate(toDate);
                     const formatted = dFrom.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' - ' + dTo.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                     $('#dateDisplayIndicator').text(formatted).removeClass('bg-primary').addClass('bg-secondary');
                 }
@@ -634,8 +626,13 @@
 
     function dismissTransfer(caseId, btnElement) {
         var alertEl = $(btnElement).closest('.alert');
+        var token = $('input[name="__RequestVerificationToken"]').val();
         alertEl.fadeOut(200, function() { $(this).remove(); });
-        $.post('/Case/DismissTransferNotification', { caseId: caseId });
+        $.ajax({
+            url: '/Case/DismissTransferNotification',
+            type: 'POST',
+            data: { caseId: caseId, __RequestVerificationToken: token }
+        });
     }
     </script>
 }

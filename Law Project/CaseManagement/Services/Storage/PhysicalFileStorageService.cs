@@ -76,10 +76,7 @@ namespace MVCCaseManagement.Services.Storage
             // 4. Sanitize subfolder to prevent path traversal
             string cleanSubFolder = SanitizeSubFolder(subFolder);
 
-            // 5. Clean up old file if replacing
-            DeleteOldFileIfPresent(existingFilePath);
-
-            // 6. Ensure destination directory exists in persistent primary vault (law.itnwkrtc.in/uploads_vault outside publish)
+            // 5. Ensure destination directory exists in persistent primary vault (law.itnwkrtc.in/uploads_vault outside publish)
             string primaryTargetDir = Path.Combine(_primaryVaultPath, cleanSubFolder);
             if (!Directory.Exists(primaryTargetDir))
             {
@@ -119,6 +116,9 @@ namespace MVCCaseManagement.Services.Storage
 
             // 9. Also synchronize to local WebRoot uploads if running in development mode for convenience
             TryMirrorToWebRoot(physicalDestination, cleanSubFolder, uniqueFileName);
+
+            // 10. Clean up old file only AFTER the new upload has been durably persisted
+            DeleteOldFileIfPresent(existingFilePath);
 
             // Standard relative URL route handled by UploadsController
             return $"/uploads/{cleanSubFolder.Replace('\\', '/')}/{uniqueFileName}";
@@ -616,7 +616,19 @@ namespace MVCCaseManagement.Services.Storage
             {
                 clean = clean.Replace("..", "").Trim('\\');
             }
-            return string.IsNullOrWhiteSpace(clean) ? "general" : clean;
+            if (string.IsNullOrWhiteSpace(clean) || Path.IsPathRooted(clean))
+            {
+                return "general";
+            }
+            return clean;
+        }
+
+        private static bool IsWithinDirectory(string candidatePath, string rootDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(candidatePath) || string.IsNullOrWhiteSpace(rootDirectory)) return false;
+            string fullCandidate = Path.GetFullPath(candidatePath);
+            string fullRoot = Path.GetFullPath(rootDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return fullCandidate.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase);
         }
 
         public bool DeleteFileIfExists(string? relativePath)
@@ -624,13 +636,13 @@ namespace MVCCaseManagement.Services.Storage
             if (string.IsNullOrWhiteSpace(relativePath)) return false;
             bool deleted = false;
             string clean = CleanRelativePath(relativePath);
-            if (string.IsNullOrEmpty(clean)) return false;
+            if (string.IsNullOrEmpty(clean) || clean.Contains("..") || Path.IsPathRooted(clean)) return false;
 
             try
             {
                 // 1. Delete from primary vault (law.itnwkrtc.in)
-                string primaryTarget = Path.Combine(_primaryVaultPath, clean);
-                if (File.Exists(primaryTarget))
+                string primaryTarget = Path.GetFullPath(Path.Combine(_primaryVaultPath, clean));
+                if (IsWithinDirectory(primaryTarget, _primaryVaultPath) && File.Exists(primaryTarget))
                 {
                     File.Delete(primaryTarget);
                     _logger.LogInformation("Deleted document from primary vault: {Path}", primaryTarget);
@@ -640,8 +652,8 @@ namespace MVCCaseManagement.Services.Storage
                 // 2. Delete from secondary vault (itnwkrtc.in)
                 if (!string.IsNullOrEmpty(_secondaryVaultPath))
                 {
-                    string secTarget = Path.Combine(_secondaryVaultPath, clean);
-                    if (File.Exists(secTarget))
+                    string secTarget = Path.GetFullPath(Path.Combine(_secondaryVaultPath, clean));
+                    if (IsWithinDirectory(secTarget, _secondaryVaultPath) && File.Exists(secTarget))
                     {
                         File.Delete(secTarget);
                         _logger.LogInformation("Deleted document from secondary vault: {Path}", secTarget);
@@ -662,8 +674,9 @@ namespace MVCCaseManagement.Services.Storage
                 // 4. Delete from WebRoot mirror
                 if (!string.IsNullOrEmpty(_env.WebRootPath))
                 {
-                    string webMirror = Path.Combine(_env.WebRootPath, "uploads", clean);
-                    if (File.Exists(webMirror) && !string.Equals(webMirror, physicalOld, StringComparison.OrdinalIgnoreCase))
+                    string webUploadsRoot = Path.Combine(_env.WebRootPath, "uploads");
+                    string webMirror = Path.GetFullPath(Path.Combine(webUploadsRoot, clean));
+                    if (IsWithinDirectory(webMirror, webUploadsRoot) && File.Exists(webMirror) && !string.Equals(webMirror, physicalOld, StringComparison.OrdinalIgnoreCase))
                     {
                         File.Delete(webMirror);
                         deleted = true;

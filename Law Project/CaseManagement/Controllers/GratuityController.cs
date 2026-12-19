@@ -711,9 +711,9 @@ namespace MVCCaseManagement.Controllers
                     return RedirectToAction("CaseList");
                 }
 
-                // Merge Basic Info
+                // Merge Basic Info (lock DivisionCode for non-CO users to prevent cross-division hijack)
                 existing.CaseStatus = model.CaseStatus;
-                existing.DivisionCode = model.DivisionCode;
+                if (isCO) existing.DivisionCode = model.DivisionCode;
                 existing.PGANumber = model.PGANumber;
                 existing.CourtType = model.CourtType;
                 existing.ClaimantName = model.ClaimantName;
@@ -762,8 +762,10 @@ namespace MVCCaseManagement.Controllers
                 existing.ActualPaidAmount = model.ActualPaidAmount;
                 existing.ChequeNumber = model.ChequeNumber;
                 existing.ChequeDate = model.ChequeDate;
-                existing.Payments = model.Payments;
-                existing.EnclosedDocuments = model.EnclosedDocuments;
+                if (Request.Form.Keys.Any(k => k.StartsWith("Payments[", StringComparison.OrdinalIgnoreCase)) || model.Payments?.Any() == true)
+                    existing.Payments = model.Payments;
+                if (Request.Form.Keys.Any(k => k.StartsWith("EnclosedDocuments[", StringComparison.OrdinalIgnoreCase)) || model.EnclosedDocuments?.Any() == true)
+                    existing.EnclosedDocuments = model.EnclosedDocuments;
                 existing.IsInterestPayable = model.IsInterestPayable;
                 existing.OrderedAmount_CA = model.OrderedAmount_CA;
                 existing.LastDrawnPay = model.LastDrawnPay;
@@ -926,7 +928,7 @@ namespace MVCCaseManagement.Controllers
                 existing.ClaimantActionTaken = model.ClaimantActionTaken;
                 existing.ClaimantApprovalNo = model.ClaimantApprovalNo;
                 existing.ClaimantApprovalDate = model.ClaimantApprovalDate;
-                existing.IsViewedByCO = model.IsViewedByCO;
+                if (Request.Form.ContainsKey("IsViewedByCO")) existing.IsViewedByCO = model.IsViewedByCO;
  
                 await _gratuityRepo.UpdateCase(existing);
                 _ = _activityLogger.LogCaseUpdatedAsync("GRATUITY", existing.CaseID, existing.PGANumber, null, existing.CourtType, null, existing, $"Updated Gratuity case #{existing.PGANumber}");
@@ -1194,55 +1196,56 @@ namespace MVCCaseManagement.Controllers
             if (model.StayOrderFile1 != null) existing.StayOrderPath1 = await SaveFileAsync(model.StayOrderFile1, "appeal_docs");
             if (model.StayOrderFile2 != null) existing.StayOrderPath2 = await SaveFileAsync(model.StayOrderFile2, "appeal_docs");
 
-            // Update Action-specific fields
-            existing.IsFeasibilityReceived = model.IsFeasibilityReceived;
-            existing.FeasibilityReceiptDate = model.FeasibilityReceiptDate;
-            existing.ActionTaken = model.ActionTaken;
-            existing.ApprovalOutwardNo = model.ApprovalOutwardNo;
-            existing.ApprovalDate = model.ApprovalDate;
-            existing.AppealActionOutwardNo = model.AppealActionOutwardNo;
-            existing.AppealActionDate = model.AppealActionDate;
-            existing.InitialActionRemarks = model.InitialActionRemarks;
-            existing.FinalRemarks = model.FinalRemarks;
+            // Update Action-specific fields only when posted (preserves Tab 1 when MD or Appeal/Close view submits)
+            if (Request.Form.ContainsKey("IsFeasibilityReceived")) existing.IsFeasibilityReceived = model.IsFeasibilityReceived;
+            if (Request.Form.ContainsKey("FeasibilityReceiptDate")) existing.FeasibilityReceiptDate = model.FeasibilityReceiptDate;
+            if (Request.Form.ContainsKey("ActionTaken")) existing.ActionTaken = model.ActionTaken;
+            if (Request.Form.ContainsKey("ApprovalOutwardNo")) existing.ApprovalOutwardNo = model.ApprovalOutwardNo;
+            if (Request.Form.ContainsKey("ApprovalDate")) existing.ApprovalDate = model.ApprovalDate;
+            if (Request.Form.ContainsKey("AppealActionOutwardNo")) existing.AppealActionOutwardNo = model.AppealActionOutwardNo;
+            if (Request.Form.ContainsKey("AppealActionDate")) existing.AppealActionDate = model.AppealActionDate;
+            if (Request.Form.ContainsKey("InitialActionRemarks")) existing.InitialActionRemarks = model.InitialActionRemarks;
+            if (Request.Form.ContainsKey("FinalRemarks")) existing.FinalRemarks = model.FinalRemarks;
 
             // Update High Court Appeal (Mirrored)
-            existing.IsPendingForFiling = model.IsPendingForFiling;
-            existing.HighCourtBench = model.HighCourtBench;
-            existing.OtherHighCourtBench = model.OtherHighCourtBench;
-            existing.StayGranted = model.StayGranted;
-            existing.StayComplianceOutwardNo = model.StayComplianceOutwardNo;
-            existing.StayComplianceDate = model.StayComplianceDate;
-            existing.CorpWPNumber = model.CorpWPNumber;
-            existing.CorpWPYear = model.CorpWPYear;
-            existing.CorpWPAdvocate = model.CorpWPAdvocate;
-            existing.CorpWPEntrustmentNo = model.CorpWPEntrustmentNo;
-            existing.CorpWPEntrustmentDate = model.CorpWPEntrustmentDate;
-            existing.CorpWPStatus = model.CorpWPStatus;
-            existing.RestorationFiled = model.RestorationFiled;
-            existing.RestorationDate = model.RestorationDate;
-            existing.RestorationStatus = model.RestorationStatus;
-            existing.CorpWPOutcome = model.CorpWPOutcome;
-            existing.CorpWPActionTaken = model.CorpWPActionTaken;
-            existing.ClosureOutwardNo = model.ClosureOutwardNo;
+            if (Request.Form.ContainsKey("IsPendingForFiling")) existing.IsPendingForFiling = model.IsPendingForFiling;
+            if (Request.Form.ContainsKey("HighCourtBench")) existing.HighCourtBench = model.HighCourtBench;
+            if (Request.Form.ContainsKey("OtherHighCourtBench")) existing.OtherHighCourtBench = model.OtherHighCourtBench;
+            if (Request.Form.ContainsKey("StayGranted")) existing.StayGranted = model.StayGranted;
+            if (Request.Form.ContainsKey("StayComplianceOutwardNo")) existing.StayComplianceOutwardNo = model.StayComplianceOutwardNo;
+            if (Request.Form.ContainsKey("StayComplianceDate")) existing.StayComplianceDate = model.StayComplianceDate;
+            if (Request.Form.ContainsKey("CorpWPNumber")) existing.CorpWPNumber = model.CorpWPNumber;
+            if (Request.Form.ContainsKey("CorpWPYear")) existing.CorpWPYear = model.CorpWPYear;
+            if (Request.Form.ContainsKey("CorpWPAdvocate")) existing.CorpWPAdvocate = model.CorpWPAdvocate;
+            if (Request.Form.ContainsKey("AppealEntrustmentNo")) existing.AppealEntrustmentNo = model.AppealEntrustmentNo;
+            if (Request.Form.ContainsKey("AppealEntrustmentDate")) existing.AppealEntrustmentDate = model.AppealEntrustmentDate;
+            if (Request.Form.ContainsKey("CorpWPEntrustmentNo")) existing.CorpWPEntrustmentNo = model.CorpWPEntrustmentNo;
+            if (Request.Form.ContainsKey("CorpWPEntrustmentDate")) existing.CorpWPEntrustmentDate = model.CorpWPEntrustmentDate;
+            if (Request.Form.ContainsKey("CorpWPStatus")) existing.CorpWPStatus = model.CorpWPStatus;
+            if (Request.Form.ContainsKey("RestorationFiled")) existing.RestorationFiled = model.RestorationFiled;
+            if (Request.Form.ContainsKey("RestorationDate")) existing.RestorationDate = model.RestorationDate;
+            if (Request.Form.ContainsKey("RestorationStatus")) existing.RestorationStatus = model.RestorationStatus;
+            if (Request.Form.ContainsKey("CorpWPOutcome")) existing.CorpWPOutcome = model.CorpWPOutcome;
+            if (Request.Form.ContainsKey("CorpWPActionTaken")) existing.CorpWPActionTaken = (model.CorpWPActionTaken == "Select..." ? null : model.CorpWPActionTaken);
+            if (Request.Form.ContainsKey("ClosureOutwardNo")) existing.ClosureOutwardNo = model.ClosureOutwardNo;
+            if (Request.Form.ContainsKey("ClosureDate")) existing.ClosureDate = model.ClosureDate;
 
-            // Appellate Authority and Claimant Appeal fields removed from Action page
-
-            // Update Supreme Court Appeal (Mirrored) - MISSING MAPPINGS FIXED
-            existing.IsClaimantSCAppeal = model.IsClaimantSCAppeal;
-            existing.IsClaimantSCPending = model.IsClaimantSCPending;
-            existing.ClaimantSCDiaryNumber = model.ClaimantSCDiaryNumber;
-            existing.ClaimantSCYear = model.ClaimantSCYear;
-            existing.ClaimantSCNumber = model.ClaimantSCNumber;
-            existing.ClaimantSLPYear = model.ClaimantSLPYear;
-            existing.ClaimantSCFiledBy = model.ClaimantSCFiledBy;
-            existing.ClaimantSCEntrustmentNo = model.ClaimantSCEntrustmentNo;
-            existing.ClaimantSCEntrustmentDate = model.ClaimantSCEntrustmentDate;
-            existing.ClaimantSCAdvocate = model.ClaimantSCAdvocate;
-            existing.ClaimantSCStatus = model.ClaimantSCStatus;
-            existing.ClaimantSCOutcome = model.ClaimantSCOutcome;
-            existing.ClaimantSCActionTaken = model.ClaimantSCActionTaken;
-            existing.ClaimantSCClosureNo = model.ClaimantSCClosureNo;
-            existing.ClaimantSCClosureDate = model.ClaimantSCClosureDate;
+            // Update Supreme Court Appeal (Mirrored)
+            if (Request.Form.ContainsKey("IsClaimantSCAppeal")) existing.IsClaimantSCAppeal = model.IsClaimantSCAppeal;
+            if (Request.Form.ContainsKey("IsClaimantSCPending")) existing.IsClaimantSCPending = model.IsClaimantSCPending;
+            if (Request.Form.ContainsKey("ClaimantSCDiaryNumber")) existing.ClaimantSCDiaryNumber = model.ClaimantSCDiaryNumber;
+            if (Request.Form.ContainsKey("ClaimantSCYear")) existing.ClaimantSCYear = model.ClaimantSCYear;
+            if (Request.Form.ContainsKey("ClaimantSCNumber")) existing.ClaimantSCNumber = model.ClaimantSCNumber;
+            if (Request.Form.ContainsKey("ClaimantSLPYear")) existing.ClaimantSLPYear = model.ClaimantSLPYear;
+            if (Request.Form.ContainsKey("ClaimantSCFiledBy")) existing.ClaimantSCFiledBy = model.ClaimantSCFiledBy;
+            if (Request.Form.ContainsKey("ClaimantSCEntrustmentNo")) existing.ClaimantSCEntrustmentNo = model.ClaimantSCEntrustmentNo;
+            if (Request.Form.ContainsKey("ClaimantSCEntrustmentDate")) existing.ClaimantSCEntrustmentDate = model.ClaimantSCEntrustmentDate;
+            if (Request.Form.ContainsKey("ClaimantSCAdvocate")) existing.ClaimantSCAdvocate = model.ClaimantSCAdvocate;
+            if (Request.Form.ContainsKey("ClaimantSCStatus")) existing.ClaimantSCStatus = model.ClaimantSCStatus;
+            if (Request.Form.ContainsKey("ClaimantSCOutcome")) existing.ClaimantSCOutcome = model.ClaimantSCOutcome;
+            if (Request.Form.ContainsKey("ClaimantSCActionTaken")) existing.ClaimantSCActionTaken = (model.ClaimantSCActionTaken == "Select..." ? null : model.ClaimantSCActionTaken);
+            if (Request.Form.ContainsKey("ClaimantSCClosureNo")) existing.ClaimantSCClosureNo = model.ClaimantSCClosureNo;
+            if (Request.Form.ContainsKey("ClaimantSCClosureDate")) existing.ClaimantSCClosureDate = model.ClaimantSCClosureDate;
 
             existing.ModifiedDate = DateTime.Now;
 
@@ -1361,12 +1364,7 @@ namespace MVCCaseManagement.Controllers
         {
             try
             {
-                int divisionId = 0;
-                var divisionClaim = User.FindFirst("DivisionID");
-                if (divisionClaim != null && int.TryParse(divisionClaim.Value, out int divId))
-                {
-                    divisionId = divId;
-                }
+                int divisionId = User.IsCentralOffice() ? 0 : User.GetDivisionId();
 
                 // Reuse GetAllCases but we might want to filter or just show all
                 var cases = await _gratuityRepo.GetAllCases(divisionId, page, 10, search);
@@ -1392,6 +1390,10 @@ namespace MVCCaseManagement.Controllers
             if (gratuityCase == null)
             {
                 return NotFound();
+            }
+            if (!User.CanAccessDivision(gratuityCase.DivisionCode ?? -1))
+            {
+                return Forbid();
             }
 
             var viewModel = new GratuityViewModel

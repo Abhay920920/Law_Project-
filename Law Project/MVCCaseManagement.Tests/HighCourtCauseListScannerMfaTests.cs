@@ -450,7 +450,7 @@ S C BHUTI FOR PETITIONER
         }
 
         [Fact]
-        public void ParseHighCourtCauseListText_Extracts_UserProvided_11_11_2026_Cases()
+        public async Task ParseHighCourtCauseListText_Extracts_UserProvided_11_11_2026_Cases()
         {
             string userSnippet = @"
 11-11-2026
@@ -560,7 +560,7 @@ RES: N.W.K.R.T.C (DATE) PANCHAXARAYYA HIREMATH VENKATESH M KHARVI DHANANJAY H M,
                 var store = new MVCCaseManagement.Services.ECourts.HighCourtPartySearchStore(
                     mockEnv.Object,
                     Microsoft.Extensions.Logging.Abstractions.NullLogger<MVCCaseManagement.Services.ECourts.HighCourtPartySearchStore>.Instance);
-                store.MergeFreshCasesAsync(results).GetAwaiter().GetResult();
+                await store.MergeFreshCasesAsync(results);
             }
         }
 

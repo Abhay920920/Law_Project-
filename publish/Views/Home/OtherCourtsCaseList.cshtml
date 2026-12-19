@@ -308,6 +308,8 @@
                 formData.append('caseId', caseId);
                 formData.append('cnrNumber', cnr);
                 formData.append('module', 'OtherCourts');
+                var csrf = document.querySelector('#globalAntiforgeryTokenContainerOther input[name="__RequestVerificationToken"]') || document.querySelector('input[name="__RequestVerificationToken"]');
+                if (csrf && csrf.value) formData.append('__RequestVerificationToken', csrf.value);
 
                 fetch('/ECourts/QueueCaseSync', {
                     method: 'POST',
@@ -338,9 +340,9 @@
                                 clearInterval(timer);
                                 $btn.html('<i class="bi bi-check-circle-fill text-success"></i>');
                                 setTimeout(function() { location.reload(); }, 600);
-                            } else if (statusData.status === 'Failed') {
+                            } else if (statusData.status === 'Failed' || statusData.isRetrying) {
                                 clearInterval(timer);
-                                alert('e-Courts sync failed: ' + (statusData.error || 'Unknown error'));
+                                alert('e-Courts sync ' + (statusData.isRetrying ? 'retry scheduled: ' : 'failed: ') + (statusData.error || 'Unknown error'));
                                 $btn.prop('disabled', false).html(origHtml);
                             }
                         })

@@ -123,9 +123,9 @@ namespace MVCCaseManagement.Tests
             Assert.Contains("NWKRTC/LAW/2024/789", answer);
             Assert.Contains("FILE-DWR-2024-465", answer);
             Assert.True(answer.Contains("169,500.00") || answer.Contains("1,69,500.00")); // Gross Payable
-            Assert.True(answer.Contains("1,800.00"));  // TDS
-            Assert.True(answer.Contains("25,000.00")); // Previous Payments
-            Assert.True(answer.Contains("26,800.00")); // Total Deductions
+            Assert.Contains("1,800.00", answer);  // TDS
+            Assert.Contains("25,000.00", answer); // Previous Payments
+            Assert.Contains("26,800.00", answer); // Total Deductions
             Assert.True(answer.Contains("142,700.00") || answer.Contains("1,42,700.00")); // Net Payable
             Assert.Contains("Cancelled (Excluded from deductions)", answer); // Cancelled payment status
             Assert.Contains("CHQ-1001", answer);
@@ -182,7 +182,7 @@ namespace MVCCaseManagement.Tests
             Assert.Contains("#PB-1", answer);
             Assert.Contains("#PB-2", answer);
             Assert.True(answer.Contains("109,500.00") || answer.Contains("1,09,500.00"));
-            Assert.True(answer.Contains("54,700.00"));
+            Assert.Contains("54,700.00", answer);
         }
 
         [Fact]
