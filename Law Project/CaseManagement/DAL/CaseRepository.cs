@@ -406,12 +406,17 @@ namespace MVCCaseManagement.DAL
                                 // RW
                                 if (adverseAward.RWNames != null)
                                 {
-                                    foreach (var rw in adverseAward.RWNames)
+                                    for (int i = 0; i < adverseAward.RWNames.Count; i++)
                                     {
+                                        var rw = adverseAward.RWNames[i];
                                         if (string.IsNullOrWhiteSpace(rw)) continue;
-                                        using var rwCmd = new SqlCommand("INSERT INTO MVC_CASE_ADVERSE_RW (CaseID, RWName) VALUES (@CaseID, @Name)", conn, trans);
+                                        string? desig = (adverseAward.RWDesignations != null && i < adverseAward.RWDesignations.Count)
+                                            ? adverseAward.RWDesignations[i]?.Trim()
+                                            : null;
+                                        using var rwCmd = new SqlCommand("INSERT INTO MVC_CASE_ADVERSE_RW (CaseID, RWName, RWDesignation) VALUES (@CaseID, @Name, @Designation)", conn, trans);
                                         rwCmd.Parameters.AddWithValue("@CaseID", caseId);
-                                        rwCmd.Parameters.AddWithValue("@Name", rw);
+                                        rwCmd.Parameters.AddWithValue("@Name", rw.Trim());
+                                        rwCmd.Parameters.AddWithValue("@Designation", string.IsNullOrWhiteSpace(desig) ? DBNull.Value : (object)desig);
                                         rwCmd.ExecuteNonQuery();
                                     }
                                 }
@@ -946,7 +951,11 @@ namespace MVCCaseManagement.DAL
                 DataTable rwDt = _db.ExecuteQuery(rwQuery, new[] { new SqlParameter("@CaseID", caseId) });
                 foreach(DataRow rwr in rwDt.Rows)
                 {
-                    model.AdverseAward.RWNames.Add(rwr["RWName"].ToString()!);
+                    model.AdverseAward.RWNames.Add(rwr["RWName"]?.ToString() ?? string.Empty);
+                    model.AdverseAward.RWDesignations.Add(
+                        rwr.Table.Columns.Contains("RWDesignation") && rwr["RWDesignation"] != DBNull.Value
+                            ? rwr["RWDesignation"].ToString()!
+                            : string.Empty);
                 }
 
                 // 4.3 Adverse Connected
@@ -1674,12 +1683,17 @@ namespace MVCCaseManagement.DAL
                                 }
                                 if (adverseAward.RWNames != null)
                                 {
-                                    foreach (var rw in adverseAward.RWNames)
+                                    for (int i = 0; i < adverseAward.RWNames.Count; i++)
                                     {
+                                        var rw = adverseAward.RWNames[i];
                                         if (string.IsNullOrWhiteSpace(rw)) continue;
-                                        using var rwCmd = new SqlCommand("INSERT INTO MVC_CASE_ADVERSE_RW (CaseID, RWName) VALUES (@CaseID, @Name)", conn, trans);
+                                        string? desig = (adverseAward.RWDesignations != null && i < adverseAward.RWDesignations.Count)
+                                            ? adverseAward.RWDesignations[i]?.Trim()
+                                            : null;
+                                        using var rwCmd = new SqlCommand("INSERT INTO MVC_CASE_ADVERSE_RW (CaseID, RWName, RWDesignation) VALUES (@CaseID, @Name, @Designation)", conn, trans);
                                         rwCmd.Parameters.AddWithValue("@CaseID", model.CaseID);
-                                        rwCmd.Parameters.AddWithValue("@Name", rw);
+                                        rwCmd.Parameters.AddWithValue("@Name", rw.Trim());
+                                        rwCmd.Parameters.AddWithValue("@Designation", string.IsNullOrWhiteSpace(desig) ? DBNull.Value : (object)desig);
                                         rwCmd.ExecuteNonQuery();
                                     }
                                 }

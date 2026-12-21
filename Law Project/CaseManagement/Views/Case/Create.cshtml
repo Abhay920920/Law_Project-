@@ -2587,8 +2587,16 @@
                                                 });
                                             }
 
-                                            // 2. Deduction of interim amount
-                                            const interimAmount = parseFloat($(".interim-input:visible").val()) || 0;
+                                            // 2. Deduction of interim amount & two-way sync with AdverseAward.InterimCompAmount
+                                            const $activeInterim = $(".interim-input:visible");
+                                            const savedInterimRaw = $("#AdverseAward_InterimCompAmount").val();
+                                            if ($activeInterim.length && document.activeElement !== $activeInterim[0] && !$activeInterim.val() && savedInterimRaw) {
+                                                $activeInterim.val(savedInterimRaw);
+                                            }
+                                            const interimAmount = parseFloat($activeInterim.val()) || 0;
+                                            if ($activeInterim.length && document.activeElement === $activeInterim[0]) {
+                                                $("#AdverseAward_InterimCompAmount").val(interimAmount > 0 ? interimAmount.toFixed(2) : "");
+                                            }
                                             
                                             // 3. Update Total Award
                                             const isManualEntry = $(document.activeElement).attr('id') === "AdverseAward_AwardAmount" || $(document.activeElement).attr('id') === "roundOffAmt";

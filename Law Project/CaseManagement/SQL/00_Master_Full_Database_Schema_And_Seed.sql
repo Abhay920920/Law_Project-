@@ -1772,7 +1772,8 @@ BEGIN
     CREATE TABLE [dbo].[MVC_CASE_ADVERSE_RW] (
         [RWID] INT IDENTITY(1,1) NOT NULL,
         [CaseID] INT NULL,
-        [RWName] NVARCHAR(200) NULL
+        [RWName] NVARCHAR(200) NULL,
+        [RWDesignation] NVARCHAR(200) NULL
     );
 END;
 GO

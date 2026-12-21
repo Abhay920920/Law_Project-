@@ -2136,13 +2136,13 @@
             // 7. Toggle Handlers for Medical, ARF, Impleading, Alleged Accident, Bus Insured, Limitation
             $('input[name="IsMedicalExpensesPaid"]').change(function() {
                 if ($(this).val() === 'true') $('.medicalDetails').slideDown();
-                else $('.medicalDetails').slideUp().find('input').val('');
+                else $('.medicalDetails').slideUp();
             });
             if ($('input[name="IsMedicalExpensesPaid"]:checked').val() === 'true') $('.medicalDetails').show();
 
             $('input[name="IsARFAmountPaid"]').change(function() {
                 if ($(this).val() === 'true') $('.arfDetails').slideDown();
-                else $('.arfDetails').slideUp().find('input').val('');
+                else $('.arfDetails').slideUp();
             });
             if ($('input[name="IsARFAmountPaid"]:checked').val() === 'true') $('.arfDetails').show();
 
@@ -2154,7 +2154,7 @@
 
             $('input[name="AdverseAward.IsBusInsured"]').change(function() {
                 if ($(this).val() === 'true') $('#busInsuranceDetailsCol').slideDown();
-                else $('#busInsuranceDetailsCol').slideUp().find('input').val('');
+                else $('#busInsuranceDetailsCol').slideUp();
             });
             if ($('input[name="AdverseAward.IsBusInsured"]:checked').val() === 'true') $('#busInsuranceDetailsCol').show();
 
@@ -2733,7 +2733,16 @@
                 });
             }
 
-            const interimAmount = parseFloat($(".interim-input:visible").val()) || 0;
+            // Deduction of interim amount & two-way sync with AdverseAward.InterimCompAmount
+            const $activeInterim = $(".interim-input:visible");
+            const savedInterimRaw = $("#AdverseAward_InterimCompAmount").val();
+            if ($activeInterim.length && document.activeElement !== $activeInterim[0] && !$activeInterim.val() && savedInterimRaw) {
+                $activeInterim.val(savedInterimRaw);
+            }
+            const interimAmount = parseFloat($activeInterim.val()) || 0;
+            if ($activeInterim.length && document.activeElement === $activeInterim[0]) {
+                $("#AdverseAward_InterimCompAmount").val(interimAmount > 0 ? interimAmount.toFixed(2) : "");
+            }
             const isManualEntry = $(document.activeElement).attr('id') === "AdverseAward_AwardAmount" || $(document.activeElement).attr('id') === "roundOffAmt";
             const existingAwardVal = parseFloat($("#AdverseAward_AwardAmount").val());
             const preserveSavedOnLoad = skipAwardRecalc === true && !isNaN(existingAwardVal) && existingAwardVal > 0;

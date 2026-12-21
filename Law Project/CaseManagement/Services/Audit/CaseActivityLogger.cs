@@ -33,6 +33,7 @@ namespace MVCCaseManagement.Services.Audit
         private static readonly HashSet<string> _ignoredFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "ModifiedDate", "ModifiedBy", "CreatedDate", "CreatedBy", "CreatedAt", "UpdatedAt",
+            "OriginalModifiedDateToken", "OriginalRowVersionToken", "RowVersion",
             "Divisions", "MACTs", "Advocates", "Stages", "Courts", "CaseTypes", "Token",
             "ClaimsPrincipal", "Action", "Controller", "ReturnUrl"
         };
@@ -678,25 +679,65 @@ namespace MVCCaseManagement.Services.Audit
             return list;
         }
 
-        private List<FieldChangeDiff> ComputeFieldDifferences(object oldObj, object newObj)
+        private List<FieldChangeDiff> ComputeFieldDifferences(object oldObj, object newObj, string prefix = "")
         {
             var diffs = new List<FieldChangeDiff>();
-            if (oldObj == null || newObj == null) return diffs;
+            if (oldObj == null && newObj == null) return diffs;
 
-            var oldProps = oldObj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-            var newProps = newObj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+            var refObj = newObj ?? oldObj!;
+            var oldProps = oldObj?.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                ?? new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
+            var newProps = newObj?.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                ?? new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var prop in oldProps)
+            foreach (var prop in refObj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (_ignoredFields.Contains(prop.Name)) continue;
-                if (!newProps.TryGetValue(prop.Name, out var newProp)) continue;
+                if (!prop.CanRead) continue;
 
-                // Only compare simple types (strings, primitives, decimals, dates, enums)
                 var propType = prop.PropertyType;
-                if (propType.IsClass && propType != typeof(string)) continue;
+                if (typeof(IFormFile).IsAssignableFrom(propType) || propType == typeof(byte[])) continue;
 
-                var oldVal = prop.GetValue(oldObj);
-                var newVal = newProp.GetValue(newObj);
+                var oldVal = oldObj != null && oldProps.TryGetValue(prop.Name, out var op) ? op.GetValue(oldObj) : null;
+                var newVal = newObj != null && newProps.TryGetValue(prop.Name, out var np) ? np.GetValue(newObj) : null;
+
+                string fieldName = string.IsNullOrEmpty(prefix) ? prop.Name : $"{prefix}.{prop.Name}";
+                string displayName = string.IsNullOrEmpty(prefix)
+                    ? SplitCamelCase(prop.Name)
+                    : $"{SplitCamelCase(prefix)} - {SplitCamelCase(prop.Name)}";
+
+                // Collections (Petitioners, ConnectedCases, Doctors, EnclosedDocuments, etc.)
+                if (propType != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(propType))
+                {
+                    var oldItems = (oldVal as System.Collections.IEnumerable)?.Cast<object?>().ToList() ?? new List<object?>();
+                    var newItems = (newVal as System.Collections.IEnumerable)?.Cast<object?>().ToList() ?? new List<object?>();
+                    string oldJson = JsonSerializer.Serialize(oldItems, _jsonOptions);
+                    string newJson = JsonSerializer.Serialize(newItems, _jsonOptions);
+
+                    if (!string.Equals(oldJson, newJson, StringComparison.Ordinal))
+                    {
+                        diffs.Add(new FieldChangeDiff
+                        {
+                            FieldName = fieldName,
+                            DisplayName = displayName,
+                            OldValue = $"{oldItems.Count} item(s)",
+                            NewValue = $"{newItems.Count} item(s)"
+                        });
+                    }
+                    continue;
+                }
+
+                // Recurse one level into AdverseAward so all 107 adverse workflow fields are audited
+                if (propType.IsClass && propType != typeof(string))
+                {
+                    if (string.IsNullOrEmpty(prefix) && string.Equals(prop.Name, "AdverseAward", StringComparison.OrdinalIgnoreCase))
+                    {
+                        diffs.AddRange(ComputeFieldDifferences(oldVal!, newVal!, "AdverseAward"));
+                    }
+                    continue;
+                }
 
                 string oldStr = FormatValueForDisplay(oldVal);
                 string newStr = FormatValueForDisplay(newVal);
@@ -705,8 +746,8 @@ namespace MVCCaseManagement.Services.Audit
                 {
                     diffs.Add(new FieldChangeDiff
                     {
-                        FieldName = prop.Name,
-                        DisplayName = SplitCamelCase(prop.Name),
+                        FieldName = fieldName,
+                        DisplayName = displayName,
                         OldValue = oldStr,
                         NewValue = newStr
                     });
