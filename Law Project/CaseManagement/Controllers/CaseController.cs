@@ -1204,6 +1204,7 @@ namespace MVCCaseManagement.Controllers
         }
 
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Edit(int id)
         {
             var model = _caseRepo.GetCaseById(id);
@@ -1563,6 +1564,10 @@ namespace MVCCaseManagement.Controllers
                     TempData["ErrorMessage"] = cex.Message;
                     _logger.LogWarning(cex, "Concurrency conflict updating case ID {CaseID}", model.CaseID);
 
+                    // Refresh concurrency tokens from current DB state so re-submitting does not send NULL/empty token
+                    model.ModifiedDate = existingCase.ModifiedDate;
+                    model.RowVersion = existingCase.RowVersion;
+
                     var divisions = _masterRepo.GetAllDivisions();
                     ViewBag.Divisions = divisions;
                     ViewBag.UserDivisionName = divisions.FirstOrDefault(d => d.DivisionID == existingCase.DivisionID)?.DivisionNameEnglish;
@@ -1575,6 +1580,10 @@ namespace MVCCaseManagement.Controllers
                     if (IsConfirmedUncommitted(ex)) foreach (var p in newUploadedFiles) TryDeleteUploadedFile(p);
                     TempData["ErrorMessage"] = "Error updating case. Please try again. " + ex.Message;
                     _logger.LogError(ex, "Error updating case ID {CaseID}", model.CaseID);
+
+                    // Refresh concurrency tokens from current DB state so re-submitting does not send NULL/empty token
+                    model.ModifiedDate = existingCase.ModifiedDate;
+                    model.RowVersion = existingCase.RowVersion;
                     
                     // Re-populate dropdowns on error
                     var divisions = _masterRepo.GetAllDivisions();
@@ -1587,6 +1596,8 @@ namespace MVCCaseManagement.Controllers
             }
 
             // Re-populate dropdowns on validation error and surface error message explicitly
+            model.ModifiedDate = existingCase.ModifiedDate;
+            model.RowVersion = existingCase.RowVersion;
             var editErrors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
             if (editErrors.Count > 0)
             {

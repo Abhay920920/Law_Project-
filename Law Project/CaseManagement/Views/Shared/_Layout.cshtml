@@ -214,19 +214,6 @@
             }
 
             @RenderBody()
-            @if (!string.IsNullOrWhiteSpace(org.Address) || !string.IsNullOrWhiteSpace(org.ContactEmail) || !string.IsNullOrWhiteSpace(org.ContactPhone))
-            {
-                <footer class="d-print-none border-top mt-4 pt-2 pb-3 px-4 text-muted small d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span>
-                        <strong>@org.OrganizationShortName</strong>
-                        @if (!string.IsNullOrWhiteSpace(org.Address)) { <text> &bull; @org.Address</text> }
-                    </span>
-                    <span>
-                        @if (!string.IsNullOrWhiteSpace(org.ContactEmail)) { <text><i class="bi bi-envelope me-1"></i>@org.ContactEmail</text> }
-                        @if (!string.IsNullOrWhiteSpace(org.ContactPhone)) { <text> &nbsp;|&nbsp; <i class="bi bi-telephone me-1"></i>@org.ContactPhone</text> }
-                    </span>
-                </footer>
-            }
         </main>
     </div>
 
