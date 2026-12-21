@@ -308,7 +308,7 @@ namespace MVCCaseManagement.Controllers
             var authProperties = new AuthenticationProperties
             {
                 IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30)
+                ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(180)
             };
 
             // Sign in using Cookie Authentication

@@ -1944,8 +1944,11 @@ namespace MVCCaseManagement.DAL
             {
                 using var conn = _db.GetConnection();
                 conn.Open();
-                string sql = @"
-                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, COALESCE(OrderPdfUrl, ExternalUrl) AS OrderPdfUrl
+                using var colChk = new SqlCommand("SELECT CASE WHEN COL_LENGTH('CASE_ORDERS', 'OrderPdfUrl') IS NOT NULL THEN 1 ELSE 0 END", conn);
+                bool hasOrderPdfUrl = Convert.ToInt32(colChk.ExecuteScalar()) == 1;
+                string urlExpr = hasOrderPdfUrl ? "COALESCE(OrderPdfUrl, ExternalUrl) AS OrderPdfUrl" : "ExternalUrl AS OrderPdfUrl";
+                string sql = $@"
+                    SELECT CNRNumber, OrderDate, OrderType, LocalPdfPath, {urlExpr}
                     FROM CASE_ORDERS
                     WHERE UPPER(REPLACE(REPLACE(CNRNumber, '-', ''), ' ', '')) IN (" +
                     string.Join(",", cleanCnrs.Select((_, i) => $"@cnr{i}")) + @")
