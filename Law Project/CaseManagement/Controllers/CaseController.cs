@@ -1564,7 +1564,9 @@ namespace MVCCaseManagement.Controllers
                     TempData["ErrorMessage"] = cex.Message;
                     _logger.LogWarning(cex, "Concurrency conflict updating case ID {CaseID}", model.CaseID);
 
-                    // Refresh concurrency tokens from current DB state so re-submitting does not send NULL/empty token
+                    // Refresh concurrency tokens & locked Division display from current DB state
+                    model.DivisionID = existingCase.DivisionID;
+                    model.DivisionName = existingCase.DivisionName;
                     model.ModifiedDate = existingCase.ModifiedDate;
                     model.RowVersion = existingCase.RowVersion;
 
@@ -1581,7 +1583,9 @@ namespace MVCCaseManagement.Controllers
                     TempData["ErrorMessage"] = "Error updating case. Please try again. " + ex.Message;
                     _logger.LogError(ex, "Error updating case ID {CaseID}", model.CaseID);
 
-                    // Refresh concurrency tokens from current DB state so re-submitting does not send NULL/empty token
+                    // Refresh concurrency tokens & locked Division display from current DB state
+                    model.DivisionID = existingCase.DivisionID;
+                    model.DivisionName = existingCase.DivisionName;
                     model.ModifiedDate = existingCase.ModifiedDate;
                     model.RowVersion = existingCase.RowVersion;
                     
@@ -1596,6 +1600,8 @@ namespace MVCCaseManagement.Controllers
             }
 
             // Re-populate dropdowns on validation error and surface error message explicitly
+            model.DivisionID = existingCase.DivisionID;
+            model.DivisionName = existingCase.DivisionName;
             model.ModifiedDate = existingCase.ModifiedDate;
             model.RowVersion = existingCase.RowVersion;
             var editErrors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();

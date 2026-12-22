@@ -256,9 +256,15 @@ const ECourtsCascade = {
             selectElem.innerHTML = options;
 
             if (savedVal) {
-                const matchingOpt = Array.from(selectElem.options).find(o => o.value === savedVal);
+                const matchingOpt = Array.from(selectElem.options).find(o => o.value.toUpperCase() === savedVal.toUpperCase());
                 if (matchingOpt) {
-                    selectElem.value = savedVal;
+                    selectElem.value = matchingOpt.value;
+                } else {
+                    const opt = document.createElement('option');
+                    opt.value = savedVal;
+                    opt.textContent = selectElem.getAttribute('data-initial-label') || `${savedVal} (from CNR)`;
+                    opt.selected = true;
+                    selectElem.appendChild(opt);
                 }
             }
         } catch (err) {
@@ -270,8 +276,16 @@ const ECourtsCascade = {
                 <option value="KABG01">Principal District & Sessions Court, Belagavi [KABG01]</option>
             `;
             if (savedVal) {
-                const matchingOpt = Array.from(selectElem.options).find(o => o.value === savedVal);
-                if (matchingOpt) selectElem.value = savedVal;
+                const matchingOpt = Array.from(selectElem.options).find(o => o.value.toUpperCase() === savedVal.toUpperCase());
+                if (matchingOpt) {
+                    selectElem.value = matchingOpt.value;
+                } else {
+                    const opt = document.createElement('option');
+                    opt.value = savedVal;
+                    opt.textContent = selectElem.getAttribute('data-initial-label') || `${savedVal} (from CNR)`;
+                    opt.selected = true;
+                    selectElem.appendChild(opt);
+                }
             }
         }
     },
@@ -321,9 +335,18 @@ const ECourtsCascade = {
                 selectElem.innerHTML = '<option value="">No case types returned from eCourts</option>';
             }
 
-            if (savedVal) {
-                const matchingOpt = Array.from(selectElem.options).find(o => o.value === savedVal);
-                if (matchingOpt) selectElem.value = savedVal;
+            const latestSavedVal = selectElem.getAttribute('data-initial-val') || savedVal;
+            if (latestSavedVal) {
+                const matchingOpt = Array.from(selectElem.options).find(o => o.value.toUpperCase() === latestSavedVal.toUpperCase());
+                if (matchingOpt) {
+                    selectElem.value = matchingOpt.value;
+                } else {
+                    const opt = document.createElement('option');
+                    opt.value = latestSavedVal;
+                    opt.textContent = latestSavedVal;
+                    opt.selected = true;
+                    selectElem.appendChild(opt);
+                }
             }
         } catch (err) {
             console.error('Error loading case types:', err);

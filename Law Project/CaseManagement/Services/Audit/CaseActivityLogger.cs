@@ -561,7 +561,10 @@ namespace MVCCaseManagement.Services.Audit
                     LogID, Timestamp, UserID, Username, UserFullName, UserRole,
                     DivisionID, DivisionName, IpAddress, MacAddress, Module, CaseID,
                     CaseNumber, VehicleNo, CourtName, ActionType, ActionSummary,
-                    ChangedFieldsSummary
+                    ChangedFieldsSummary,
+                    CASE WHEN (OldValuesJson IS NOT NULL AND LEN(OldValuesJson) > 0)
+                           OR (NewValuesJson IS NOT NULL AND LEN(NewValuesJson) > 0)
+                         THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS HasDiff
                 FROM CASE_ACTIVITY_LOGS
                 {whereSql}
                 ORDER BY Timestamp DESC
@@ -600,7 +603,8 @@ namespace MVCCaseManagement.Services.Audit
                         ActionSummary = reader.GetString(16),
                         ChangedFieldsSummary = reader.IsDBNull(17) ? null : reader.GetString(17),
                         OldValuesJson = null,
-                        NewValuesJson = null
+                        NewValuesJson = null,
+                        HasDiff = !reader.IsDBNull(18) && reader.GetBoolean(18)
                     });
                 }
             }
@@ -654,28 +658,58 @@ namespace MVCCaseManagement.Services.Audit
             var list = new List<FieldChangeDiff>();
 
             string sql = (divisionId.HasValue && divisionId.Value > 0)
-                ? "SELECT OldValuesJson, NewValuesJson FROM CASE_ACTIVITY_LOGS WHERE LogID = @LogID AND DivisionID = @DivisionID;"
-                : "SELECT OldValuesJson, NewValuesJson FROM CASE_ACTIVITY_LOGS WHERE LogID = @LogID;";
+                ? "SELECT OldValuesJson, NewValuesJson, Module, CaseID FROM CASE_ACTIVITY_LOGS WHERE LogID = @LogID AND DivisionID = @DivisionID;"
+                : "SELECT OldValuesJson, NewValuesJson, Module, CaseID FROM CASE_ACTIVITY_LOGS WHERE LogID = @LogID;";
 
             using var conn = new SqlConnection(_connectionString);
             await conn.OpenAsync(cancellationToken);
 
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@LogID", logId);
-            if (divisionId.HasValue && divisionId.Value > 0)
+            string? oldJson = null;
+            string? newJson = null;
+            string? module = null;
+            int? caseId = null;
+
+            using (var cmd = new SqlCommand(sql, conn))
             {
-                cmd.Parameters.AddWithValue("@DivisionID", divisionId.Value);
+                cmd.Parameters.AddWithValue("@LogID", logId);
+                if (divisionId.HasValue && divisionId.Value > 0)
+                {
+                    cmd.Parameters.AddWithValue("@DivisionID", divisionId.Value);
+                }
+
+                using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+                if (await reader.ReadAsync(cancellationToken))
+                {
+                    oldJson = reader.IsDBNull(0) ? null : reader.GetString(0);
+                    newJson = reader.IsDBNull(1) ? null : reader.GetString(1);
+                    module = reader.IsDBNull(2) ? null : reader.GetString(2);
+                    caseId = reader.IsDBNull(3) ? null : reader.GetInt32(3);
+                }
             }
 
-            using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-            if (await reader.ReadAsync(cancellationToken))
-            {
-                string? oldJson = reader.IsDBNull(0) ? null : reader.GetString(0);
-                string? newJson = reader.IsDBNull(1) ? null : reader.GetString(1);
+            if (oldJson == null && newJson == null) return list;
 
-                list = ParseJsonDiff(oldJson, newJson);
+            string? finalJson = newJson;
+            if (!string.IsNullOrEmpty(module) && caseId.HasValue && caseId.Value > 0)
+            {
+                string latestSql = (divisionId.HasValue && divisionId.Value > 0)
+                    ? "SELECT TOP 1 NewValuesJson FROM CASE_ACTIVITY_LOGS WHERE Module = @Module AND CaseID = @CaseID AND DivisionID = @DivisionID AND NewValuesJson IS NOT NULL ORDER BY LogID DESC;"
+                    : "SELECT TOP 1 NewValuesJson FROM CASE_ACTIVITY_LOGS WHERE Module = @Module AND CaseID = @CaseID AND NewValuesJson IS NOT NULL ORDER BY LogID DESC;";
+                using var latestCmd = new SqlCommand(latestSql, conn);
+                latestCmd.Parameters.AddWithValue("@Module", module);
+                latestCmd.Parameters.AddWithValue("@CaseID", caseId.Value);
+                if (divisionId.HasValue && divisionId.Value > 0)
+                {
+                    latestCmd.Parameters.AddWithValue("@DivisionID", divisionId.Value);
+                }
+                var latestObj = await latestCmd.ExecuteScalarAsync(cancellationToken);
+                if (latestObj != null && latestObj != DBNull.Value)
+                {
+                    finalJson = latestObj.ToString();
+                }
             }
 
+            list = ParseJsonDiff(oldJson, newJson, finalJson);
             return list;
         }
 
@@ -757,7 +791,7 @@ namespace MVCCaseManagement.Services.Audit
             return diffs;
         }
 
-        private List<FieldChangeDiff> ParseJsonDiff(string? oldJson, string? newJson)
+        private List<FieldChangeDiff> ParseJsonDiff(string? oldJson, string? newJson, string? finalJson = null)
         {
             var diffs = new List<FieldChangeDiff>();
             if (string.IsNullOrEmpty(oldJson) && string.IsNullOrEmpty(newJson)) return diffs;
@@ -772,6 +806,10 @@ namespace MVCCaseManagement.Services.Audit
                     ? JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(newJson) ?? new Dictionary<string, JsonElement>()
                     : new Dictionary<string, JsonElement>();
 
+                var finalDict = !string.IsNullOrEmpty(finalJson)
+                    ? JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(finalJson) ?? new Dictionary<string, JsonElement>()
+                    : newDict;
+
                 var allKeys = oldDict.Keys.Union(newDict.Keys, StringComparer.OrdinalIgnoreCase);
 
                 foreach (var key in allKeys)
@@ -780,6 +818,7 @@ namespace MVCCaseManagement.Services.Audit
 
                     string oldVal = oldDict.TryGetValue(key, out var oldElem) ? oldElem.ToString() : "";
                     string newVal = newDict.TryGetValue(key, out var newElem) ? newElem.ToString() : "";
+                    string finalVal = finalDict.TryGetValue(key, out var finalElem) ? finalElem.ToString() : newVal;
 
                     if (!string.Equals(oldVal, newVal, StringComparison.Ordinal))
                     {
@@ -788,7 +827,8 @@ namespace MVCCaseManagement.Services.Audit
                             FieldName = key,
                             DisplayName = SplitCamelCase(key),
                             OldValue = string.IsNullOrWhiteSpace(oldVal) ? "--" : oldVal,
-                            NewValue = string.IsNullOrWhiteSpace(newVal) ? "--" : newVal
+                            NewValue = string.IsNullOrWhiteSpace(newVal) ? "--" : newVal,
+                            FinalValue = string.IsNullOrWhiteSpace(finalVal) ? "--" : finalVal
                         });
                     }
                 }

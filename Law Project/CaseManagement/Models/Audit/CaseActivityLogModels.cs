@@ -25,6 +25,7 @@ namespace MVCCaseManagement.Models.Audit
         public string? ChangedFieldsSummary { get; set; }
         public string? OldValuesJson { get; set; }
         public string? NewValuesJson { get; set; }
+        public bool HasDiff { get; set; }
     }
 
     public class ActivityLogFilter
@@ -66,5 +67,6 @@ namespace MVCCaseManagement.Models.Audit
         public string DisplayName { get; set; } = string.Empty;
         public string? OldValue { get; set; }
         public string? NewValue { get; set; }
+        public string? FinalValue { get; set; }
     }
 }

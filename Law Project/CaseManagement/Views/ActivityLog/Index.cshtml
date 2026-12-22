@@ -1005,7 +1005,7 @@
 
                                 <!-- 6. Inspect Diff Button -->
                                 <td class="text-center d-print-none">
-                                    @if (!string.IsNullOrEmpty(log.OldValuesJson) || !string.IsNullOrEmpty(log.NewValuesJson))
+                                    @if (log.HasDiff || !string.IsNullOrEmpty(log.OldValuesJson) || !string.IsNullOrEmpty(log.NewValuesJson))
                                     {
                                         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 btn-inspect-diff shadow-xs" 
                                                 data-id="@log.LogID" 
@@ -1062,7 +1062,7 @@
 
 <!-- Modal: Field-by-Field Change Inspector -->
 <div class="modal fade" id="diffModal" tabindex="-1" aria-labelledby="diffModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
             <div class="modal-header py-3 px-3 text-white" style="background: linear-gradient(135deg, #090d16 0%, #0f172a 60%, #1e1b4b 100%);">
                 <div class="d-flex align-items-center gap-2.5">
@@ -1083,12 +1083,13 @@
                 </div>
                 <div id="diffContentArea" class="d-none">
                     <div class="table-responsive rounded-3 border">
-                        <table class="table table-sm align-middle mb-0" style="font-size: 0.78rem;">
+                        <table class="table table-sm mb-0" style="font-size: 0.78rem; table-layout: fixed; width: 100%;">
                             <thead class="table-light text-uppercase text-muted" style="font-size: 0.68rem; letter-spacing: 0.5px;">
                                 <tr>
-                                    <th style="width: 28%;" class="ps-3">Field / Attribute</th>
-                                    <th style="width: 36%;" class="bg-danger bg-opacity-10 text-danger">Previous State (Before)</th>
-                                    <th style="width: 36%;" class="bg-success bg-opacity-10 text-success pe-3">Updated State (After)</th>
+                                    <th style="width: 19%;" class="ps-3 py-2">Field / Attribute</th>
+                                    <th style="width: 27%;" class="bg-danger bg-opacity-10 text-danger py-2">Before</th>
+                                    <th style="width: 27%;" class="bg-warning bg-opacity-10 text-warning-emphasis py-2">After This Edit</th>
+                                    <th style="width: 27%;" class="bg-success bg-opacity-10 text-success pe-3 py-2">Final State (Current)</th>
                                 </tr>
                             </thead>
                             <tbody id="diffTableBody">
@@ -1145,13 +1146,15 @@
 
             $('#diffContentArea').removeClass('d-none');
             diffs.forEach(function (d) {
-                const oldVal = d.oldValue || '--';
-                const newVal = d.newValue || '--';
+                const oldVal = formatDiffValue(d.oldValue || '--');
+                const newVal = formatDiffValue(d.newValue || '--');
+                const finalVal = formatDiffValue(d.finalValue || d.newValue || '--');
                 const row = `
                     <tr>
-                        <td class="fw-semibold text-dark ps-3">${escapeHtml(d.displayName || d.fieldName)}</td>
-                        <td class="bg-danger bg-opacity-10 text-dark font-monospace">${escapeHtml(oldVal)}</td>
-                        <td class="bg-success bg-opacity-10 text-dark font-monospace fw-semibold pe-3">${escapeHtml(newVal)}</td>
+                        <td class="fw-semibold text-dark ps-3 py-2 align-top" style="word-break: break-word;">${escapeHtml(d.displayName || d.fieldName)}</td>
+                        <td class="bg-danger bg-opacity-10 text-dark font-monospace py-2 align-top" style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">${escapeHtml(oldVal)}</td>
+                        <td class="bg-warning bg-opacity-10 text-dark font-monospace py-2 align-top" style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">${escapeHtml(newVal)}</td>
+                        <td class="bg-success bg-opacity-10 text-dark font-monospace fw-semibold pe-3 py-2 align-top" style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">${escapeHtml(finalVal)}</td>
                     </tr>
                 `;
                 $('#diffTableBody').append(row);
@@ -1161,6 +1164,19 @@
             $('#diffEmptyState').removeClass('d-none').html('<span class="text-danger">Failed to load diff comparison.</span>');
         });
     });
+
+    function formatDiffValue(val) {
+        if (!val || typeof val !== 'string') return '--';
+        const trimmed = val.trim();
+        if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+            try {
+                return JSON.stringify(JSON.parse(trimmed), null, 2);
+            } catch {
+                return val;
+            }
+        }
+        return val;
+    }
 
     function escapeHtml(str) {
         if (!str) return '';

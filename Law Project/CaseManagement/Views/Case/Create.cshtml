@@ -1487,17 +1487,17 @@
                                         </div>
                                         <div class="card-body p-4">
                                             <div class="row g-4 mb-4">
-                                                <div class="col-md-4">
+                                                <div class="col-12">
                                                     <label asp-for="AdverseAward.AdvocateOpinion" class="form-label small fw-bold text-uppercase">Advocate's Opinion</label>
-                                                    <textarea asp-for="AdverseAward.AdvocateOpinion" class="form-control" rows="3" placeholder="PROVIDE DETAILED LEGAL OPINION..."></textarea>
+                                                    <textarea asp-for="AdverseAward.AdvocateOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE DETAILED LEGAL OPINION..."></textarea>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-12">
                                                     <label asp-for="AdverseAward.LOOpinion" class="form-label small fw-bold text-uppercase">Law Officer's Opinion</label>
-                                                    <textarea asp-for="AdverseAward.LOOpinion" class="form-control" rows="3" placeholder="PROVIDE LO COMMENTS..."></textarea>
+                                                    <textarea asp-for="AdverseAward.LOOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE LO COMMENTS..."></textarea>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-12">
                                                     <label asp-for="AdverseAward.DCOpinion" class="form-label small fw-bold text-uppercase">DC's Final Decision</label>
-                                                    <textarea asp-for="AdverseAward.DCOpinion" class="form-control" rows="3" placeholder="PROVIDE DC REMARKS..."></textarea>
+                                                    <textarea asp-for="AdverseAward.DCOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE DC REMARKS..."></textarea>
                                                 </div>
                                             </div>
 

@@ -21,7 +21,19 @@ namespace MVCCaseManagement.Utils
         private readonly NapixQuotaService _quota;
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _lastModuleErrors = new(StringComparer.OrdinalIgnoreCase);
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _lastCnrErrors = new(StringComparer.OrdinalIgnoreCase);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _lastRefIds = new(StringComparer.OrdinalIgnoreCase);
         private static readonly SemaphoreSlim _apiConcurrencySemaphore = new(3, 3);
+
+        private string? GetLastRefId(string norm, string? cnrHint)
+        {
+            if (!string.IsNullOrWhiteSpace(cnrHint))
+            {
+                string clean = System.Text.RegularExpressions.Regex.Replace(cnrHint.Trim(), @"[^A-Za-z0-9]", "").ToUpperInvariant();
+                if (!string.IsNullOrEmpty(clean) && _lastRefIds.TryGetValue($"{norm}:{clean}", out var cnrRef))
+                    return cnrRef;
+            }
+            return _lastRefIds.TryGetValue(norm, out var modRef) ? modRef : null;
+        }
 
         public string? GetLastModuleError(string module = "MVC") =>
             _lastModuleErrors.TryGetValue(NapixQuotaService.NormalizeModule(module), out var err) ? err : null;
@@ -43,8 +55,12 @@ namespace MVCCaseManagement.Utils
                 : "600 (INVALID_CNR): The CNR number format was rejected by eCourts.";
         }
 
-        private static string FormatGateway600InvalidError(string deptId, string? cnrHint, string? statusMsg) =>
-            $"600 (NAPIX_DC_GATEWAY_INVALID): eCourts NAPIX District Gateway returned '600 {statusMsg ?? "INVALID"}' for dept_id '{deptId}' (CNR '{cnrHint ?? "N/A"}' is not an INVALID_CNR format error — District Court API access on delhigw.napix.gov.in returned 600 INVALID).";
+        private string FormatGateway600InvalidError(string deptId, string? cnrHint, string? statusMsg, string? refId = null)
+        {
+            string? effectiveRef = !string.IsNullOrWhiteSpace(refId) ? refId : GetLastRefId(NapixQuotaService.NormalizeModule("MVC"), cnrHint);
+            string refSuffix = !string.IsNullOrWhiteSpace(effectiveRef) ? $" (Ref: {effectiveRef})" : string.Empty;
+            return $"{{\"status_code\":\"600\",\"status\":\"{statusMsg ?? "INVALID"}\"}}{refSuffix}";
+        }
 
         private void SetError(string norm, string? cnrHint, string message)
         {
@@ -304,9 +320,9 @@ namespace MVCCaseManagement.Utils
             bool isPostEndpoint = endpointBasePath.Contains("current-status-api", StringComparison.OrdinalIgnoreCase);
             var httpMethod = isPostEndpoint ? HttpMethod.Post : HttpMethod.Get;
 
-            HttpRequestMessage BuildRequest(string bearer)
+            HttpRequestMessage BuildRequest(string bearer, HttpMethod method)
             {
-                var req = new HttpRequestMessage(httpMethod, requestUrl);
+                var req = new HttpRequestMessage(method, requestUrl);
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
                 if (!string.IsNullOrWhiteSpace(cfg.ApiKey))
                 {
@@ -323,15 +339,31 @@ namespace MVCCaseManagement.Utils
             {
                 try
                 {
-                    using var request = BuildRequest(token);
+                    using var request = BuildRequest(token, httpMethod);
                     response = await _httpClient.SendAsync(request, cancellationToken);
                 }
                 catch (Exception ex) when ((ex is HttpRequestException || ex is System.IO.IOException) && !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogWarning("[NAPIX] Transient connection reset for {Endpoint}/{Action} ({Module}). Retrying in 400ms...", endpointBasePath, endpointAction, norm);
                     await Task.Delay(400, cancellationToken);
-                    using var retryReq = BuildRequest(token);
+                    using var retryReq = BuildRequest(token, httpMethod);
                     response = await _httpClient.SendAsync(retryReq, cancellationToken);
+                }
+
+                // Only retry POST -> GET if it was a genuine API-gateway JSON 405, not an HTML WAF block (preserves _event_transid)
+                if (response.StatusCode == System.Net.HttpStatusCode.MethodNotAllowed && httpMethod == HttpMethod.Post)
+                {
+                    var errPreview = await response.Content.ReadAsStringAsync(cancellationToken);
+                    bool isHtmlWaf = errPreview.TrimStart().StartsWith("<!DOCTYPE", StringComparison.OrdinalIgnoreCase)
+                                  || errPreview.TrimStart().StartsWith("<html", StringComparison.OrdinalIgnoreCase)
+                                  || errPreview.Contains("_event_transid", StringComparison.OrdinalIgnoreCase);
+                    if (!isHtmlWaf)
+                    {
+                        _logger.LogWarning("[NAPIX] {Endpoint}/{Action} returned 405 for POST; retrying with GET...", endpointBasePath, endpointAction);
+                        response.Dispose();
+                        using var getRetryReq = BuildRequest(token, HttpMethod.Get);
+                        response = await _httpClient.SendAsync(getRetryReq, cancellationToken);
+                    }
                 }
             }
             finally
@@ -355,7 +387,7 @@ namespace MVCCaseManagement.Utils
                 if (!string.IsNullOrEmpty(freshToken))
                 {
                     _cache.Set(cacheKey, freshToken, TimeSpan.FromMinutes(50));
-                    using var retryReq = BuildRequest(freshToken);
+                    using var retryReq = BuildRequest(freshToken, httpMethod);
                     response = await _httpClient.SendAsync(retryReq, cancellationToken);
                     rawBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
                 }
@@ -375,6 +407,16 @@ namespace MVCCaseManagement.Utils
                 norm);
 
             string globalTxId = ReadHeaderValue(response, "X-Global-Transaction-ID");
+            if (!string.IsNullOrWhiteSpace(globalTxId))
+            {
+                _lastRefIds[norm] = globalTxId;
+                if (!string.IsNullOrWhiteSpace(cnrHint))
+                {
+                    string cleanRefHint = System.Text.RegularExpressions.Regex.Replace(cnrHint.Trim(), @"[^A-Za-z0-9]", "").ToUpperInvariant();
+                    if (!string.IsNullOrEmpty(cleanRefHint))
+                        _lastRefIds[$"{norm}:{cleanRefHint}"] = globalTxId;
+                }
+            }
             string phpCode = ReadHeaderValue(response, "X-PHP-Response-Code");
             string rateRem = ReadHeaderValue(response, "X-RateLimit-Remaining");
             string setCookie = ReadHeaderValue(response, "Set-Cookie");
@@ -678,7 +720,7 @@ namespace MVCCaseManagement.Utils
                         }
                         else if (rawErr.Contains("\"600\"", StringComparison.OrdinalIgnoreCase) || rawErr.Contains("600", StringComparison.OrdinalIgnoreCase))
                         {
-                            SetError(norm, cnrHint, FormatGateway600InvalidError(cfg.DeptId, cnrHint, "INVALID"));
+                            SetError(norm, cnrHint, FormatGateway600InvalidError(cfg.DeptId, cnrHint, "INVALID", tx.GlobalTransactionId));
                         }
                         else
                         {
@@ -687,7 +729,13 @@ namespace MVCCaseManagement.Utils
                     }
                     else
                     {
-                        SetError(norm, cnrHint, $"{(int)statusCode} ({statusCode}): {jsonResp}");
+                        var txMatch = System.Text.RegularExpressions.Regex.Match(jsonResp, @"_event_transid\s*=\s*'([^']+)'");
+                        string refId = txMatch.Success
+                            ? txMatch.Groups[1].Value
+                            : (!string.IsNullOrWhiteSpace(tx.GlobalTransactionId) ? tx.GlobalTransactionId : string.Empty);
+                        string txRef = !string.IsNullOrEmpty(refId) ? $" (Ref: {refId})" : string.Empty;
+                        SetError(norm, cnrHint, $"{(int)statusCode} ({statusCode}){txRef}: {jsonResp}");
+                        if (jsonResp.TrimStart().StartsWith("<", StringComparison.Ordinal)) return null;
                     }
                 }
 

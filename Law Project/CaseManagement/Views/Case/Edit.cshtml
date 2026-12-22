@@ -89,7 +89,7 @@
                         <div class="col-md-6">
                             <label asp-for="DivisionID" class="form-label text-uppercase"></label>
                             <input type="hidden" asp-for="DivisionID" required />
-                            <input class="form-control" value="@Model.DivisionName" readonly required />
+                            <input class="form-control" value="@(Model.DivisionName ?? ViewBag.UserDivisionName)" readonly required />
                             <span asp-validation-for="DivisionID" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
@@ -126,11 +126,11 @@
                                     </div>
                                     <div class="col-md-3">
                                         <label for="mvc-ecourts-est" class="form-label small font-weight-bold">eCourts Establishment</label>
-                                        <select id="mvc-ecourts-est" class="form-select form-select-sm" asp-for="EstCode" data-initial-val="@Model.EstCode" onchange="onMvcEstChange()">
+                                        <select id="mvc-ecourts-est" class="form-select form-select-sm" asp-for="EstCode" data-initial-val="@Model.EstCode" data-initial-label="@(string.IsNullOrWhiteSpace(Model.EstName) ? Model.EstCode : $"{Model.EstName} [{Model.EstCode}]")" onchange="onMvcEstChange()">
                                             <option value="">Select Establishment</option>
                                             @if (!string.IsNullOrWhiteSpace(Model.EstCode))
                                             {
-                                                <option value="@Model.EstCode" selected>@Model.EstCode</option>
+                                                <option value="@Model.EstCode" selected>@(string.IsNullOrWhiteSpace(Model.EstName) ? Model.EstCode : $"{Model.EstName} [{Model.EstCode}]")</option>
                                             }
                                         </select>
                                     </div>
@@ -1768,17 +1768,17 @@
                             </div>
                             <div class="card-body p-4">
                                 <div class="row g-4 mb-4">
-                                    <div class="col-md-4">
+                                    <div class="col-12">
                                         <label asp-for="AdverseAward.AdvocateOpinion" class="form-label small fw-bold text-uppercase">Advocate's Opinion</label>
-                                        <textarea asp-for="AdverseAward.AdvocateOpinion" class="form-control" rows="3" placeholder="PROVIDE DETAILED LEGAL OPINION..."></textarea>
+                                        <textarea asp-for="AdverseAward.AdvocateOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE DETAILED LEGAL OPINION..."></textarea>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-12">
                                         <label asp-for="AdverseAward.LOOpinion" class="form-label small fw-bold text-uppercase">Law Officer's Opinion</label>
-                                        <textarea asp-for="AdverseAward.LOOpinion" class="form-control" rows="3" placeholder="PROVIDE LO COMMENTS..."></textarea>
+                                        <textarea asp-for="AdverseAward.LOOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE LO COMMENTS..."></textarea>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-12">
                                         <label asp-for="AdverseAward.DCOpinion" class="form-label small fw-bold text-uppercase">DC's Final Decision</label>
-                                        <textarea asp-for="AdverseAward.DCOpinion" class="form-control" rows="3" placeholder="PROVIDE DC REMARKS..."></textarea>
+                                        <textarea asp-for="AdverseAward.DCOpinion" class="form-control opinion-textarea" rows="8" style="min-height: 180px; resize: vertical; line-height: 1.5;" oninput="this.style.height='auto';this.style.height=Math.max(180,this.scrollHeight)+'px';" placeholder="PROVIDE DC REMARKS..."></textarea>
                                     </div>
                                 </div>
 
@@ -2848,13 +2848,28 @@
                 const parsedEstCode = cnrVal.substring(0, 6);
                 const estElem = document.getElementById('mvc-ecourts-est');
                 if (estElem) {
+                    let matchedEst = false;
                     for (let i = 0; i < estElem.options.length; i++) {
-                        if (estElem.options[i].value === parsedEstCode) {
+                        if (estElem.options[i].value.toUpperCase() === parsedEstCode) {
                             estElem.selectedIndex = i;
+                            matchedEst = true;
                             break;
                         }
                     }
+                    if (!matchedEst) {
+                        const opt = document.createElement('option');
+                        opt.value = parsedEstCode;
+                        opt.textContent = `${parsedEstCode} (from CNR)`;
+                        opt.selected = true;
+                        estElem.appendChild(opt);
+                    }
+                    estElem.setAttribute('data-initial-val', parsedEstCode);
                 }
+
+                // Ensure Case Type dropdown loads for the parsed establishment
+                const stateCode = document.getElementById('mvc-ecourts-state')?.value || '';
+                const distCode = document.getElementById('mvc-ecourts-dist')?.value || '';
+                ECourtsCascade.loadCaseTypes(parsedEstCode, 'mvc-ecourts-type', false, stateCode, distCode);
 
                 try {
                     const res = await fetch(`/ECourts/GetCnrDetails?cnrNumber=${encodeURIComponent(cnrVal)}`);
@@ -2903,6 +2918,53 @@
 
         function populateFormFromEcourtsData(data) {
             if (!data) return;
+
+            // Populate Establishment code & name from live CNR data when available
+            const estCode = (data.est_code || data.court_code || '').toString().trim().toUpperCase();
+            const estName = (data.est_name || data.court_est_name || data.establishment_name || data.court_name || '').toString().trim();
+            if (estCode) {
+                const estElem = document.getElementById('mvc-ecourts-est');
+                if (estElem) {
+                    const label = estName ? (estName.includes('[') ? estName : `${estName} [${estCode}]`) : `${estCode} (from CNR)`;
+                    const existing = Array.from(estElem.options).find(o => o.value.toUpperCase() === estCode);
+                    if (existing) {
+                        existing.value = estCode;
+                        if (estName) existing.textContent = label;
+                        estElem.value = estCode;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = estCode;
+                        opt.textContent = label;
+                        opt.selected = true;
+                        estElem.appendChild(opt);
+                    }
+                    estElem.setAttribute('data-initial-val', estCode);
+                }
+            }
+
+            // Populate Case Type Code from live CNR data
+            const ctCode = (data.case_type_code || data.casetype_code || data.case_type_id || data.case_type || '').toString().trim();
+            const ctName = (data.type_name || data.case_type_name || data.description || '').toString().trim();
+            if (ctCode || ctName) {
+                const typeElem = document.getElementById('mvc-ecourts-type');
+                if (typeElem) {
+                    const targetVal = ctCode || ctName;
+                    const existing = Array.from(typeElem.options).find(o =>
+                        (ctCode && o.value.toUpperCase() === ctCode.toUpperCase()) ||
+                        (ctName && o.textContent.toUpperCase().includes(ctName.toUpperCase()))
+                    );
+                    if (existing) {
+                        typeElem.value = existing.value;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = targetVal;
+                        opt.textContent = ctName && ctCode ? `${ctName} [Code: ${ctCode}]` : (ctName || ctCode);
+                        opt.selected = true;
+                        typeElem.appendChild(opt);
+                    }
+                    typeElem.setAttribute('data-initial-val', typeElem.value);
+                }
+            }
 
             let realRegNo = data.reg_no || data.case_no || data.registration_no || data.case_number || '';
             let realRegYear = data.reg_year || data.case_year || data.year || '';

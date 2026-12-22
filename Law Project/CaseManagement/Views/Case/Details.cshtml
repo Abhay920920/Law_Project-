@@ -528,7 +528,7 @@
                 <tr>
                     <td class="text-center fw-bold">6</td>
                     <td class="fw-semibold">Specific grounds, if any, to challenge the finding on negligence</td>
-                    <td>@(string.IsNullOrEmpty(Model.AdverseAward?.AdvocateOpinion) ? "Grounds to be formulated based on advocate opinion & cross-examination" : Model.AdverseAward.AdvocateOpinion)</td>
+                    <td style="white-space: pre-wrap;">@(string.IsNullOrEmpty(Model.AdverseAward?.AdvocateOpinion) ? "Grounds to be formulated based on advocate opinion & cross-examination" : Model.AdverseAward.AdvocateOpinion)</td>
                 </tr>
             </tbody>
         </table>
@@ -840,17 +840,17 @@
                 <tr>
                     <td class="text-center fw-bold">1</td>
                     <td class="fw-semibold">Detailed opinion of Panel Advocate with specific grounds on negligence and quantum</td>
-                    <td>@(string.IsNullOrEmpty(Model.AdverseAward?.AdvocateOpinion) ? "—" : Model.AdverseAward.AdvocateOpinion)</td>
+                    <td style="white-space: pre-wrap;">@(string.IsNullOrEmpty(Model.AdverseAward?.AdvocateOpinion) ? "—" : Model.AdverseAward.AdvocateOpinion)</td>
                 </tr>
                 <tr>
                     <td class="text-center fw-bold">2</td>
                     <td class="fw-semibold">Opinion of LO / ALO on finding of MACT regarding rashness and negligence (reasons / grounds only)</td>
-                    <td>@(string.IsNullOrEmpty(Model.AdverseAward?.LOOpinion) ? "—" : Model.AdverseAward.LOOpinion)</td>
+                    <td style="white-space: pre-wrap;">@(string.IsNullOrEmpty(Model.AdverseAward?.LOOpinion) ? "—" : Model.AdverseAward.LOOpinion)</td>
                 </tr>
                 <tr>
                     <td class="text-center fw-bold">3</td>
                     <td class="fw-semibold">Opinion of LO / ALO on quantum of compensation (reasons / grounds only)</td>
-                    <td>@(string.IsNullOrEmpty(Model.AdverseAward?.LOOpinion) ? "Examined with respect to structured formula & precedents." : Model.AdverseAward.LOOpinion)</td>
+                    <td style="white-space: pre-wrap;">@(string.IsNullOrEmpty(Model.AdverseAward?.LOOpinion) ? "Examined with respect to structured formula & precedents." : Model.AdverseAward.LOOpinion)</td>
                 </tr>
                 <tr>
                     <td class="text-center fw-bold">4</td>
@@ -865,7 +865,7 @@
                 <tr>
                     <td class="text-center fw-bold">6</td>
                     <td class="fw-semibold">Recommendation of Divisional Controller</td>
-                    <td>@(string.IsNullOrEmpty(Model.AdverseAward?.DCOpinion) ? "—" : Model.AdverseAward.DCOpinion)</td>
+                    <td style="white-space: pre-wrap;">@(string.IsNullOrEmpty(Model.AdverseAward?.DCOpinion) ? "—" : Model.AdverseAward.DCOpinion)</td>
                 </tr>
             </tbody>
         </table>

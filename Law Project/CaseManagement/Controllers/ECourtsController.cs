@@ -292,7 +292,7 @@ namespace MVCCaseManagement.Controllers
                 return $"No live records found on eCourts Gateway for CNR: {cleanCnr}.";
 
             if (lastErr.Contains("NAPIX_DC_GATEWAY_INVALID", StringComparison.OrdinalIgnoreCase))
-                return "Live District Court data is temporarily unavailable from eCourts NAPIX (Error 600). Stored case details remain displayed; please verify on services.ecourts.gov.in or try again later.";
+                return lastErr;
 
             if (lastErr.Contains("INVALID_CNR", StringComparison.OrdinalIgnoreCase))
                 return $"eCourts rejected CNR '{cleanCnr}'. Please verify the 16-character CNR number via Update CNR.";
