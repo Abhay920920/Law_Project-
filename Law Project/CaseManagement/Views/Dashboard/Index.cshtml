@@ -194,7 +194,7 @@
                         <h6 class="alert-heading fw-bold mb-1 text-dark">New Case Transferred</h6>
                         <p class="mb-0 text-secondary small">
                             Case <strong>@transfer.CaseNumber</strong> has been transferred to your division from
-                            <strong>Division ID @transfer.TransferredFromDivisionID</strong>.
+                            <strong>@(string.IsNullOrWhiteSpace(transfer.TransferredFromDivisionName) ? $"Division ID {transfer.TransferredFromDivisionID}" : transfer.TransferredFromDivisionName)</strong>.
                         </p>
                     </div>
                     <div class="ms-auto d-flex gap-2">
@@ -629,7 +629,7 @@
         var token = $('input[name="__RequestVerificationToken"]').val();
         alertEl.fadeOut(200, function() { $(this).remove(); });
         $.ajax({
-            url: '/Case/DismissTransferNotification',
+            url: '/Labour/DismissTransferNotification',
             type: 'POST',
             data: { caseId: caseId, __RequestVerificationToken: token }
         });

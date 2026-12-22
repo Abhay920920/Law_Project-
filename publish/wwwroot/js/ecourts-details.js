@@ -728,7 +728,7 @@ function fetchLiveCnrDetails(cnr, caseId) {
                 var gwDiag = json.gateway_status || '';
                 if (gwDiag) console.warn('[NAPIX] Gateway diagnostic:', gwDiag);
 
-                var isDcGwBlocked = gwDiag.indexOf('NAPIX_DC_GATEWAY_INVALID') !== -1 || userMsg.indexOf('Error 600') !== -1;
+                var isDcGwBlocked = gwDiag.indexOf('NAPIX_DC_GATEWAY_INVALID') !== -1 || userMsg.indexOf('Error 600') !== -1 || userMsg.indexOf('"600"') !== -1;
                 renderHearingHistory([]);
                 renderOrdersAndJudgments([]);
                 renderIaFilings([]);
@@ -749,7 +749,24 @@ function fetchLiveCnrDetails(cnr, caseId) {
                 return;
             }
 
-            if (msgElem) msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Live eCourts Gateway \u2013 Synced</span>';
+            var hasAnyLiveData = false;
+            if (json.raw && typeof json.raw === 'object' && Object.keys(json.raw).length > 0) hasAnyLiveData = true;
+            if (json.data && typeof json.data === 'object') {
+                var dataKeys = Object.keys(json.data);
+                for (var dk = 0; dk < dataKeys.length; dk++) {
+                    var dv = json.data[dataKeys[dk]];
+                    if (Array.isArray(dv) && dv.length > 0) { hasAnyLiveData = true; break; }
+                    if (dv && typeof dv === 'object' && Object.keys(dv).length > 0) { hasAnyLiveData = true; break; }
+                    if (typeof dv === 'string' && dv.trim().length > 0 && dataKeys[dk] !== 'cnr_number') { hasAnyLiveData = true; break; }
+                }
+            }
+            if (msgElem) {
+                if (hasAnyLiveData) {
+                    msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Live eCourts Gateway \u2013 Synced</span>';
+                } else {
+                    msgElem.innerHTML = '<span class="text-warning-emphasis fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> No live data returned from eCourts Gateway</span>';
+                }
+            }
 
             console.group('eCourts CNR Live Response');
             console.log('Parsed data:', json.data);
@@ -1029,6 +1046,25 @@ function fetchLiveCnrDetails(cnr, caseId) {
                 ? json.processes
                 : (json.raw && json.raw.processes ? Object.values(json.raw.processes) : []);
             renderProcesses(processItems);
+
+            // Re-evaluate sync status banner honestly based on actual records fetched
+            if (msgElem) {
+                var totalTabRecords = (orderItems ? orderItems.length : 0)
+                    + (historyItems ? historyItems.length : 0)
+                    + (iaItems ? iaItems.length : 0)
+                    + (processItems ? processItems.length : 0);
+                if (totalTabRecords > 0) {
+                    msgElem.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Live eCourts Gateway \u2013 Synced (' +
+                        orderItems.length + ' Orders, ' + historyItems.length + ' Hearings)</span>';
+                } else {
+                    var napixErr = (json.gateway_status || json.message || '').trim();
+                    if (napixErr) {
+                        msgElem.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1"></i> ' + _ecEscapeHtml(napixErr) + '</span>';
+                    } else {
+                        msgElem.innerHTML = '<span class="text-warning-emphasis fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Connected — 0 orders, 0 hearings, 0 IAs, 0 notices fetched from eCourts</span>';
+                    }
+                }
+            }
 
             // ── Extract Acts, Extra Parties, Objections, Transfers, Linked Cases ──
             var actsItems = (json.acts && json.acts.length > 0)
